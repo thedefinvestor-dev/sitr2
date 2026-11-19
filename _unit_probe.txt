@@ -1,0 +1,9 @@
+REAL: VVV size=-600 fundingSinceOpen=-2.290829
+fundings rows=100
+  {"timestamp":1788634800,"value":"0.00027653","rate":"0.0016","direction":"long"}
+  {"timestamp":1788638400,"value":"0.00041167","rate":"0.0024","direction":"long"}
+  {"timestamp":1788642000,"value":"0.00084368","rate":"0.0049","direction":"long"}
+  {"timestamp":1788645600,"value":"0.00065485","rate":"0.0038","direction":"long"}
+value/mark=0.00003796 (rate frac?) rate=0.0038
+value*600=0.3929  rate*600=2.2800
+funding-rates lighter VVV rate=[{"market_id":8,"exchange":"lighter","symbol":"VVV","rate":0.00021600000000000002}]

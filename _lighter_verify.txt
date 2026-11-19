@@ -1,0 +1,6 @@
+PASS: hl_lighter pair created (HL short 500 × Lighter long 500)
+PASS: Lighter leg present in cross pair
+PASS: no unhedged legs
+PASS: Lighter-only position lands in unhedged with venue=lighter
+PASS: live Lighter state: accountValue=$16047 positions=1
+PASS: live Lighter rates: VVV hourly=0.00009599999999999999

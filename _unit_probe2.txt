@@ -1,0 +1,6 @@
+REAL: VVV size=-600 fundingSinceOpen=-2.290829
+estimated payments=720 total=-161.31
+  {"t":"09-05T22:00","usdc":"-0.3929","rate":0.00065485}
+  {"t":"09-05T21:00","usdc":"-0.5062","rate":0.00084368}
+  {"t":"09-05T20:00","usdc":"-0.2470","rate":0.00041167}
+estimate since ~2.2d ago (position age): -37.78 (real total -2.29)
