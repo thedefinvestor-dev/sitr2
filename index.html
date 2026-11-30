@@ -6883,12 +6883,13 @@ body[data-active-tab="prediction"] #predictionTab .section-title,
   padding:0; background:none; text-align:right; min-width:0; flex-shrink:0;
 }
 .loop-head-stat-label {
-  font-family:var(--ff-display); font-size:0.46rem; font-weight:850; letter-spacing:0.11em;
+  font-family:var(--ff-display); font-size:0.42rem; font-weight:850; letter-spacing:0.08em;
   text-transform:uppercase; color:var(--t3); line-height:1;
 }
 .loop-head-stat-val {
-  margin-top:5px; font-family:var(--ff-mono); font-size:0.98rem; font-weight:900; line-height:1; color:var(--t1);
+  margin-top:4px; font-family:var(--ff-mono); font-size:0.82rem; font-weight:800; line-height:1; color:var(--t1);
 }
+.loop-head-sub { font-family:var(--ff-mono); font-size:0.66rem; font-weight:650; color:var(--t3); margin-top:2px; line-height:1; }
 .loop-head-stat.apy .loop-head-stat-val { color:var(--green); }
 .loop-head-stat.apy.neg .loop-head-stat-val { color:var(--red); }
 .loop-head-stat.apy.neu .loop-head-stat-val { color:var(--t3); }
@@ -20761,6 +20762,12 @@ function buildLoopCardHtml(loop, fmtV, { lendingOnly = false } = {}) {
     const expandedCls = isExpanded ? ' expanded' : '';
     const collapsedCls = isExpanded ? '' : ' collapsed';
 
+    // --- Net amount subtitle ---
+    const netAmountText = lendingOnly
+        ? (Number.isFinite(displayNetValue) ? fmtV(displayNetValue) + ' lent' : '')
+        : (Number.isFinite(displayNetValue) ? fmtV(displayNetValue) : '');
+    const subHtml = netAmountText ? `<div class="loop-head-sub">${netAmountText}</div>` : '';
+
     // --- New head stats ---
     let headStatsHtml;
     if (lendingOnly) {
@@ -20771,13 +20778,17 @@ function buildLoopCardHtml(loop, fmtV, { lendingOnly = false } = {}) {
         <div class="loop-head-stat apy ${apyCls}"><div class="loop-head-stat-label">Supply APY</div><div class="loop-head-stat-val">${apyText}</div></div>
       </div>`;
     } else {
-      const borrowedAprText = Number.isFinite(borrowedApr) && borrowedApr > 0.01 ? borrowedApr.toFixed(2) + '%' : '-';
+      const borrowedAprText = Number.isFinite(borrowedApr) ? borrowedApr.toFixed(2) + '%' : '-';
+      const healthVal = Number.isFinite(h) ? h.toFixed(2) : '-';
+      const healthClsVal = Number.isFinite(h) ? (h >= 1.5 ? 'safe' : h >= 1.1 ? 'warn' : 'danger') : 'neu';
       headStatsHtml = `<div class="loop-head-stats">
         <div class="loop-head-stat rate"><div class="loop-head-stat-label">Borrow Rate</div><div class="loop-head-stat-val">${borrowedAprText}</div></div>
         <div class="loop-head-stat-divider" aria-hidden="true"></div>
         <div class="loop-head-stat net-apy${sevenDayApyNeg ? ' neg' : ''}"><div class="loop-head-stat-label">7d Net APY</div><div class="loop-head-stat-val">${sevenDayApyText}</div></div>
         <div class="loop-head-stat-divider" aria-hidden="true"></div>
         <div class="loop-head-stat apy ${apyCls}"><div class="loop-head-stat-label">Net APY</div><div class="loop-head-stat-val">${apyText}</div></div>
+        <div class="loop-head-stat-divider" aria-hidden="true"></div>
+        <div class="loop-head-stat health"><div class="loop-head-stat-label">Health</div><div class="loop-head-stat-val ${healthClsVal}">${healthVal}</div></div>
       </div>`;
     }
 
@@ -20790,6 +20801,7 @@ function buildLoopCardHtml(loop, fmtV, { lendingOnly = false } = {}) {
                     <div class="loop-head-top">
                         <div class="loop-head-titles">
                             <div class="loop-head-pair">${loopPairHtml(suppliedPositions, borrowedPositions)}</div>
+                        ${subHtml}
                         </div>
                         ${headStatsHtml}
                     </div>
