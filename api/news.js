@@ -239,32 +239,8 @@ function parseNewsletterParam(raw) {
 async function fetchTelegramChannelPosts(channel, maxPosts = 12) {
   const clean = String(channel || '').replace(/^@/, '').replace(/[^a-zA-Z0-9_]/g, '');
   if (!clean) return [];
-
-  // Try direct t.me scraping first
-  const posts = await fetchTelegramDirect(clean, maxPosts);
-  const realPosts = posts.filter(p => {
-    const t = (p.title + p.body).toLowerCase();
-    return t.length > 20 && !t.includes('please open telegram');
-  });
-  if (realPosts.length >= 2) return realPosts;
-
-  // Fallback to RSSHub
-  try {
-    const rssUrl = `https://rsshub.app/telegram/channel/${clean}`;
-    const r = await fetch(rssUrl, { signal: AbortSignal.timeout(8000), headers: { Accept: 'application/xml,*/*' } });
-    if (!r.ok) return realPosts.length ? realPosts : [];
-    const xml = await r.text();
-    const items = parseRSS(xml, maxPosts);
-    return items.filter(i => i.title && i.pubDate).map(i => ({
-      title: i.title.slice(0, 220),
-      body: (i.body || i.desc || i.title).slice(0, 15000),
-      desc: (i.desc || '').slice(0, 240),
-      link: i.link || `https://t.me/${clean}`,
-      pubDate: i.pubDate,
-    }));
-  } catch {
-    return realPosts.length ? realPosts : [];
-  }
+  // fetchTelegramDirect handles text extraction including meta-description fallback
+  return fetchTelegramDirect(clean, maxPosts);
 }
 
 async function fetchTelegramDirect(clean, maxPosts) {
@@ -280,27 +256,36 @@ async function fetchTelegramDirect(clean, maxPosts) {
     if (!r.ok) return [];
     const html = await r.text();
     const messageBlocks = [...html.matchAll(/<div class="tgme_widget_message_wrap[^"]*">([\s\S]*?)<\/div>\s*<\/div>\s*<\/div>/g)].map(m => m[0]);
-    const posts = messageBlocks.slice(-30).reverse().reduce((acc, block) => {
-      if (acc.length >= maxPosts) return acc;
-      let rawText = '';
-      const textMatch = block.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/);
-      if (textMatch) {
-        rawText = cleanText(textMatch[1].replace(/<br\s*\/?>/gi, '\n'));
-      } else {
-        // Fallback: extract all text from block by stripping HTML tags
-        rawText = cleanText(block.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')).trim();
-        // Remove leading noise from service message fragments
-        const noiseIdx = rawText.search(/[a-zA-Z0-9\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF]/);
-        if (noiseIdx > 10) rawText = rawText.slice(noiseIdx);
-      }
-      if (!rawText) return acc;
+    const posts = [];
+    for (const block of messageBlocks.slice(-30).reverse()) {
+      if (posts.length >= maxPosts) break;
       const urlMatch = block.match(/href="(https:\/\/t\.me\/[^"]+\/(\d+))"/);
       const postUrl = urlMatch ? urlMatch[1] : `https://t.me/${clean}`;
       const dateMatch = block.match(/<time[^>]*datetime="([^"]+)"/);
       const pubDate = dateMatch ? dateMatch[1] : '';
-      if (!pubDate || !Number.isFinite(Date.parse(pubDate))) return acc;
+      if (!pubDate || !Number.isFinite(Date.parse(pubDate))) continue;
+
+      let rawText = '';
+      const textMatch = block.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/);
+      if (textMatch) {
+        rawText = cleanText(textMatch[1].replace(/<br\s*\/?>/gi, '\n'));
+      } else if (postUrl) {
+        // Fallback: fetch individual post page and use og:description
+        try {
+          const metaR = await fetch(postUrl, {
+            signal: AbortSignal.timeout(6000),
+            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', Accept: 'text/html,*/*' },
+          });
+          if (metaR.ok) {
+            const metaHtml = await metaR.text();
+            const metaDesc = metaHtml.match(/<meta\s+property="og:description"\s+content="([^"]+)"/);
+            if (metaDesc) rawText = cleanText(metaDesc[1]);
+          }
+        } catch {}
+      }
+      if (!rawText) continue;
+
       const parts = rawText.split(/\n+/).filter(Boolean);
-      // Find first line that looks like a real headline (contains markdown link with descriptive text)
       let title = parts[0] || rawText;
       const linkHeadline = parts.find(p => {
         const linkText = p.match(/\[([^\[\]]{10,})\]/);
@@ -313,9 +298,8 @@ async function fetchTelegramDirect(clean, maxPosts) {
       title = title.slice(0, 220);
       const body = rawText.slice(0, 15000);
       const desc = rawText.slice(title.length).trim().slice(0, 240);
-      acc.push({ title, desc, body, link: postUrl, pubDate });
-      return acc;
-    }, []);
+      posts.push({ title, desc, body, link: postUrl, pubDate });
+    }
     return posts;
   } catch {
     return [];
