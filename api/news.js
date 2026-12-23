@@ -50,11 +50,19 @@ function cleanText(s) {
     .replace(/<[^>]+>/g, ' ')
     .replace(/&#(\d+);/g, (_, n) => {
       const code = Number(n);
-      return Number.isFinite(code) && code >= 0 && code <= 0x10FFFF ? String.fromCodePoint(code) : `&#${n};`;
+      if (Number.isFinite(code) && code >= 0 && code <= 0x10FFFF) {
+        if (code >= 0xD800 && code <= 0xDFFF) return '';
+        try { return String.fromCodePoint(code); } catch { return ''; }
+      }
+      return `&#${n};`;
     })
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => {
       const code = parseInt(h, 16);
-      return Number.isFinite(code) && code >= 0 && code <= 0x10FFFF ? String.fromCodePoint(code) : `&#x${h};`;
+      if (Number.isFinite(code) && code >= 0 && code <= 0x10FFFF) {
+        if (code >= 0xD800 && code <= 0xDFFF) return '';
+        try { return String.fromCodePoint(code); } catch { return ''; }
+      }
+      return `&#x${h};`;
     })
     .replace(/&amp;/g, '&')
     .replace(/&quot;/g, '"')
@@ -245,9 +253,17 @@ async function fetchTelegramChannelPosts(channel, maxPosts = 12) {
     const messageBlocks = [...html.matchAll(/<div class="tgme_widget_message_wrap[^"]*">([\s\S]*?)<\/div>\s*<\/div>\s*<\/div>/g)].map(m => m[0]);
     const posts = messageBlocks.slice(-30).reverse().reduce((acc, block) => {
       if (acc.length >= maxPosts) return acc;
+      let rawText = '';
       const textMatch = block.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/);
-      if (!textMatch) return acc;
-      const rawText = cleanText(textMatch[1].replace(/<br\s*\/?>/gi, '\n'));
+      if (textMatch) {
+        rawText = cleanText(textMatch[1].replace(/<br\s*\/?>/gi, '\n'));
+      } else {
+        // Fallback: extract all text from block by stripping HTML tags
+        rawText = cleanText(block.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ')).trim();
+        // Remove leading noise from service message fragments
+        const noiseIdx = rawText.search(/[a-zA-Z0-9\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF]/);
+        if (noiseIdx > 10) rawText = rawText.slice(noiseIdx);
+      }
       if (!rawText) return acc;
       const urlMatch = block.match(/href="(https:\/\/t\.me\/[^"]+\/(\d+))"/);
       const postUrl = urlMatch ? urlMatch[1] : `https://t.me/${clean}`;
@@ -255,7 +271,17 @@ async function fetchTelegramChannelPosts(channel, maxPosts = 12) {
       const pubDate = dateMatch ? dateMatch[1] : '';
       if (!pubDate || !Number.isFinite(Date.parse(pubDate))) return acc;
       const parts = rawText.split(/\n+/).filter(Boolean);
-      const title = (parts[0] || rawText).slice(0, 220);
+      // Find first line that looks like a real headline (contains markdown link with descriptive text)
+      let title = parts[0] || rawText;
+      const linkHeadline = parts.find(p => {
+        const linkText = p.match(/\[([^\[\]]{10,})\]/);
+        return linkText && !/^(photo|video|\*|http)/i.test(p.trim());
+      });
+      if (linkHeadline) {
+        const linkText = linkHeadline.match(/\[([^\[\]]{10,})\]/);
+        if (linkText) title = linkText[1];
+      }
+      title = title.slice(0, 220);
       const body = rawText.slice(0, 15000);
       const desc = rawText.slice(title.length).trim().slice(0, 240);
       acc.push({ title, desc, body, link: postUrl, pubDate });
