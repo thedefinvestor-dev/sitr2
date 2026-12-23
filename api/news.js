@@ -239,6 +239,35 @@ function parseNewsletterParam(raw) {
 async function fetchTelegramChannelPosts(channel, maxPosts = 12) {
   const clean = String(channel || '').replace(/^@/, '').replace(/[^a-zA-Z0-9_]/g, '');
   if (!clean) return [];
+
+  // Try direct t.me scraping first
+  const posts = await fetchTelegramDirect(clean, maxPosts);
+  const realPosts = posts.filter(p => {
+    const t = (p.title + p.body).toLowerCase();
+    return t.length > 20 && !t.includes('please open telegram');
+  });
+  if (realPosts.length >= 2) return realPosts;
+
+  // Fallback to RSSHub
+  try {
+    const rssUrl = `https://rsshub.app/telegram/channel/${clean}`;
+    const r = await fetch(rssUrl, { signal: AbortSignal.timeout(8000), headers: { Accept: 'application/xml,*/*' } });
+    if (!r.ok) return realPosts.length ? realPosts : [];
+    const xml = await r.text();
+    const items = parseRSS(xml, maxPosts);
+    return items.filter(i => i.title && i.pubDate).map(i => ({
+      title: i.title.slice(0, 220),
+      body: (i.body || i.desc || i.title).slice(0, 15000),
+      desc: (i.desc || '').slice(0, 240),
+      link: i.link || `https://t.me/${clean}`,
+      pubDate: i.pubDate,
+    }));
+  } catch {
+    return realPosts.length ? realPosts : [];
+  }
+}
+
+async function fetchTelegramDirect(clean, maxPosts) {
   const url = `https://t.me/s/${clean}`;
   try {
     const r = await fetch(url, {
