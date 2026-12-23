@@ -30009,7 +30009,11 @@ function newsFeedPassesSourceFilter(item, settings) {
     const kw = filter.keyword;
     if (!kw) return true;
     if (filter.field === 'body') return newsFeedItemFullText(item).includes(kw);
-    return decodeHtmlEntities(item?.title || '').toLowerCase().includes(kw);
+    // For Telegram sources, also check body since digest posts have key words in body, not title
+    const titleMatch = decodeHtmlEntities(item?.title || '').toLowerCase().includes(kw);
+    if (titleMatch) return true;
+    if (newsFeedIsTelegramItem(item, s)) return newsFeedItemFullText(item).includes(kw);
+    return false;
 }
 
 function newsFeedLoadSettings() {
