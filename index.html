@@ -5505,6 +5505,12 @@ button.news-feed-lens-chip { cursor:pointer; }
   border:1px solid var(--border); font-size:11px; color:var(--t3); margin-bottom:5px;
 }
 .news-feed-source-item input { accent-color:var(--teal); }
+.news-feed-source-item[draggable="true"] { cursor:grab; }
+.news-feed-source-item[draggable="true"]:active { cursor:grabbing; }
+.news-feed-source-item.dragging { opacity:0.4; }
+.news-feed-drop-zone.drag-over { border-color:var(--teal) !important; background:rgba(0,212,170,0.04); }
+.news-feed-source-item .drag-handle { opacity:0.28; font-size:10px; cursor:grab; user-select:none; flex-shrink:0; }
+.news-feed-source-item:hover .drag-handle { opacity:0.65; }
 .news-feed-source-warn {
   display:inline-flex; align-items:center; justify-content:center;
   width:14px; height:14px; margin-left:4px; border-radius:50%;
@@ -30913,7 +30919,8 @@ function newsFeedBuildSettingsForm() {
             const warn = health && !health.ok
                 ? `<span class="news-feed-source-warn" title="No posts from this channel in the past 7 days${health.note ? ` (${health.note})` : ''}">?</span>`
                 : '';
-            return `<label class="news-feed-source-item">
+            return `<label class="news-feed-source-item" draggable="true" data-kind="telegram" data-handle="${dashEsc(t.handle)}" data-category="${type}">
+                <span class="drag-handle" draggable="false">⠿</span>
                 <input type="checkbox" ${t.enabled !== false ? 'checked' : ''} onchange="newsFeedToggleTelegramChannel('${dashEsc(t.handle)}', this.checked)">
                 <a href="${dashEsc(href)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">✈ ${dashEsc(t.handle)}</a>${warn}
                 ${sourceActionBtns('telegram', t.handle, t.handle)}
@@ -30925,7 +30932,8 @@ function newsFeedBuildSettingsForm() {
             const warn = health && !health.ok
                 ? `<span class="news-feed-source-warn" title="No articles from this newsletter in the past 7 days${health.note ? ` (${health.note})` : ''}">?</span>`
                 : '';
-            return `<label class="news-feed-source-item">
+            return `<label class="news-feed-source-item" draggable="true" data-kind="newsletter" data-handle="${dashUri(n.id)}" data-category="${type}">
+                <span class="drag-handle" draggable="false">⠿</span>
                 <input type="checkbox" ${n.enabled !== false ? 'checked' : ''} onchange="newsFeedToggleNewsletter('${dashUri(n.id)}', this.checked)">
                 <a href="${dashEsc(href)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">✉ ${dashEsc(n.label)}</a>${warn}
                 ${sourceActionBtns('newsletter', n.id, n.label)}
@@ -30939,7 +30947,7 @@ function newsFeedBuildSettingsForm() {
                 : '';
             return `<label class="news-feed-source-item"><input type="checkbox" data-source="${dashEsc(label)}" ${s.sources?.[label] !== false ? 'checked' : ''} onchange="newsFeedToggleSource(this.dataset.source, this.checked)"><a href="${dashEsc(href)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${dashEsc(label)}</a>${warn}${sourceActionBtns('rss', label, label)}</label>`;
         }).join('');
-        return `<div class="news-feed-set-section">
+        return `<div class="news-feed-set-section news-feed-drop-zone" data-drop-category="${type}">
             <div class="news-feed-set-label-row">
                 <div class="news-feed-set-label">Sources · ${topic}</div>
                 <div class="news-feed-set-label-actions">
@@ -30974,6 +30982,65 @@ function newsFeedBuildSettingsForm() {
             <div class="news-feed-kw-chips" id="newsFeedTitleBlacklistChips">${(s.titleBlacklist || []).map(k => `<span class="news-feed-kw-chip blacklist">${dashEsc(k)}</span>`).join('')}</div>
         </div>
         <button type="button" class="news-feed-apply-btn" onclick="newsFeedApplySettings()">Apply filters</button>`;
+    newsFeedBindDragDrop(body);
+}
+
+function newsFeedBindDragDrop(container) {
+    let dragSrc = null;
+    const onDragStart = e => {
+        const item = e.target.closest('.news-feed-source-item[draggable]');
+        if (!item) return;
+        dragSrc = { item, kind: item.dataset.kind, handle: item.dataset.handle, fromCat: item.dataset.category };
+        item.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', item.dataset.handle || '');
+    };
+    const onDragOver = e => {
+        const zone = e.target.closest('.news-feed-drop-zone');
+        if (!zone || !dragSrc) return;
+        const cat = zone.dataset.dropCategory;
+        if (cat === dragSrc.fromCat) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        zone.classList.add('drag-over');
+    };
+    const onDragLeave = e => {
+        const zone = e.target.closest('.news-feed-drop-zone');
+        if (zone) zone.classList.remove('drag-over');
+    };
+    const onDrop = e => {
+        const zone = e.target.closest('.news-feed-drop-zone');
+        if (!zone || !dragSrc) return;
+        zone.classList.remove('drag-over');
+        const toCat = zone.dataset.dropCategory;
+        if (!toCat || toCat === dragSrc.fromCat) return;
+        e.preventDefault();
+        if (!_newsFeedSettingsDraft) _newsFeedSettingsDraft = JSON.parse(JSON.stringify(newsFeedLoadSettings()));
+        const list = _newsFeedSettingsDraft.telegram || [];
+        if (dragSrc.kind === 'telegram') {
+            const entry = list.find(t => t.handle === dragSrc.handle);
+            if (entry) { entry.category = toCat; }
+        } else if (dragSrc.kind === 'newsletter') {
+            const nlList = _newsFeedSettingsDraft.newsletters || [];
+            const entry = nlList.find(n => n.id === dragSrc.handle);
+            if (entry) { entry.category = toCat; }
+        }
+        newsFeedSaveSettings(_newsFeedSettingsDraft);
+        newsFeedBindDragDrop(null);
+        newsFeedBuildSettingsForm();
+        newsFeedPersistSettingsDraft({ refreshFeed: true, rebuildForm: false, refetch: true });
+    };
+    const onDragEnd = e => {
+        if (dragSrc?.item) dragSrc.item.classList.remove('dragging');
+        dragSrc = null;
+        (container || document.querySelector('#newsFeedSettingsBody') || document).querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    };
+    const el = container || document.querySelector('#newsFeedSettingsBody') || document;
+    el.addEventListener('dragstart', onDragStart);
+    el.addEventListener('dragover', onDragOver);
+    el.addEventListener('dragleave', onDragLeave);
+    el.addEventListener('drop', onDrop);
+    el.addEventListener('dragend', onDragEnd);
 }
 
 function newsFeedOpenSettings() {
