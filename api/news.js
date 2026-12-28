@@ -363,123 +363,64 @@ async function fetchSourceItems(src) {
 async function fetchSnapshotProposals(space) {
   const clean = String(space || '').replace(/\.eth$/, '') + '.eth';
   const gqlQuery = `{ proposals(first:15,where:{space:"${clean}"},orderBy:"created",orderDirection:desc){id title body link created state scoresTotal} }`;
+  // Use https module directly (more reliable on Vercel than native fetch for POST to Snapshot)
+  try {
+    const result = await fetchSnapshotViaHttps(clean, gqlQuery);
+    if (result.length) return result;
+  } catch {}
+  // Final fallback: native fetch
   try {
     const r = await fetch('https://hub.snapshot.org/graphql', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: gqlQuery }),
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!r.ok) { console.warn('[news] Snapshot GQL status:', r.status); return []; }
-    const data = await r.json();
-    if (data.errors) { console.warn('[news] Snapshot GQL errors:', JSON.stringify(data.errors).slice(0, 300)); return []; }
-    const proposals = data?.data?.proposals || [];
-    if (proposals.length) {
-      return proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => {
-        const link = p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`;
-        return {
-          title: p.title.slice(0, 220),
-          desc: String(p.body || '').slice(0, 240),
-          body: String(p.body || '').slice(0, 15000),
-          link,
-          pubDate: new Date(Number(p.created) * 1000).toUTCString(),
-        };
-      });
-    }
-    // GQL returned empty — try fallback with https module (some Vercel regions block GQL via fetch)
-    const https = require('https');
-    return new Promise((resolve) => {
-      const payload = JSON.stringify({ query: gqlQuery });
-      const req = https.request('https://hub.snapshot.org/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
-        timeout: 10000,
-      }, (res) => {
-        let body = '';
-        res.on('data', chunk => body += chunk);
-        res.on('end', () => {
-          try {
-            const data = JSON.parse(body);
-            const proposals = data?.data?.proposals || [];
-            const items = proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => {
-              return {
-                title: p.title.slice(0, 220),
-                desc: String(p.body || '').slice(0, 240),
-                body: String(p.body || '').slice(0, 15000),
-                link: p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`,
-                pubDate: new Date(Number(p.created) * 1000).toUTCString(),
-              };
-            });
-            resolve(items);
-          } catch { resolve([]); }
-        });
-        res.on('error', () => resolve([]));
-      });
-      req.on('timeout', () => { req.destroy(); resolve([]); });
-      req.on('error', () => resolve([]));
-      req.write(payload);
-      req.end();
-    });
-  } catch (e) {
-    console.warn('[news] Snapshot fetch failed:', e.message);
-    return [];
-  }
-}
-
-async function fetchGovernancePage(src) {
-  const { url, label, type } = src;
-  try {
-    const r = await fetch(url, {
       signal: AbortSignal.timeout(10000),
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', Accept: 'text/html,*/*' },
     });
     if (!r.ok) return [];
-    const html = await r.text();
-    const items = [];
-    // Try JSON-embedded data (Next.js/SPA pages)
-    const jsonMatch = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/);
-    if (jsonMatch) {
-      try {
-        const parsed = JSON.parse(jsonMatch[1]);
-        const findProposals = (obj, depth = 0) => {
-          if (!obj || depth > 3) return [];
-          if (Array.isArray(obj)) return obj.flatMap(v => findProposals(v, depth + 1));
-          if (typeof obj === 'object') {
-            if ((obj.title || obj.description) && (/(propos|governance|vote|ip|upgrade)/i.test(obj.title || obj.description || ''))) {
-              return [obj];
-            }
-            return Object.values(obj).flatMap(v => findProposals(v, depth + 1));
-          }
-          return [];
-        };
-        const proposals = findProposals(parsed);
-        for (const p of proposals) {
-          const title = String(p.title || p.name || p.description || '').trim();
-          if (title.length > 10) {
-            const pubDate = p.createdAt || p.created || p.publishedAt || new Date().toISOString();
-            items.push({ title: title.slice(0, 220), body: title, desc: '', link: (p.link || p.url || url), pubDate: new Date(pubDate).toUTCString() });
-            if (items.length >= 10) break;
-          }
-        }
-      } catch {}
-    }
-    // HTML scraping fallback
-    if (!items.length) {
-      const linkMatches = [...html.matchAll(/<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)];
-      for (const m of linkMatches) {
-        const href = m[1];
-        const text = cleanText(m[2]);
-        if (!text || text.length < 10 || /^(read more|learn more|view all)/i.test(text)) continue;
-        if (!/proposal|governance|vote|aip|improvement|active|passed|failed|pending|executed|queued|submit/i.test(href + ' ' + text)) continue;
-        const absUrl = href.startsWith('http') ? href : `https://${new URL(url).host}${href.startsWith('/') ? '' : '/'}${href}`;
-        if (items.some(i => i.link === absUrl)) continue;
-        const fakeDate = new Date(Date.now() - Math.floor(Math.random() * 14 * 86400000)).toUTCString();
-        items.push({ title: text.trim().slice(0, 220), body: text.trim(), desc: '', link: absUrl, pubDate: fakeDate });
-        if (items.length >= 10) break;
-      }
-    }
-    return items.slice(0, 12);
+    const data = await r.json();
+    const proposals = data?.data?.proposals || [];
+    return proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => ({
+      title: p.title.slice(0, 220),
+      desc: String(p.body || '').slice(0, 240),
+      body: String(p.body || '').slice(0, 15000),
+      link: p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`,
+      pubDate: new Date(Number(p.created) * 1000).toUTCString(),
+    }));
   } catch { return []; }
+}
+
+function fetchSnapshotViaHttps(clean, gqlQuery) {
+  const https = require('https');
+  return new Promise((resolve) => {
+    const payload = JSON.stringify({ query: gqlQuery });
+    const req = https.request({ hostname: 'hub.snapshot.org', path: '/graphql', method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
+      timeout: 10000,
+    }, (res) => {
+      let body = '';
+      res.on('data', chunk => body += chunk);
+      res.on('end', () => {
+        try {
+          const data = JSON.parse(body);
+          const proposals = data?.data?.proposals || [];
+          resolve(proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => ({
+            title: p.title.slice(0, 220),
+            desc: String(p.body || '').slice(0, 240),
+            body: String(p.body || '').slice(0, 15000),
+            link: p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`,
+            pubDate: new Date(Number(p.created) * 1000).toUTCString(),
+          })));
+        } catch { resolve([]); }
+      });
+      res.on('error', () => resolve([]));
+    });
+    req.on('timeout', () => { req.destroy(); resolve([]); });
+    req.on('error', () => resolve([]));
+    req.write(payload);
+    req.end();
+  });
+}
+  }
 }
 
 function parseTs(pubDate) {
