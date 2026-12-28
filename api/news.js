@@ -321,8 +321,8 @@ async function fetchSourceItems(src) {
       publishedAt: publishedAt(i.pubDate),
     }));
   }
-  if (src.kind === 'governance') {
-    const items = await fetchGovernancePage(src);
+  if (src.kind === 'gov-api') {
+    const items = await fetchSnapshotProposals(src.space);
     return items.map(i => ({
       title: i.title,
       desc: i.desc,
@@ -358,6 +358,37 @@ async function fetchSourceItems(src) {
     pubDate: i.pubDate,
     publishedAt: i.publishedAt || publishedAt(i.pubDate),
   }));
+}
+
+async function fetchSnapshotProposals(space) {
+  const clean = String(space || '').replace(/\.eth$/, '');
+  const query = JSON.stringify({
+    query: `{ proposals(first:15,where:{space:"${clean}.eth"},orderBy:"created",orderDirection:desc){id title body link created state scoresTotal strategies{network}} }`,
+  });
+  try {
+    const r = await fetch('https://hub.snapshot.org/graphql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: query,
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) return [];
+    const data = await r.json();
+    const proposals = data?.data?.proposals || [];
+    return proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => {
+      const link = p.link || `https://snapshot.org/#/${space}/proposal/${p.id}`;
+      const body = String(p.body || p.title || '').slice(0, 15000);
+      return {
+        title: p.title.slice(0, 220),
+        desc: body.slice(0, 240),
+        body,
+        link,
+        pubDate: new Date(Number(p.created) * 1000).toUTCString(),
+      };
+    });
+  } catch {
+    return [];
+  }
 }
 
 async function fetchGovernancePage(src) {
@@ -770,9 +801,8 @@ module.exports = async function handler(req, res) {
   }
   // Governance custom sources (always added)
   sources.push(
-    { url: 'https://hub.snapshot.org/rss/proposals/aavedao.eth', label: 'Snapshot · Aave', type: 'gov' },
-    { kind: 'governance', url: 'https://app.aave.com/governance/', label: 'Aave Governance', type: 'gov' },
-    { kind: 'governance', url: 'https://fluid.io/gov', label: 'Fluid Governance', type: 'gov' },
+    { kind: 'gov-api', label: 'Snapshot · Aave', space: 'aavedao.eth', type: 'gov' },
+    { kind: 'gov-api', label: 'Aave Governance', space: 'aave.eth', type: 'gov' },
   );
   for (const { label, feedUrl, category } of newsletters) {
     if (!feedUrl || !label) continue;
