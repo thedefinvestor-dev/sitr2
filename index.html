@@ -31527,7 +31527,7 @@ async function fetchDailyNews(force = false) {
                 const r = await fetch('https://hub.snapshot.org/graphql', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query: `{ proposals(first:10,where:{space:"${space}"},orderBy:"created",orderDirection:desc){id title link created state scoresTotal} }` }),
+                    body: JSON.stringify({ query: `{ proposals(first:10,where:{space:"${space}"},orderBy:"created",orderDirection:desc){id title link created state} }` }),
                     signal: AbortSignal.timeout(8000),
                 });
                 if (!r.ok) continue;
@@ -31538,7 +31538,7 @@ async function fetchDailyNews(force = false) {
                     gov.push({
                         title: p.title.slice(0, 220),
                         body: p.title,
-                        desc: `State: ${p.state || 'active'} · Votes: ${Number(p.scoresTotal || 0).toLocaleString()}`,
+                        desc: `State: ${p.state || 'active'}`,
                         url: p.link || `https://snapshot.org/#/${space}/proposal/${p.id}`,
                         type: 'gov',
                         source: 'Snapshot · Aave',
