@@ -368,21 +368,57 @@ async function fetchSnapshotProposals(space) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: gqlQuery }),
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(12000),
     });
     if (!r.ok) { console.warn('[news] Snapshot GQL status:', r.status); return []; }
     const data = await r.json();
     if (data.errors) { console.warn('[news] Snapshot GQL errors:', JSON.stringify(data.errors).slice(0, 300)); return []; }
     const proposals = data?.data?.proposals || [];
-    return proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => {
-      const link = p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`;
-      return {
-        title: p.title.slice(0, 220),
-        desc: String(p.body || '').slice(0, 240),
-        body: String(p.body || '').slice(0, 15000),
-        link,
-        pubDate: new Date(Number(p.created) * 1000).toUTCString(),
-      };
+    if (proposals.length) {
+      return proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => {
+        const link = p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`;
+        return {
+          title: p.title.slice(0, 220),
+          desc: String(p.body || '').slice(0, 240),
+          body: String(p.body || '').slice(0, 15000),
+          link,
+          pubDate: new Date(Number(p.created) * 1000).toUTCString(),
+        };
+      });
+    }
+    // GQL returned empty — try fallback with https module (some Vercel regions block GQL via fetch)
+    const https = require('https');
+    return new Promise((resolve) => {
+      const payload = JSON.stringify({ query: gqlQuery });
+      const req = https.request('https://hub.snapshot.org/graphql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
+        timeout: 10000,
+      }, (res) => {
+        let body = '';
+        res.on('data', chunk => body += chunk);
+        res.on('end', () => {
+          try {
+            const data = JSON.parse(body);
+            const proposals = data?.data?.proposals || [];
+            const items = proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => {
+              return {
+                title: p.title.slice(0, 220),
+                desc: String(p.body || '').slice(0, 240),
+                body: String(p.body || '').slice(0, 15000),
+                link: p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`,
+                pubDate: new Date(Number(p.created) * 1000).toUTCString(),
+              };
+            });
+            resolve(items);
+          } catch { resolve([]); }
+        });
+        res.on('error', () => resolve([]));
+      });
+      req.on('timeout', () => { req.destroy(); resolve([]); });
+      req.on('error', () => resolve([]));
+      req.write(payload);
+      req.end();
     });
   } catch (e) {
     console.warn('[news] Snapshot fetch failed:', e.message);
