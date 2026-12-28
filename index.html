@@ -31806,6 +31806,13 @@ async function fetchDailyNews(force = false) {
 // =============================================================================
 LogoEngine.init(); // runs in background, never blocks UI
 terminalLoad();
+
+// Boot: load all portfolio data, then start news feed
+(async () => {
+  try { await loadData(); } catch (e) { console.warn('[Boot] loadData failed:', e.message); }
+  syncEtfsServerSide();
+})();
+
 fetchDailyNews();
 // Ensure status shows ready regardless of logo fetch speed
 setTimeout(() => updateLogoStatus('ready', 'Ready'), 100);
