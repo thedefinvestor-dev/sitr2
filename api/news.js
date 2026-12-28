@@ -24,9 +24,7 @@ const SOURCES_WITH_TYPE = [
   { url: 'https://www.marketwatch.com/rss/topstories',              label: 'MarketWatch',      type: 'macro' },
   { url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml',  label: 'NYT World',        type: 'macro' },
   { url: 'https://www.ft.com/rss/home',                             label: 'FT',               type: 'macro' },
-  // Governance
-  { url: 'https://hub.snapshot.org/rss/proposals/aavedao.eth',     label: 'Snapshot · Aave',   type: 'gov' },
-];
+  ];
 
 const ASSET_ALIASES = {
   btc: ['btc', 'bitcoin'],
@@ -772,6 +770,7 @@ module.exports = async function handler(req, res) {
   }
   // Governance custom sources (always added)
   sources.push(
+    { url: 'https://hub.snapshot.org/rss/proposals/aavedao.eth', label: 'Snapshot · Aave', type: 'gov' },
     { kind: 'governance', url: 'https://app.aave.com/governance/', label: 'Aave Governance', type: 'gov' },
     { kind: 'governance', url: 'https://fluid.io/gov', label: 'Fluid Governance', type: 'gov' },
   );
