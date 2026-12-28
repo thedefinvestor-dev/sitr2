@@ -361,32 +361,31 @@ async function fetchSourceItems(src) {
 }
 
 async function fetchSnapshotProposals(space) {
-  const clean = String(space || '').replace(/\.eth$/, '');
-  const query = JSON.stringify({
-    query: `{ proposals(first:15,where:{space:"${clean}.eth"},orderBy:"created",orderDirection:desc){id title body link created state scoresTotal strategies{network}} }`,
-  });
+  const clean = String(space || '').replace(/\.eth$/, '') + '.eth';
+  const gqlQuery = `{ proposals(first:15,where:{space:"${clean}"},orderBy:"created",orderDirection:desc){id title body link created state scoresTotal} }`;
   try {
     const r = await fetch('https://hub.snapshot.org/graphql', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: query,
+      body: JSON.stringify({ query: gqlQuery }),
       signal: AbortSignal.timeout(10000),
     });
-    if (!r.ok) return [];
+    if (!r.ok) { console.warn('[news] Snapshot GQL status:', r.status); return []; }
     const data = await r.json();
+    if (data.errors) { console.warn('[news] Snapshot GQL errors:', JSON.stringify(data.errors).slice(0, 300)); return []; }
     const proposals = data?.data?.proposals || [];
     return proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => {
-      const link = p.link || `https://snapshot.org/#/${space}/proposal/${p.id}`;
-      const body = String(p.body || p.title || '').slice(0, 15000);
+      const link = p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`;
       return {
         title: p.title.slice(0, 220),
-        desc: body.slice(0, 240),
-        body,
+        desc: String(p.body || '').slice(0, 240),
+        body: String(p.body || '').slice(0, 15000),
         link,
         pubDate: new Date(Number(p.created) * 1000).toUTCString(),
       };
     });
-  } catch {
+  } catch (e) {
+    console.warn('[news] Snapshot fetch failed:', e.message);
     return [];
   }
 }
