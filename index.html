@@ -31664,9 +31664,6 @@ async function fetchDailyNews(force = false) {
         }
     } catch(e) {}
     // govPromise was already created above, will be used in the fetch path
-            }
-        }
-    } catch(e) {}
 
     // ── On Vercel: single call to /api/news (handles RSS + Groq server-side) ─
     if (location.protocol === 'https:') {
