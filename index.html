@@ -31654,11 +31654,16 @@ async function fetchDailyNews(force = false) {
             const sameHoldings = JSON.stringify(cachedHoldings || []) === JSON.stringify(holdings);
             const sameWindow = Number(cachedWindow || 24) === Number(timeWindowHours);
             if (!force && Date.now() - ts < CACHE_TTL && items && sameTg && sameNl && sameHoldings && sameWindow) {
-                const [kobeissiItem, govItems] = await Promise.all([kobeissiPromise, govPromise]);
+                const kobeissiItem = await kobeissiPromise;
+                const govItems = await govPromise;
                 const mergedFeed = [...(feedItems || items), ...govItems];
                 if (sourceHealth) _newsFeedSourceHealth = sourceHealth;
                 renderItems(items, kobeissiItem, portfolioItems || [], mergedFeed, sourceHealth || _newsFeedSourceHealth);
                 return;
+            }
+        }
+    } catch(e) {}
+    // govPromise was already created above, will be used in the fetch path
             }
         }
     } catch(e) {}
