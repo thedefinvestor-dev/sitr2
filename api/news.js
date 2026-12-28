@@ -420,8 +420,6 @@ function fetchSnapshotViaHttps(clean, gqlQuery) {
     req.end();
   });
 }
-  }
-}
 
 function parseTs(pubDate) {
   const ts = Date.parse(pubDate || '');
