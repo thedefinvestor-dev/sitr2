@@ -31517,7 +31517,40 @@ async function fetchDailyNews(force = false) {
             </a>`;
     }
 
-    // ── Always fetch Kobeissi fresh (fast, independent of main news cache) ────
+    // ── Fetch governance proposals client-side (Snapshot GQL) ───────────────
+    async function fetchGovernanceFeed() {
+        const gov = [];
+        // Fetch Snapshot proposals client-side
+        const spaces = ['aavedao.eth'];
+        for (const space of spaces) {
+            try {
+                const r = await fetch('https://hub.snapshot.org/graphql', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: `{ proposals(first:10,where:{space:"${space}"},orderBy:"created",orderDirection:desc){id title link created state scoresTotal} }` }),
+                    signal: AbortSignal.timeout(8000),
+                });
+                if (!r.ok) continue;
+                const d = await r.json();
+                const props = d?.data?.proposals || [];
+                for (const p of props) {
+                    if (!p.title || p.title.length < 5) continue;
+                    gov.push({
+                        title: p.title.slice(0, 220),
+                        body: p.title,
+                        desc: `State: ${p.state || 'active'} · Votes: ${Number(p.scoresTotal || 0).toLocaleString()}`,
+                        url: p.link || `https://snapshot.org/#/${space}/proposal/${p.id}`,
+                        type: 'gov',
+                        source: 'Snapshot · Aave',
+                        pubDate: '',
+                        publishedAt: '',
+                    });
+                }
+            } catch {}
+        }
+        return gov;
+    }
+
     async function fetchKobeissiBreaking() {
         try {
             const r = await fetch('/api/tweets?channel=KobeissiLetters', {
@@ -31607,8 +31640,9 @@ async function fetchDailyNews(force = false) {
         try { localStorage.setItem(CACHE_KEY, JSON.stringify({ items: filtered, feedItems: feedPool, portfolioItems, sourceHealth: _newsFeedSourceHealth, ts: Date.now(), telegram: feedSettings.telegram || [], newsletters: feedSettings.newsletters || [], holdings, timeWindowHours })); } catch(e) {}
     }
 
-    // ── Always fetch Kobeissi in parallel with everything else ────────────────
+    // ── Always fetch Kobeissi and Governance in parallel ─────────────────────
     const kobeissiPromise = fetchKobeissiBreaking();
+    const govPromise = fetchGovernanceFeed();
 
     // ── Check localStorage cache for the non-Kobeissi news ───────────────────
     try {
@@ -31620,9 +31654,10 @@ async function fetchDailyNews(force = false) {
             const sameHoldings = JSON.stringify(cachedHoldings || []) === JSON.stringify(holdings);
             const sameWindow = Number(cachedWindow || 24) === Number(timeWindowHours);
             if (!force && Date.now() - ts < CACHE_TTL && items && sameTg && sameNl && sameHoldings && sameWindow) {
-                const kobeissiItem = await kobeissiPromise;
+                const [kobeissiItem, govItems] = await Promise.all([kobeissiPromise, govPromise]);
+                const mergedFeed = [...(feedItems || items), ...govItems];
                 if (sourceHealth) _newsFeedSourceHealth = sourceHealth;
-                renderItems(items, kobeissiItem, portfolioItems || [], feedItems || items, sourceHealth || _newsFeedSourceHealth);
+                renderItems(items, kobeissiItem, portfolioItems || [], mergedFeed, sourceHealth || _newsFeedSourceHealth);
                 return;
             }
         }
@@ -31637,13 +31672,20 @@ async function fetchDailyNews(force = false) {
             if (holdings.length) params.set('holdings', holdings.join(','));
             params.set('window', String(timeWindowHours));
             const base = `/api/news${params.toString() ? '?' + params.toString() : ''}`;
-            const [newsRes, kobeissiItem] = await Promise.all([
+            const [newsRes, kobeissiItem, govItems] = await Promise.all([
                 fetch(base, { cache: 'no-store', signal: AbortSignal.timeout(25000) }),
                 kobeissiPromise,
+                govPromise,
             ]);
             if (newsRes.ok) {
                 const newsData = await newsRes.json();
-                renderItems(newsData.items || [], kobeissiItem, newsData.portfolioItems || [], newsData.feedItems || newsData.items || [], newsData.sourceHealth || {});
+                // Merge governance items into feed and selected items
+                const mergedFeed = [...(newsData.feedItems || []), ...govItems];
+                const mergedItems = [...(newsData.items || []), ...govItems.filter(g => {
+                    const enabledCats = NEWS_FEED_CATEGORY_TYPES.filter(c => (feedSettings.categories || {})[c]);
+                    return enabledCats.includes('gov');
+                })].slice(0, 30);
+                renderItems(mergedItems, kobeissiItem, newsData.portfolioItems || [], mergedFeed, newsData.sourceHealth || {});
                 return;
             }
         } catch(e) {

@@ -321,19 +321,6 @@ async function fetchSourceItems(src) {
       publishedAt: publishedAt(i.pubDate),
     }));
   }
-  if (src.kind === 'gov-api') {
-    const items = await fetchSnapshotProposals(src.space);
-    return items.map(i => ({
-      title: i.title,
-      desc: i.desc,
-      body: i.body || i.desc || '',
-      url: i.link || '#',
-      type: src.type,
-      source: src.label,
-      pubDate: i.pubDate,
-      publishedAt: publishedAt(i.pubDate),
-    }));
-  }
   let items = await fetchRSSFeed(src.url, src.maxItems || 30);
   if (src.urlIncludes) {
     const needle = String(src.urlIncludes).toLowerCase();
@@ -360,44 +347,7 @@ async function fetchSourceItems(src) {
   }));
 }
 
-async function fetchSnapshotProposals(space) {
-  const clean = String(space || '').replace(/\.eth$/, '') + '.eth';
-  const gqlQuery = `{ proposals(first:15,where:{space:"${clean}"},orderBy:"created",orderDirection:desc){id title body link created state scoresTotal} }`;
-  // Use POST via require('https') module (most reliable on Vercel)
-  const https = require('https');
-  try {
-    const items = await new Promise((resolve) => {
-      const payload = JSON.stringify({ query: gqlQuery });
-      const bufs = [];
-      const req = https.request({ hostname: 'hub.snapshot.org', path: '/graphql', method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        timeout: 10000,
-      }, (res) => {
-        res.on('data', c => bufs.push(c));
-        res.on('end', () => {
-          try {
-            const data = JSON.parse(Buffer.concat(bufs).toString());
-            const proposals = data?.data?.proposals || [];
-            resolve(proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => ({
-              title: p.title.slice(0, 220),
-              desc: String(p.body || '').slice(0, 240),
-              body: String(p.body || '').slice(0, 15000),
-              link: p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`,
-              pubDate: new Date(Number(p.created) * 1000).toUTCString(),
-            })));
-          } catch { resolve([]); }
-        });
-        res.on('error', () => resolve([]));
-      });
-      req.on('timeout', () => { req.destroy(); resolve([]); });
-      req.on('error', () => resolve([]));
-      req.write(payload);
-      req.end();
-    });
-    if (items.length >= 2) return items;
-  } catch (e) { console.warn('[news] Snapshot https error:', e.message); }
-  return [];
-}
+
 
 function parseTs(pubDate) {
   const ts = Date.parse(pubDate || '');
@@ -751,11 +701,7 @@ module.exports = async function handler(req, res) {
       type: category,
     });
   }
-  // Governance custom sources (always added)
-  sources.push(
-    { kind: 'gov-api', label: 'Snapshot · Aave', space: 'aavedao.eth', type: 'gov' },
-    { kind: 'gov-api', label: 'Aave Governance', space: 'aave.eth', type: 'gov' },
-  );
+  // Governance sources are now fetched client-side (Snapshot GQL from browser)
   for (const { label, feedUrl, category } of newsletters) {
     if (!feedUrl || !label) continue;
     sources.push({
