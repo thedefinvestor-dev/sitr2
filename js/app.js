@@ -1,5 +1,36 @@
 
 
+/* =============================================================================
+   VAULT APP — Section Index
+   =============================================================================
+   Lines    | Section
+   ─────────|────────────────────────────────────────────────────────────────
+   1-31     | Animated number count-up
+   32-287   | Privacy mask (double-tap to hide balances)
+   288-662  | Portfolio persistence (save/load/hydrate)
+   663-723  | LogoEngine (token/protocol image URLs)
+   724-981  | News Feed state sync helpers
+   982-1456 | Portfolio data helpers + sync
+   1457-1770| loadData — main boot sequence
+   1771-2376| Portfolio painting + sync
+   2377-2607| TAB NAVIGATION — switchTab, tab system
+   2608-2677| Tab refresh timers
+   2678-2953| Event Log rendering
+   2954-3625| Dashboard rendering
+   3626-3761| DeFi Positions tab
+   3762-4013| Prediction Markets tab
+   4014-4435| Perps DEXs tab
+   4436-5064| ETF / Stocks tab
+   5065-5326| Loops tab
+   5327-5386| History / Snapshots tab
+   5387-5975| Modal management + forms
+   5976-6362| Stablecoin monitors
+   6363-7268| Wallet management
+   7269-21180| Watcher (removed) + Perps
+   21181->   | News Feed (fetchDailyNews + render)
+   ============================================================================= */
+
+
 // ─── ANIMATED NUMBER COUNT-UP ─────────────────────────────
 const _animTargets = {};
 function animateValue(id, endVal, duration = 600) {
