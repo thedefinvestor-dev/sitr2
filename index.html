@@ -31790,12 +31790,9 @@ async function fetchDailyNews(force = false) {
 
     try {
         const allSources = [...tgSources, ...SOURCES];
-        const [settled, kobeissiItem] = await Promise.all([
-            Promise.allSettled(allSources.map(fetchRSSLocal)),
-            kobeissiPromise,
-        ]);
+        const settled = await Promise.allSettled(allSources.map(fetchRSSLocal));
         const items = localRankNews(settled.flatMap(s => s.status === 'fulfilled' ? s.value : []));
-        renderItems(items, kobeissiItem);
+        renderItems(items, null);
     } catch(e) {
         const errHtml = `<div class="brief-news-loading">News unavailable (${e.message})</div>`;
         const feedErrHtml = `<div class="news-feed-loading">News unavailable (${dashEsc(e.message)})</div>`;
