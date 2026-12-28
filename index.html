@@ -4819,6 +4819,7 @@ textarea { min-height: 140px; resize: vertical; font-family: var(--ff-mono); fon
 .brief-news-card-tag.macro  { background: rgba(108,114,255,0.12); color: var(--indigo); border: 1px solid rgba(108,114,255,0.25); }
 .brief-news-card-tag.defi   { background: rgba(217,70,239,0.12); color: var(--fuchsia); border: 1px solid rgba(217,70,239,0.25); }
 .brief-news-card-tag.tg     { background: rgba(56,189,248,0.12); color: var(--sky); border: 1px solid rgba(56,189,248,0.25); }
+.brief-news-card-tag.gov   { background: rgba(139,92,246,0.12);  color: #8b5cf6; border: 1px solid rgba(139,92,246,0.25); }
 .brief-news-card-tag.kobeissi { background: rgba(245,158,11,0.15); color: var(--amber); border: 1px solid rgba(245,158,11,0.35); font-weight: 800; }
 .brief-news-card-tag.expiry  { background: rgba(244,63,94,0.12);  color: var(--red);    border: 1px solid rgba(244,63,94,0.25); }
 .brief-news-card-tag.warning-tag { background: rgba(245,158,11,0.12); color: var(--amber);  border: 1px solid rgba(245,158,11,0.25); }
@@ -5500,6 +5501,7 @@ button.news-feed-lens-chip { cursor:pointer; }
 .news-feed-cat-btn.on { color:var(--teal); border-color:rgba(0,212,170,0.35); background:var(--teal-10); }
 .news-feed-cat-btn.on.defi { color:var(--fuchsia); border-color:rgba(217,70,239,0.35); background:var(--fuchsia-10); }
 .news-feed-cat-btn.on.macro { color:var(--indigo); border-color:rgba(108,114,255,0.35); background:var(--indigo-10); }
+.news-feed-cat-btn.on.gov { color:#8b5cf6; border-color:rgba(139,92,246,0.35); background:rgba(139,92,246,0.10); }
 .news-feed-source-item {
   display:flex; align-items:center; gap:8px; padding:6px 9px; border-radius:7px;
   border:1px solid var(--border); font-size:11px; color:var(--t3); margin-bottom:5px;
@@ -29252,6 +29254,7 @@ const NEWS_FEED_SOURCE_CATALOG = {
     crypto: ['CoinDesk', 'CoinTelegraph', 'Decrypt', 'Unchained', 'CryptoPanic'],
     defi: ['The Defiant', 'The Block', 'Protos', 'Bankless', 'CoinDesk · DeFi', 'Unchained · DeFi', 'Decrypt · DeFi', 'CoinTelegraph · DeFi'],
     macro: ['BBC Business', 'BBC World', 'Investing.com', 'WSJ Markets', 'CNBC Finance', 'MarketWatch', 'NYT World', 'FT'],
+    gov: ['Snapshot · Aave'],
 };
 const NEWS_FEED_SOURCE_URLS = {
     'CoinDesk': 'https://www.coindesk.com',
@@ -29275,8 +29278,11 @@ const NEWS_FEED_SOURCE_URLS = {
     'MarketWatch': 'https://www.marketwatch.com',
     'NYT World': 'https://www.nytimes.com/section/world',
     'FT': 'https://www.ft.com',
+    'Snapshot · Aave': 'https://snapshot.org/#/s:aavedao.eth',
+    'Aave Governance': 'https://app.aave.com/governance/',
+    'Fluid Governance': 'https://fluid.io/gov',
 };
-const NEWS_FEED_CATEGORY_TYPES = ['crypto', 'defi', 'macro'];
+const NEWS_FEED_CATEGORY_TYPES = ['crypto', 'defi', 'macro', 'gov'];
 const NEWS_FEED_TIME_WINDOWS = [
     { hours: 8, label: '8h' },
     { hours: 24, label: '24h' },
@@ -29752,7 +29758,7 @@ function newsFeedOrderForDisplay(items, settings) {
 }
 
 function newsFeedCategoryTitle(type) {
-    return type === 'defi' ? 'DeFi' : type === 'macro' ? 'Macro' : 'Crypto';
+    return type === 'defi' ? 'DeFi' : type === 'macro' ? 'Macro' : type === 'gov' ? 'Governance' : 'Crypto';
 }
 
 function newsFeedTelegramForCategory(settings, type) {
@@ -29765,7 +29771,7 @@ function newsFeedDefaultSettings() {
         for (const label of (NEWS_FEED_SOURCE_CATALOG[type] || [])) sources[label] = true;
     }
     return {
-        categories: { crypto: true, defi: true, macro: true },
+        categories: { crypto: true, defi: true, macro: true, gov: true },
         sources,
         keywords: [],
         titleBlacklist: [],
@@ -31466,8 +31472,8 @@ async function fetchDailyNews(force = false) {
     const nlQuery = newsFeedNewsletterQueryParam(feedSettings);
     const holdings = getDailyBriefHoldings();
 
-    const labelMap = { crypto: 'Crypto', defi: 'DeFi', macro: 'Macro', tg: 'Telegram', x: '𝕏', kobeissi: '⚡ Kobeissi' };
-    const typeOrder = ['tg', 'x', 'crypto', 'defi', 'macro'];
+    const labelMap = { crypto: 'Crypto', defi: 'DeFi', macro: 'Macro', gov: 'Governance', tg: 'Telegram', x: '𝕏', kobeissi: '⚡ Kobeissi' };
+    const typeOrder = ['tg', 'x', 'crypto', 'defi', 'gov', 'macro'];
 
     function getDailyBriefHoldings() {
         const names = [];

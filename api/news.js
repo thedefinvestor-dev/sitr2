@@ -24,6 +24,8 @@ const SOURCES_WITH_TYPE = [
   { url: 'https://www.marketwatch.com/rss/topstories',              label: 'MarketWatch',      type: 'macro' },
   { url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml',  label: 'NYT World',        type: 'macro' },
   { url: 'https://www.ft.com/rss/home',                             label: 'FT',               type: 'macro' },
+  // Governance
+  { url: 'https://hub.snapshot.org/rss/proposals/aavedao.eth',     label: 'Snapshot · Aave',   type: 'gov' },
 ];
 
 const ASSET_ALIASES = {
@@ -321,6 +323,22 @@ async function fetchSourceItems(src) {
       publishedAt: publishedAt(i.pubDate),
     }));
   }
+  if (src.kind === 'governance') {
+    const items = await fetchGovernancePage(src);
+    return items.map(i => ({
+    const items = await fetchTelegramChannelPosts(src.handle);
+    return items.map(i => ({
+      title: i.title,
+      desc: i.desc,
+      body: i.body || i.desc || '',
+      url: i.link || '#',
+      type: 'tg',
+      tgCategory: src.type,
+      source: src.label,
+      pubDate: i.pubDate,
+      publishedAt: publishedAt(i.pubDate),
+    }));
+  }
   let items = await fetchRSSFeed(src.url, src.maxItems || 30);
   if (src.urlIncludes) {
     const needle = String(src.urlIncludes).toLowerCase();
@@ -485,6 +503,7 @@ function marketMovingScore(item) {
   if (item.type === 'defi') score += 2;
   if (/kobeissi/i.test(item.source || '')) score += 6;
   if (item.type === 'tg') score += 2;
+  if (item.type === 'gov') score += 3;
   if (/\b(opinion|guide|explainer|sponsored|podcast|newsletter roundup)\b/.test(text)) score -= 4;
   if (isPricePrediction(item)) score -= 100;
   return score;
@@ -549,12 +568,12 @@ function overlapsAny(item, list, threshold = 0.72) {
 function ensureTypeCoverage(selected, clean) {
   const out = [...selected];
   const seen = new Set(out.map(i => i.idx));
-  for (const type of ['crypto', 'defi', 'macro']) {
+  for (const type of ['crypto', 'defi', 'macro', 'gov']) {
     if (out.some(i => (i.type || 'macro') === type)) continue;
     const best = clean
       .filter(i => (i.type || 'macro') === type)
       .filter(i => !seen.has(i.idx))
-      .filter(i => i.marketImpactScore >= (type === 'defi' ? -2 : 3))
+      .filter(i => i.marketImpactScore >= (type === 'defi' ? -2 : type === 'gov' ? -2 : 3))
       .sort((a, b) => b.marketImpactScore - a.marketImpactScore)[0];
     if (best) {
       seen.add(best.idx);
@@ -603,13 +622,13 @@ async function rankDailyBriefItems(items, holdingTerms, windowHours = 24) {
   });
 
   const fallback = () => {
-    const order = { tg: 0, crypto: 1, defi: 2, macro: 3 };
+    const order = { tg: 0, crypto: 1, defi: 2, macro: 3, gov: 4 };
     const byType = clean.reduce((acc, item) => {
       const type = item.type || 'macro';
       (acc[type] ||= []).push(item);
       return acc;
     }, {});
-    const orderedTypes = [...new Set(['tg', 'crypto', 'defi', 'macro', ...Object.keys(byType)])];
+    const orderedTypes = [...new Set(['tg', 'crypto', 'defi', 'macro', 'gov', ...Object.keys(byType)])];
     const items = ensureTypeCoverage(orderedTypes
       .flatMap(type => (byType[type] || []).slice(0, 4))
       .sort((a, b) => (order[a.type] ?? 9) - (order[b.type] ?? 9) || b.marketImpactScore - a.marketImpactScore), clean);
@@ -698,6 +717,11 @@ module.exports = async function handler(req, res) {
       type: category,
     });
   }
+  // Governance custom sources (always added)
+  sources.push(
+    { kind: 'governance', url: 'https://app.aave.com/governance/', label: 'Aave Governance', type: 'gov' },
+    { kind: 'governance', url: 'https://fluid.io/gov', label: 'Fluid Governance', type: 'gov' },
+  );
   for (const { label, feedUrl, category } of newsletters) {
     if (!feedUrl || !label) continue;
     sources.push({
