@@ -363,62 +363,40 @@ async function fetchSourceItems(src) {
 async function fetchSnapshotProposals(space) {
   const clean = String(space || '').replace(/\.eth$/, '') + '.eth';
   const gqlQuery = `{ proposals(first:15,where:{space:"${clean}"},orderBy:"created",orderDirection:desc){id title body link created state scoresTotal} }`;
-  // Use https module directly (more reliable on Vercel than native fetch for POST to Snapshot)
-  try {
-    const result = await fetchSnapshotViaHttps(clean, gqlQuery);
-    if (result.length) return result;
-  } catch {}
-  // Final fallback: native fetch
-  try {
-    const r = await fetch('https://hub.snapshot.org/graphql', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: gqlQuery }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!r.ok) return [];
-    const data = await r.json();
-    const proposals = data?.data?.proposals || [];
-    return proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => ({
-      title: p.title.slice(0, 220),
-      desc: String(p.body || '').slice(0, 240),
-      body: String(p.body || '').slice(0, 15000),
-      link: p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`,
-      pubDate: new Date(Number(p.created) * 1000).toUTCString(),
-    }));
-  } catch { return []; }
-}
-
-function fetchSnapshotViaHttps(clean, gqlQuery) {
+  // Use POST via require('https') module (most reliable on Vercel)
   const https = require('https');
-  return new Promise((resolve) => {
-    const payload = JSON.stringify({ query: gqlQuery });
-    const req = https.request({ hostname: 'hub.snapshot.org', path: '/graphql', method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
-      timeout: 10000,
-    }, (res) => {
-      let body = '';
-      res.on('data', chunk => body += chunk);
-      res.on('end', () => {
-        try {
-          const data = JSON.parse(body);
-          const proposals = data?.data?.proposals || [];
-          resolve(proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => ({
-            title: p.title.slice(0, 220),
-            desc: String(p.body || '').slice(0, 240),
-            body: String(p.body || '').slice(0, 15000),
-            link: p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`,
-            pubDate: new Date(Number(p.created) * 1000).toUTCString(),
-          })));
-        } catch { resolve([]); }
+  try {
+    const items = await new Promise((resolve) => {
+      const payload = JSON.stringify({ query: gqlQuery });
+      const bufs = [];
+      const req = https.request({ hostname: 'hub.snapshot.org', path: '/graphql', method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        timeout: 10000,
+      }, (res) => {
+        res.on('data', c => bufs.push(c));
+        res.on('end', () => {
+          try {
+            const data = JSON.parse(Buffer.concat(bufs).toString());
+            const proposals = data?.data?.proposals || [];
+            resolve(proposals.filter(p => p.title && p.title.length > 5).slice(0, 12).map(p => ({
+              title: p.title.slice(0, 220),
+              desc: String(p.body || '').slice(0, 240),
+              body: String(p.body || '').slice(0, 15000),
+              link: p.link || `https://snapshot.org/#/${clean}/proposal/${p.id}`,
+              pubDate: new Date(Number(p.created) * 1000).toUTCString(),
+            })));
+          } catch { resolve([]); }
+        });
+        res.on('error', () => resolve([]));
       });
-      res.on('error', () => resolve([]));
+      req.on('timeout', () => { req.destroy(); resolve([]); });
+      req.on('error', () => resolve([]));
+      req.write(payload);
+      req.end();
     });
-    req.on('timeout', () => { req.destroy(); resolve([]); });
-    req.on('error', () => resolve([]));
-    req.write(payload);
-    req.end();
-  });
+    if (items.length >= 2) return items;
+  } catch (e) { console.warn('[news] Snapshot https error:', e.message); }
+  return [];
 }
 
 function parseTs(pubDate) {
