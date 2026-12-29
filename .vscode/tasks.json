@@ -309,6 +309,16 @@
 				"-m",
 				"Restyle dashboard: single-column layout, 2027 colors, PnL panel below allocation"
 			]
+		},
+		{
+			"label": "commit-event",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"fix: event panel padding"
+			]
 		}
 	]
 }

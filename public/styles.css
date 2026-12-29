@@ -5374,7 +5374,7 @@ button.news-feed-lens-chip { cursor:pointer; }
 
 /* Desktop shell density â€” not applied on phones */
 @media (min-width: 769px) {
-  .main-area { height: 100%; overflow: hidden; }
+  .main-area { height: 100%; overflow-y: auto; }
   .topbar { min-height: 66px; padding: 0.42rem 0.9rem; }
   .topbar-hero { min-width: 232px; }
   .topbar-hero-label, .topbar-metric-label { font-size: 0.6rem; }
