@@ -5402,36 +5402,15 @@ button.news-feed-lens-chip { cursor:pointer; }
 @media (min-width: 1181px) {
   .page-content.tab-overview { overflow: hidden; }
   #overviewTab { min-height: 100%; overflow: visible; }
-  .page-content.tab-overview #overviewTab { height: 100%; min-height: 0; overflow: hidden; }
-  .dash-grid {
-    height: 100%;
-    min-height: 0;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-rows: minmax(0, 1.24fr) minmax(0, 0.58fr) minmax(0, 0.54fr);
-    align-items: stretch;
-  }
-  .dash-grid > .dash-panel:nth-child(1) { grid-column: 1 / span 5; grid-row: 1; }
-  .dash-grid > .dash-panel:nth-child(2) { grid-column: 6 / span 3; grid-row: 1; }
-  .dash-grid > .dash-panel:nth-child(3) { grid-column: 9 / span 4; grid-row: 1; }
-  .dash-grid > .dash-panel:nth-child(4) { grid-column: 1 / -1; grid-row: 2; }
-  .dash-grid > .dash-panel:nth-child(5) { grid-column: 1 / -1; grid-row: 3; }
-  .dash-panel { overflow: hidden; min-height: 0; }
+  .page-content.tab-overview #overviewTab { height: auto; min-height: 0; }
+  .dash-grid { height: auto; min-height: 0; grid-template-columns: 1.5fr 0.75fr; align-items: start; }
   .dash-panel-head { padding: 0.62rem 0.9rem 0.42rem; min-height: 38px; }
   .dash-panel-title { font-size: 0.66rem; }
   .dash-title-loading { margin-left:0.4rem; color:var(--amber); font-size:0.62rem; font-family:var(--ff-mono); letter-spacing:0.03em; text-transform:none; opacity:0.9; }
   .dash-panel-link { font-size: 0.72rem; }
-  .dash-chart-panel { min-height: 0; }
-  .dash-chart-wrap { height: calc(100% - 38px); min-height: 0; padding: 0.38rem 0.78rem 0.7rem; background: radial-gradient(circle at 70% 78%, rgba(0,212,170,0.09), transparent 42%); }
-
-  .dash-info-pane { display:none; height:calc(100% - 38px); overflow:auto; }
+  .dash-chart-wrap { height: 310px; padding: 0.7rem 1rem 1rem; background: radial-gradient(circle at 70% 78%, rgba(46,240,208,0.09), transparent 42%); }
+  .dash-info-pane { display:none; overflow:auto; }
   .dash-info-pane.active { display:block; }
-  .dash-event-list { height: calc(100% - 38px); overflow: auto; padding: 0.15rem 0.65rem 0.5rem; }
-  .dash-table-wrap { height: calc(100% - 38px); overflow: auto; padding: 0 0.7rem 0.48rem; }
-  .dash-info-pane .dash-event-list { height: calc(100% - 32px); }
-  .dash-daily .daily-brief { height: 100%; overflow: auto; }
-  .dash-info-pane.dash-daily .brief-news-section { height: 100%; }
-  .dash-daily .brief-news-section { height: calc(100% - 38px); overflow: auto; padding: 0.48rem 0.78rem; }
-  .dash-protocol-table { max-height: calc(100% - 38px); }
 }
 
 /* defi tab CSS removed */

@@ -349,6 +349,17 @@
 				"origin",
 				"main"
 			]
+		},
+		{
+			"label": "git-log-short",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"--no-pager",
+				"log",
+				"--oneline",
+				"-3"
+			]
 		}
 	]
 }
