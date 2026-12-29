@@ -37,13 +37,13 @@
 }
 * { box-sizing:border-box; margin:0; padding:0; }
 body {
-  height:100vh; overflow:hidden;
+  min-height:100vh; overflow-x:hidden;
   color: var(--t1); font-family: var(--ff-body);
   background: radial-gradient(circle at 20% 6%, rgba(0,212,170,0.055), transparent 30%), linear-gradient(180deg, rgba(5,14,20,0.99), rgba(3,10,15,0.99));
 }
 
 /* ══ APP SHELL ══ */
-.app-shell { display:flex; height:100vh; position:relative; z-index:1; }
+.app-shell { display:flex; min-height:100vh; }
 
 /* ══ SIDEBAR (exact replica from live) ══ */
 .sidebar {
@@ -52,7 +52,7 @@ body {
   -webkit-backdrop-filter:blur(20px);
   border-right:1px solid var(--border);
   display:flex; flex-direction:column;
-  padding:1.5rem 1rem; gap:2rem; overflow:hidden;
+  padding:1.5rem 1rem; gap:2rem; overflow-y:auto;
 }
 .sidebar-brand { display:flex; align-items:center; gap:0.75rem; padding:0.25rem 0.5rem; }
 .brand-gem {
