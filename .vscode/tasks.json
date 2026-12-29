@@ -94,6 +94,87 @@
 			"args": [
 				"_remove-terminal-css.mjs"
 			]
+		},
+		{
+			"label": "push-force",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"push",
+				"origin",
+				"main",
+				"--force"
+			]
+		},
+		{
+			"label": "check-origin",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"log",
+				"--oneline",
+				"-3",
+				"origin/main"
+			]
+		},
+		{
+			"label": "check-status",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"log",
+				"--oneline",
+				"-3"
+			]
+		},
+		{
+			"label": "check-head",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"rev-parse",
+				"HEAD"
+			]
+		},
+		{
+			"label": "trigger-deploy",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"--allow-empty",
+				"-m",
+				"fix: restore protocolDisplayValue, trigger deploy"
+			]
+		},
+		{
+			"label": "push-trigger",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"push",
+				"origin",
+				"main"
+			]
+		},
+		{
+			"label": "check-deploy",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"$wc = New-Object System.Net.WebClient; $html = $wc.DownloadString('https://testedefi1.vercel.app/js/app.js'); Write-Host ('has protocolDisplayValue: ' + $html.Contains('function protocolDisplayValue'))"
+			]
+		},
+		{
+			"label": "deploy-charts",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"add",
+				"--all"
+			]
 		}
 	]
 }
