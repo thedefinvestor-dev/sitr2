@@ -13066,32 +13066,54 @@ function renderDashboardPnlAttribution(force=false, opts={}) {
     const el = document.getElementById('dashboardPnlGrid');
     if (!el) return;
     refreshPredictionAggregatePnl();
-    document.querySelectorAll('.dash-chart-btn[data-pnl-range]').forEach(btn => btn.classList.toggle('active', btn.dataset.pnlRange === dashboardPnlRange));
+    document.querySelectorAll('.alloc-pnl-btn[data-pnl-range], .dash-chart-btn[data-pnl-range]').forEach(btn => btn.classList.toggle('active', btn.dataset.pnlRange === dashboardPnlRange));
     const now = Date.now();
     if (!force && _dashboardPnlLastRefresh && now - _dashboardPnlLastRefresh < 5 * 60 * 1000) return;
     _dashboardPnlLastRefresh = now;
     const data = dashboardPnlAttributionData();
     const maxAbs = Math.max(1, ...data.map(x => Math.abs(Number(x.pnl)||0)));
     const pnlColors = {
-            'Prediction Markets': '#D946EF',
+        'Prediction Markets': '#D946EF',
         'DeFi Positions': '#00D4AA',
-            'Perpetual DEXs': '#6C72FF',
+        'Perpetual DEXs': '#6C72FF',
         'Stocks / ETFs': '#F59E0B',
         'Tokens': '#38BDF8',
     };
-        const labelShort = l => l === 'Stocks / ETFs' ? 'ETF / Stocks' : l === 'Prediction Markets' ? 'Prediction' : l === 'Perpetual DEXs' ? 'Perps' : l === 'DeFi Positions' ? 'DeFi' : l;
-    el.innerHTML = data.map(x => {
-        const finite = Number.isFinite(Number(x.pnl));
-        const cls = !finite ? 'neu' : x.pnl > 0 ? 'pos' : x.pnl < 0 ? 'neg' : 'neu';
-        const value = finite ? (x.pnl ? (x.pnl > 0 ? '+$' : '−$') + Math.abs(x.pnl).toLocaleString(undefined, {maximumFractionDigits:0}) : '$0') : '—';
-        const pct = Math.max(3, Math.abs(Number(x.pnl)||0) / maxAbs * 100).toFixed(0);
-        const col = pnlColors[x.label] || '#38BDF8';
-        return `<div class="pcell">
+    const labelShort = l => l === 'Stocks / ETFs' ? 'ETF / Stocks' : l === 'Prediction Markets' ? 'Prediction' : l === 'Perpetual DEXs' ? 'Perps' : l === 'DeFi Positions' ? 'DeFi' : l;
+    // Check if this is the compact (alloc side) or standalone pnl grid
+    const isCompact = el.classList.contains('alloc-pnl-body') || el.closest('.alloc-pnl-pane');
+    if (isCompact) {
+        el.className = 'alloc-pnl-body';
+        el.innerHTML = data.map(x => {
+            const finite = Number.isFinite(Number(x.pnl));
+            const cls = !finite ? 'neu' : x.pnl > 0 ? 'pos' : x.pnl < 0 ? 'neg' : 'neu';
+            const value = finite ? (x.pnl ? (x.pnl > 0 ? '+$' : '−$') + Math.abs(x.pnl).toLocaleString(undefined, {maximumFractionDigits:0}) : '$0') : '—';
+            const pct = Math.max(3, Math.abs(Number(x.pnl)||0) / maxAbs * 100).toFixed(0);
+            const col = pnlColors[x.label] || '#38BDF8';
+            return `<div class="alloc-pnl-row">
+              <div style="display:flex;align-items:center;gap:0.35rem;">
+                <span class="apn-dot" style="background:${col}"></span>
+                <span class="apn-lab">${dashEsc(labelShort(x.label))}</span>
+              </div>
+              <span class="apn-val ${cls}">${value}</span>
+              <span class="apn-bar"><i style="width:${pct}%;background:${col}"></i></span>
+            </div>`;
+        }).join('');
+    } else {
+        el.className = 'pnl-grid';
+        el.innerHTML = data.map(x => {
+            const finite = Number.isFinite(Number(x.pnl));
+            const cls = !finite ? 'neu' : x.pnl > 0 ? 'pos' : x.pnl < 0 ? 'neg' : 'neu';
+            const value = finite ? (x.pnl ? (x.pnl > 0 ? '+$' : '−$') + Math.abs(x.pnl).toLocaleString(undefined, {maximumFractionDigits:0}) : '$0') : '—';
+            const pct = Math.max(3, Math.abs(Number(x.pnl)||0) / maxAbs * 100).toFixed(0);
+            const col = pnlColors[x.label] || '#38BDF8';
+            return `<div class="pcell">
               <div class="lab">${dashEsc(labelShort(x.label))}</div>
-          <div class="val ${cls}">${value}</div>
-          <div class="bar"><i style="width:${pct}%;background:${col}"></i></div>
-        </div>`;
-    }).join('');
+              <div class="val ${cls}">${value}</div>
+              <div class="bar"><i style="width:${pct}%;background:${col}"></i></div>
+            </div>`;
+        }).join('');
+    }
     if (!opts.skipPredictionFetch) refreshDashboardPredictionPnlRange(dashboardPnlRange);
     if (!opts.skipEtfFetch) refreshDashboardEtfPnlRange(dashboardPnlRange);
 }
@@ -13199,11 +13221,6 @@ function updateCharts(force=false) {
                             <span class="bar"><i style="width:${((x.value/total)*100).toFixed(1)}%;background:${x.color}"></i></span>
                             <span class="pc">${((x.value/total)*100).toFixed(1)}%</span>
               </div>`).join('');
-                                    // Inline allocation summary text like mockup
-                                    const allocInline = document.getElementById('allocInlinePct');
-                                    if (allocInline) {
-                                      allocInline.textContent = alloc.map(x => `${x.label} ${((x.value/total)*100).toFixed(1)}%`).join(' · ');
-                                    }
         }
     }
 
