@@ -127,28 +127,10 @@
     </div>
 
     <div class="overview-top-chrome">
-    <header class="topbar">
-      <div class="topbar-hero" id="topbarHeroPrivacyToggle" title="Double-tap within 2s to hide or show balances" role="button" tabindex="0" aria-label="Total Portfolio Value. Double-tap to hide or show balances.">
-        <div class="topbar-hero-label">Total Portfolio Value</div>
-        <div class="topbar-hero-value" id="totalNetWorth">$0</div>
-      </div>
-
-      <div class="topbar-metrics" id="topbarMetrics">
-        <div class="topbar-metric">
-          <div class="topbar-metric-label">Monthly PnL</div>
-          <div class="topbar-metric-value" id="dashMonthlyPnl">$0</div>
-          <div class="topbar-metric-sub" id="dashMonthlyPnlSub">waiting for snapshots</div>
-        </div>
-        <div class="topbar-metric">
-          <div class="topbar-metric-label">DeFi 24h Yield</div>
-          <div class="topbar-metric-value" id="ov-defi-yield">$0</div>
-          <div class="topbar-metric-sub" id="ov-defi-yield-sub">no APY baseline</div>
-        </div>
-        <div class="topbar-metric">
-          <div class="topbar-metric-label">Prediction Exposure</div>
-          <div class="topbar-metric-value" id="totalPredMarkets">$0</div>
-          <div class="topbar-metric-sub" id="predMarketsChange">0 positions</div>
-        </div>
+        <header class="topbar" style="display:flex;align-items:center;gap:0;flex-wrap:nowrap;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:0.6rem;min-width:0;white-space:nowrap;">
+            <span style="font-family:var(--ff-mono);font-weight:800;font-size:1.15rem;color:#fff;letter-spacing:0.03em;">Vault</span>
+            <span style="font-family:var(--ff-mono);font-size:0.6rem;color:rgba(236,238,248,0.45);text-transform:uppercase;letter-spacing:0.12em;font-weight:600;">Portfolio</span>
       </div>
 
       <div class="dash-all-ok" id="dashboardSystemStatus" data-status-tip="System status loading..." onmouseenter="refreshDashboardSystemStatus()"><span></span>All operational</div>
