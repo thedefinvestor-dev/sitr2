@@ -94,7 +94,6 @@ function vaultPrivacyFormat(formatted) {
 }
 
 // Regions / cells that must stay readable while privacy mask is on
-// (prices, market pulse, watcher, event log, daily brief, opportunities, alerts, ticker).
 const VAULT_PRIVACY_SKIP_SEL = [
     '[data-vault-privacy-skip]',
     '#marketTicker',
@@ -104,13 +103,8 @@ const VAULT_PRIVACY_SKIP_SEL = [
     '#dashboardInfoBrief',
     '.daily-brief',
     '#dashboardOpportunityRows',
-    '#opportunityMonitorModal',
-    '#watcherTab',
-    '.watcher-v2',
-    '#watcherWalletModal',
     '#predictionMixedRows',
     '.pred-intelligence-panel',
-    // terminal selectors removed
     '.drawer-leg-price-cell',
     '.drawer-leg-price',
     '.perps-pos-live-px',
@@ -127,8 +121,8 @@ function vaultPrivacyShouldSkipEl(el) {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'OPTION') return true;
     if (el.isContentEditable) return true;
     if (el.closest('input, textarea, select, [contenteditable="true"], script, style')) return true;
-    // Watcher / watchlist stay readable (including PM position uPnL) when privacy mask is on.
-    if (el.closest('.watcher-v2, #watcherTab, #watcherWalletModal, [data-vault-privacy-skip]')) return true;
+    // Watchlist stays readable (including PM position uPnL) when privacy mask is on.
+    if (el.closest('[data-vault-privacy-skip]')) return true;
     try {
         if (el.matches?.(VAULT_PRIVACY_SKIP_SEL) || el.closest?.(VAULT_PRIVACY_SKIP_SEL)) return true;
     } catch (e) {}
@@ -7946,13 +7940,8 @@ async function renderDashboardEventLog() {
     const freshItems = [];   // newly detected this render
 
     // ── 1. Alerts triggered recently ─────────────────────────────────────────
-    const alerts = Array.isArray(window.terminalAlerts) ? window.terminalAlerts : [];
-    alerts.filter(a => a.triggered).slice(-4).reverse().forEach(a => {
-        const ts = a.lastFiredAt ? new Date(a.lastFiredAt).getTime() : (now - 3 * 60000);
-        freshItems.push({ kind: 'Alert Triggered', icon: 'bell', color: 'var(--red)', alpha: 'rgba(244,63,94,0.13)', text: a.label || a.symbol || 'Alert triggered', ts });
-    });
-
-    const firedRecords = Array.isArray(window.dashboardRecentFired || dashboardRecentFired) ? (window.dashboardRecentFired || dashboardRecentFired) : [];
+    // Terminal alerts subsystem was removed — these blocks now produce empty results
+    const firedRecords = Array.isArray(window.dashboardRecentFired) ? window.dashboardRecentFired : [];
     firedRecords
         .filter(r => r && typeof r === 'object')
         .slice(-12)

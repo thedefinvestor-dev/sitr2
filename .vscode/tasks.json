@@ -66,6 +66,34 @@
 				"add",
 				"--all"
 			]
+		},
+		{
+			"label": "commit-all",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"Remove terminal JS dead code (~1800 lines) + scratch files"
+			]
+		},
+		{
+			"label": "push-all",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"push",
+				"origin",
+				"main"
+			]
+		},
+		{
+			"label": "run-rm-css",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"_remove-terminal-css.mjs"
+			]
 		}
 	]
 }
