@@ -100,6 +100,21 @@ body {
   font-size:0.9rem; display:grid; place-items:center; flex-shrink:0;
 }
 
+/* ══ KPI STRIP ══ */
+.kpi-row { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; padding:6px 0 0; }
+.kpi {
+  background:linear-gradient(180deg, rgba(7,18,26,0.95), rgba(5,13,19,0.96));
+  border:1px solid rgba(110,231,216,0.15); border-radius:6px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.035), 0 14px 38px rgba(0,0,0,0.18);
+  padding:0.5rem 0.7rem; transition:border-color .2s; position:relative; overflow:hidden;
+}
+.kpi:hover { border-color:rgba(110,231,216,0.3); }
+.kpi .lab { font-family:var(--ff-mono); text-transform:uppercase; letter-spacing:0.1em; color:rgba(236,238,248,0.72); font-size:0.55rem; font-weight:600; }
+.kpi .val { font-family:var(--ff-mono); font-size:0.95rem; font-weight:800; color:#fff; margin-top:3px; }
+.kpi .chg { font-family:var(--ff-mono); font-size:0.6rem; margin-top:1px; }
+.kpi .chg.up { color:var(--green); } .kpi .chg.down { color:var(--red); } .kpi .chg.flat { color:var(--t3); }
+.kpi .spark { position:absolute; right:8px; bottom:8px; opacity:.85; }
+
 /* ══ GRID (two-column) ══ */
 .dash-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; padding:10px 0 0; align-items:start; flex:1; }
 .dcol { display:flex; flex-direction:column; gap:10px; min-width:0; }
@@ -122,7 +137,8 @@ body {
   display:flex; align-items:center; gap:0.4rem;
 }
 .dash-title-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; background:currentColor; box-shadow:0 0 8px currentColor; }
-.dash-panel-link { color:#9ab0c8; font-size:0.7rem; cursor:pointer; font-family:var(--ff-mono); }
+.dash-panel-link { color:#9ab0c8; font-size:0.7rem; cursor:pointer; font-family:var(--ff-mono); transition:color .15s; }
+.dash-panel-link:hover { color:var(--teal); }
 
 /* chart buttons */
 .dash-chart-controls { display:flex; align-items:center; gap:0.3rem; }
@@ -141,12 +157,39 @@ body {
 .dash-chart-wrap { height:260px; padding:0.5rem 1rem 0.7rem; }
 
 /* ══ ALLOCATION ══ */
-.alloc-body { display:grid; grid-template-columns:minmax(140px,0.65fr) minmax(0,1fr); gap:0.9rem; align-items:center; padding:0 1rem 0.7rem; }
-.alloc-chart { position:relative; height:140px; }
-.alloc-chart svg, .alloc-chart canvas { width:100%; height:100%; display:block; }
+.alloc-main { display:grid; grid-template-columns:minmax(150px,0.55fr) minmax(0,1fr); gap:1.2rem; align-items:center; padding:0.8rem 1rem 1rem; }
+.alloc-chart { position:relative; height:185px; }
+.alloc-chart svg { width:100%; height:100%; display:block; }
 .alloc-center { position:absolute; inset:0; display:grid; place-items:center; text-align:center; pointer-events:none; }
-.alloc-center b { font-family:var(--ff-mono); font-size:1.1rem; font-weight:800; color:#fff; display:block; }
-.alloc-center span { font-family:var(--ff-mono); font-size:0.52rem; letter-spacing:0.18em; color:rgba(236,238,248,0.55); text-transform:uppercase; }
+.alloc-center b { font-family:var(--ff-mono); font-size:1.25rem; font-weight:800; color:#fff; display:block; }
+.alloc-center span { font-family:var(--ff-mono); font-size:0.55rem; letter-spacing:0.18em; color:rgba(236,238,248,0.55); text-transform:uppercase; }
+.alloc-legend { display:flex; flex-direction:column; gap:0.15rem; }
+.arow {
+  display:grid; grid-template-columns:9px 1fr auto auto; gap:0.55rem; align-items:center;
+  font-size:0.78rem; color:var(--t1); padding:0.32rem 0.45rem; border-radius:5px; cursor:pointer; transition:background .15s;
+}
+.arow:hover, .arow.sel { background:rgba(0,212,170,0.08); color:#fff; }
+.arow .dot { width:8px; height:8px; border-radius:50%; }
+.arow .bar { height:3px; border-radius:99px; background:rgba(255,255,255,0.07); width:76px; overflow:hidden; }
+.arow .bar i { display:block; height:100%; border-radius:99px; }
+.arow .pc { color:#91a4b8; font-family:var(--ff-mono); font-size:0.68rem; font-weight:700; width:44px; text-align:right; }
+
+/* ══ PnL GRID (inside allocation panel) ══ */
+.pnl-grid-inline { display:grid; grid-template-columns:repeat(2,1fr); gap:0.45rem; padding:0.7rem 1rem 1rem; border-top:1px solid rgba(148,163,184,0.1); }
+.pcell {
+  background:rgba(255,255,255,0.02);
+  border:1px solid rgba(148,163,184,0.09); border-radius:5px; padding:0.55rem 0.65rem;
+  transition:border-color .18s, background .18s;
+}
+.pcell:hover { border-color:rgba(148,163,184,0.18); background:rgba(255,255,255,0.04); }
+.pcell .lab { font-family:var(--ff-mono); text-transform:uppercase; letter-spacing:0.1em; font-size:0.55rem; font-weight:600; color:rgba(236,238,248,0.6); }
+.pcell .val { font-family:var(--ff-mono); font-size:0.92rem; font-weight:800; margin-top:3px; }
+.pcell .val.pos { color:var(--green); } .pcell .val.neg { color:var(--red); } .pcell .val.neu { color:rgba(236,238,248,0.55); }
+.pcell .bar { height:3px; border-radius:99px; background:rgba(255,255,255,0.06); margin-top:7px; overflow:hidden; }
+.pcell .bar i { display:block; height:100%; border-radius:99px; }
+
+/* remove old pnl-rows in alloc */
+.pnl-rows { display:none; }
 
 /* PnL rows INSIDE allocation — compact */
 .pnl-rows { display:flex; flex-direction:column; gap:0.25rem; }
@@ -192,13 +235,42 @@ body {
 .dash-event-time { font-family:var(--ff-mono); font-size:0.58rem; color:var(--t3); margin-left:auto; white-space:nowrap; }
 .dash-event-text { font-size:0.73rem; color:var(--t1); line-height:1.32; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 
-/* Daily Brief (replica) */
-.daily-brief { padding:0.5rem 0.8rem 0.8rem; max-height:500px; overflow:auto; }
-.brief-section-label { font-family:var(--ff-body); font-size:0.6rem; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:rgba(236,238,248,0.6); margin:0.4rem 0 0.3rem; }
-.brief-news-card { padding:0.5rem 0; border-bottom:1px solid rgba(148,163,184,0.1); }
-.brief-news-card:last-child { border-bottom:none; }
-.bc-title { font-size:0.7rem; font-weight:700; color:var(--t1); line-height:1.3; }
-.bc-meta { font-family:var(--ff-mono); font-size:0.58rem; color:var(--t3); margin-top:2px; }
+/* Daily Brief (replica — matches live .brief-news-card style) */
+.daily-brief { padding:0.65rem 0.9rem 0.9rem; max-height:520px; overflow:auto; }
+.brief-section-label {
+  font-family:var(--ff-body); font-size:0.6rem; font-weight:700; letter-spacing:0.14em;
+  text-transform:uppercase; color:var(--t3);
+  padding:0.2rem 0; border-bottom:1px solid var(--border); margin:0.6rem 0 0.35rem;
+}
+.brief-section-label:first-child { margin-top:0; }
+.brief-news-card {
+  background:var(--surf-1); border:1px solid var(--border);
+  border-radius:var(--r-sm); padding:0.65rem 1rem;
+  display:flex; align-items:flex-start; gap:0.85rem;
+  cursor:pointer; transition:border-color .15s, background .15s;
+  text-decoration:none;
+}
+.brief-news-card:not(:last-child) { margin-bottom:0.45rem; }
+.brief-news-card:hover { border-color:var(--border-mid); background:var(--surf-2); }
+.brief-news-card-tag {
+  flex-shrink:0; margin-top:2px;
+  padding:2px 7px; border-radius:100px;
+  font-size:0.6rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;
+  white-space:nowrap;
+}
+.brief-news-card-tag.crypto   { background:rgba(0,212,170,0.12);   color:var(--teal);    border:1px solid rgba(0,212,170,0.25); }
+.brief-news-card-tag.macro    { background:rgba(108,114,255,0.12);  color:var(--indigo);  border:1px solid rgba(108,114,255,0.25); }
+.brief-news-card-tag.defi     { background:rgba(217,70,239,0.12);   color:var(--fuchsia); border:1px solid rgba(217,70,239,0.25); }
+.brief-news-card-tag.etf      { background:rgba(245,158,11,0.12);   color:var(--amber);   border:1px solid rgba(245,158,11,0.25); }
+.brief-news-card-tag.kobeissi { background:rgba(245,158,11,0.15);   color:var(--amber);   border:1px solid rgba(245,158,11,0.35); font-weight:800; }
+.brief-news-card-tag.watch    { background:rgba(244,63,94,0.12);    color:var(--red);     border:1px solid rgba(244,63,94,0.25); }
+.brief-news-card-tag.green    { background:rgba(34,197,94,0.12);    color:var(--green);   border:1px solid rgba(34,197,94,0.25); }
+.brief-news-card-body { flex:1; min-width:0; }
+.bc-title { font-size:0.76rem; font-weight:600; color:var(--t1); line-height:1.35; }
+.bc-meta {
+  font-family:var(--ff-mono); font-size:0.6rem; color:var(--t3); margin-top:4px;
+  display:flex; align-items:center; gap:0.3rem;
+}
 
 .foot { text-align:center; color:var(--t3); font-family:var(--ff-mono); letter-spacing:0.22em; text-transform:uppercase; font-size:0.55rem; padding:16px 0 8px; }
 
@@ -206,7 +278,34 @@ body {
 </style>
 </head>
 <body>
-<div class="sidebar"></div>
+<div class="sidebar">
+    <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1.2rem;padding:0 0.3rem;">
+      <div style="width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--teal),#00b894);display:grid;place-items:center;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--void)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      </div>
+      <div><div style="font-family:var(--ff-display);font-size:0.82rem;font-weight:800;color:#fff;letter-spacing:0.04em;">VAULT</div><div style="font-family:var(--ff-body);font-size:0.56rem;font-weight:500;color:rgba(236,238,248,0.5);">Portfolio</div></div>
+    </div>
+    <div style="padding:0 0.3rem;margin-bottom:1.5rem;">
+      <input type="search" placeholder="Search features..." style="width:100%;background:var(--surf-2);border:1px solid var(--border-mid);border-radius:var(--r-xs);color:var(--t1);font-family:var(--ff-mono);font-size:0.68rem;padding:5px 8px;outline:none;" onfocus="this.style.borderColor='var(--border-hi)'" onblur="this.style.borderColor='var(--border-mid)'">
+    </div>
+    <div style="padding:0 0.3rem;margin-bottom:1rem;">
+      <div style="font-family:var(--ff-mono);text-transform:uppercase;letter-spacing:0.12em;color:rgba(236,238,248,0.5);font-size:0.55rem;font-weight:600;margin-bottom:0.4rem;">Overview</div>
+      <div style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.5rem;border-radius:5px;background:rgba(0,212,170,0.1);color:var(--teal);font-size:0.72rem;font-weight:600;cursor:pointer;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </div>
+    </div>
+    <div style="padding:0 0.3rem;margin-bottom:1rem;">
+      <div style="font-family:var(--ff-mono);text-transform:uppercase;letter-spacing:0.12em;color:rgba(236,238,248,0.5);font-size:0.55rem;font-weight:600;margin-bottom:0.4rem;">Positions</div>
+      <div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.5rem;font-size:0.7rem;color:rgba(236,238,248,0.7);border-radius:5px;cursor:pointer;">Prediction Markets</div>
+      <div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.5rem;font-size:0.7rem;color:rgba(236,238,248,0.7);border-radius:5px;cursor:pointer;">Perps DEXs</div>
+      <div style="display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.5rem;font-size:0.7rem;color:rgba(236,238,248,0.7);border-radius:5px;cursor:pointer;">ETF &amp; Stocks</div>
+    </div>
+    <div style="margin-top:auto;padding:0.7rem 0.3rem;border-top:1px solid var(--border);display:flex;align-items:center;gap:0.4rem;">
+      <span style="width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;"></span>
+      <span style="font-family:var(--ff-mono);font-size:0.6rem;color:var(--green);">All systems online</span>
+    </div>
+  </div>
 <div class="main-area">
 
   <!-- ══ TOPBAR ══ -->
@@ -277,6 +376,9 @@ body {
     <button class="ticker-add-btn" title="Add token or stock">+</button>
   </div>
 
+  <!-- ══ KPI STRIP ══ -->
+  <div class="kpi-row" id="kpiRow"></div>
+
   <!-- ══ GRID ══ -->
   <div class="dash-grid">
     <!-- LEFT COL -->
@@ -308,13 +410,14 @@ body {
             <button class="dash-chart-btn">1D</button><button class="dash-chart-btn active">7D</button><button class="dash-chart-btn">30D</button><button class="dash-chart-btn">All</button>
           </div>
         </div>
-        <div class="alloc-body">
+        <div class="alloc-main">
           <div class="alloc-chart">
-            <canvas id="donutCanvas"></canvas>
+            <svg id="donutSvg" viewBox="0 0 220 220"></svg>
             <div class="alloc-center"><div><b>$361.6K</b><span>TOTAL</span></div></div>
           </div>
-          <div class="pnl-rows" id="pnlRows"></div>
+          <div class="alloc-legend" id="allocLegend"></div>
         </div>
+        <div class="pnl-grid-inline" id="pnlGrid"></div>
       </div>
 
     </div>
@@ -370,21 +473,135 @@ function switchInfoTab(name, btn) {
   document.querySelectorAll('.dash-info-pane').forEach(p => p.classList.remove('active'));
   document.getElementById('pane-' + name).classList.add('active');
 }
+function selectAlloc(row) {
+  document.querySelectorAll('.arow').forEach(r => r.classList.remove('sel'));
+  row.classList.add('sel');
+}
 
-/* ── PnL rows inside allocation ── */
-const pnl = [
-  { label:'Prediction',  v:0,     col:C.indigo },
-  { label:'DeFi',        v:312,   col:C.teal },
-  { label:'Perps',       v:-7,    col:C.sky },
-  { label:'ETF / Stocks',v:11626, col:C.amber },
-  { label:'Tokens',      v:-459,  col:C.sky },
+/* ── KPI strip ── */
+(function drawKpis(){
+  var ks = [
+    { name:'Liquid Tokens',  val:'$150,809', chg:'+2.1% · 24h',  dir:'up',   col:C.sky,    spark:[3,5,4,6,5,8,7,9,10] },
+    { name:'DeFi Positions', val:'$92,603',  chg:'+0.8% · 24h',  dir:'up',   col:C.teal,   spark:[5,4,6,5,7,6,8,9,9] },
+    { name:'Prediction',     val:'$0',       chg:'flat · 24h',   dir:'flat', col:C.indigo, spark:[0,0,0,0,0,0,0,0,0] },
+    { name:'Perps DEXs',     val:'$1,204',   chg:'−$7 · 24h',    dir:'down', col:C.coral,  spark:[3,3,2,3,2,2,2,1,1] },
+    { name:'ETF / Stocks',   val:'$117,053', chg:'+11.6K · 24h', dir:'up',   col:C.amber,  spark:[2,3,3,5,6,5,8,9,12] },
+  ];
+  function sp(vals,w,h,col){var max=Math.max.apply(null,vals),min=Math.min.apply(null,vals),rng=(max-min)||1,pts=vals.map(function(v,i){return[i/(vals.length-1)*w,h-((v-min)/rng)*(h-4)-2]}),d=pts.map(function(p,i){return(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ');return'<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><path d="'+d+' L '+w+' '+h+' L 0 '+h+' Z" fill="'+col+'" opacity="0.1"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="1.5" stroke-linecap="round"/><circle cx="'+pts[pts.length-1][0]+'" cy="'+pts[pts.length-1][1]+'" r="2.2" fill="'+col+'"/></svg>';}
+  document.getElementById('kpiRow').innerHTML = ks.map(function(k){return'<div class="kpi"><div class="lab">'+k.name+'</div><div class="val">'+k.val+'</div><div class="chg '+k.dir+'">'+k.chg+'</div><div class="spark">'+sp(k.spark,70,28,k.col)+'</div></div>';}).join('');
+})();
+
+/* ── Trend chart ── */
+(function drawTrend() {
+  const canvas = document.getElementById('trendCanvas');
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = 260 * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = '260px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = 260;
+  const pad = { t:12, b:20, l:4, r:4 };
+  const values = [302,308,299,312,318,310,322,330,326,338,344,351,347,359,366,362,356,361,366,371,362,355,361];
+  const min = Math.min(...values)*0.995, max = Math.max(...values)*1.005;
+  const x = i => pad.l + i/(values.length-1)*(W-pad.l-pad.r);
+  const y = v => pad.t + (1-(v-min)/(max-min))*(H-pad.t-pad.b);
+
+  // Grid lines
+  [0.25,0.5,0.75].forEach(t => {
+    const gy = pad.t + t*(H-pad.t-pad.b);
+    ctx.beginPath();
+    ctx.setLineDash([3,5]);
+    ctx.strokeStyle = 'rgba(148,163,184,0.1)';
+    ctx.moveTo(pad.l, gy); ctx.lineTo(W-pad.r, gy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  // Gradient fill
+  const grad = ctx.createLinearGradient(0, pad.t, 0, H-pad.b);
+  grad.addColorStop(0, 'rgba(0,212,170,0.18)');
+  grad.addColorStop(0.6, 'rgba(0,212,170,0.04)');
+  grad.addColorStop(1, 'rgba(0,212,170,0)');
+  ctx.beginPath();
+  ctx.moveTo(x(0), H-pad.b);
+  values.forEach((v,i) => ctx.lineTo(x(i), y(v)));
+  ctx.lineTo(x(values.length-1), H-pad.b);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  values.forEach((v,i) => i===0 ? ctx.moveTo(x(i),y(v)) : ctx.lineTo(x(i),y(v)));
+  ctx.strokeStyle = C.teal;
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // End dot
+  const lastX = x(values.length-1), lastY = y(values[values.length-1]);
+  ctx.beginPath();
+  ctx.arc(lastX, lastY, 4, 0, Math.PI*2);
+  ctx.fillStyle = C.teal;
+  ctx.fill();
+})();
+
+/* ── Allocation donut chart ── */
+const alloc = [
+  { name:'Liquid Tokens',  v:150809, col:C.sky },
+  { name:'ETF / Stocks',   v:117053, col:C.amber },
+  { name:'DeFi Positions', v:92603,  col:C.teal },
+  { name:'Perps DEXs',     v:1204,   col:C.indigo },
 ];
-const maxAbs = Math.max(...pnl.map(p=>Math.abs(p.v))) || 1;
-document.getElementById('pnlRows').innerHTML = pnl.map(p => {
-  const w = Math.max(3, Math.abs(p.v)/maxAbs*100).toFixed(0);
+const totalA = alloc.reduce((s,a)=>s+a.v,0);
+(function donut(){
+  const svg = document.getElementById('donutSvg');
+  const R=90, r=62, cx=110, cy=110;
+  let a0 = -Math.PI/2;
+  svg.innerHTML = alloc.map((a) => {
+    const a1 = a0 + (a.v/totalA)*Math.PI*2 - 0.04;
+    const large = (a1-a0) > Math.PI ? 1 : 0;
+    const p = (rad, ang) => `${(cx+rad*Math.cos(ang)).toFixed(2)} ${(cy+rad*Math.sin(ang)).toFixed(2)}`;
+    const d = `M ${p(R,a0)} A ${R} ${R} 0 ${large} 1 ${p(R,a1)} L ${p(r,a1)} A ${r} ${r} 0 ${large} 0 ${p(r,a0)} Z`;
+    const html = `<path d="${d}" fill="${a.col}" opacity="0.9" stroke="rgba(7,8,12,0.95)" stroke-width="2.5"/>`;
+    a0 = a1 + 0.04;
+    return html;
+  }).join('');
+  // Middle ring glow
+  svg.innerHTML += `<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="${R-r-4}" />`;
+  document.getElementById('allocLegend').innerHTML = alloc.map((a,i) => {
+    const pc = (a.v/totalA*100).toFixed(1);
+    return `<div class="arow ${i===0?'sel':''}" onclick="selectAlloc(this)">
+      <span class="dot" style="background:${a.col}"></span>
+      <span>${a.name}</span>
+      <span class="bar"><i style="width:${pc}%;background:${a.col}"></i></span>
+      <span class="pc">${pc}%</span>
+    </div>`;
+  }).join('');
+})();
+
+/* ── PnL grid (inside allocation panel) ── */
+const pnlData = [
+  { label:'Prediction',  v:0,      col:C.indigo, perc:0 },
+  { label:'DeFi',        v:312,    col:C.teal,   perc:8 },
+  { label:'Perps',       v:-7,     col:C.sky,    perc:5 },
+  { label:'ETF / Stocks',v:11626,  col:C.amber,  perc:92 },
+  { label:'Tokens',      v:-459,   col:C.sky,    perc:14 },
+];
+const maxAbsPnl = Math.max(...pnlData.map(p=>Math.abs(p.v))) || 1;
+document.getElementById('pnlGrid').innerHTML = pnlData.map(p => {
+  const w = Math.max(3, Math.abs(p.v)/maxAbsPnl*100);
   const cls = p.v>0?'pos':p.v<0?'neg':'neu';
   const val = p.v ? (p.v>0?'+':'−')+'$'+Math.abs(p.v).toLocaleString() : '$0';
-  return `<div class="pnl-row"><span class="lr">${p.label}</span><span class="vr ${cls}">${val}</span><span class="bar"><i style="width:${w}%;background:${p.col}"></i></span></div>`;
+  return `<div class="pcell">
+    <div class="lab">${p.label}</div>
+    <div class="val ${cls}">${val}</div>
+    <div class="bar"><i style="width:${w}%;background:${p.col}"></i></div>
+  </div>`;
 }).join('');
 
 /* ── Event log — exact replica format ── */
@@ -410,21 +627,29 @@ document.getElementById('evList').innerHTML = events.map(e => `
     </div>
   </div>`).join('');
 
-/* ── Daily brief — exact replica format ── */
+/* ── Daily brief — exact replica format matching live .brief-news-card ── */
 const briefTop = [
-  { t:'Umbra launched private transfers and swaps on Elysium, proposing 70% of revenue for KNTQ buybacks.', m:'CRYPTO · Today 06:10' },
-  { t:'trade.xyz listed Revolut, Cognition, Crusoe, SSI and Thinking Machines perps on Hyperliquid.', m:'CRYPTO · Today 05:48' },
-  { t:'US natural gas collapses over −15% today amid unusually warm winter weather; energy majors drag indices.', m:'MACRO · Today 02:30' },
-  { t:'SEC opens consultation on DeFi lending disclosure rules; comment window 45 days.', m:'DEFI · Yesterday' },
+  { t:'Umbra launched private transfers and swaps on Elysium, proposing 70% of revenue for KNTQ buybacks.', m:'Today 06:10', tag:'crypto', tagTxt:'CRYPTO' },
+  { t:'trade.xyz listed Revolut, Cognition, Crusoe, SSI and Thinking Machines perps on Hyperliquid.', m:'Today 05:48', tag:'crypto', tagTxt:'CRYPTO' },
+  { t:'US natural gas collapses over −15% today amid unusually warm winter weather; energy majors drag indices.', m:'Today 02:30', tag:'macro', tagTxt:'MACRO' },
+  { t:'SEC opens consultation on DeFi lending disclosure rules; comment window 45 days.', m:'Yesterday', tag:'defi', tagTxt:'DEFI' },
 ];
 const briefPort = [
-  { t:'NVDA +$11.6K this week on earnings beat; shares at $186.20, blast-off level hit.', m:'ETF / STOCKS · 24h +11.2%' },
-  { t:'ETH lending position APR improved to 8.4% after reward emission change.', m:'DEFI · Yield +$212' },
-  { t:'Aave USDe cap on Base at 92.4% utilization — deposit room shrinking, plan exit.', m:'DEFI · Watch' },
+  { t:'NVDA +$11.6K this week on earnings beat; shares at $186.20, blast-off level hit.', m:'24h +11.2% · $446.50', tag:'etf', tagTxt:'ETF / STOCKS' },
+  { t:'ETH lending position APR improved to 8.4% after reward emission change.', m:'Yield +$212', tag:'green', tagTxt:'DEFI' },
+  { t:'Aave USDe cap on Base at 92.4% utilization — deposit room shrinking, plan exit.', m:'High utilization', tag:'watch', tagTxt:'WATCH' },
 ];
-const bc = i => `<div class="brief-news-card"><div class="bc-title">${i.t}</div><div class="bc-meta">${i.m}</div></div>`;
-document.getElementById('briefTop').innerHTML = briefTop.map(bc).join('');
-document.getElementById('briefPort').innerHTML = briefPort.map(bc).join('');
+function briefCard(i) {
+  return `<div class="brief-news-card">
+    <div class="brief-news-card-tag ${i.tag}">${i.tagTxt}</div>
+    <div class="brief-news-card-body">
+      <div class="bc-title">${i.t}</div>
+      <div class="bc-meta">${i.m}</div>
+    </div>
+  </div>`;
+}
+document.getElementById('briefTop').innerHTML = briefTop.map(briefCard).join('');
+document.getElementById('briefPort').innerHTML = briefPort.map(briefCard).join('');
 </script>
 </body>
 </html>
