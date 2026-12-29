@@ -31915,3 +31915,4 @@ window.addEventListener('pageshow', recoverPortfolioOnPageShow);
     applyEtfDcaSchedules();
 })();
 
+/* trigger redeploy */ 
