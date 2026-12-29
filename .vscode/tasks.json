@@ -299,6 +299,16 @@
 				"--",
 				"js/app.js"
 			]
+		},
+		{
+			"label": "commit-layout",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"Restyle dashboard: single-column layout, 2027 colors, PnL panel below allocation"
+			]
 		}
 	]
 }
