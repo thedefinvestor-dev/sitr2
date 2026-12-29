@@ -8157,9 +8157,6 @@ function onOpportunityPmSettingChange() {
     readOpportunityPmSettingsFromForm();
     saveOpportunityMonitors();
 }
-    readOpportunityPmSettingsFromForm();
-    saveOpportunityMonitors();
-}
 function toggleOpportunityPegReferenceFields() {
     const type = document.getElementById('oppPegReferenceType')?.value || '7d';
     const price = document.getElementById('oppPegReferencePrice');
