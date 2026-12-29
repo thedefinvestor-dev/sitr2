@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Vault — Layout Mockup v4</title>
+<style>
+:root {
+  --void:      #07080C;
+  --base:      #0C0D13;
+  --surf-1:    #101118;
+  --surf-2:    #14151E;
+  --surf-3:    #1B1D28;
+  --border:       rgba(255,255,255,0.05);
+  --border-mid:   rgba(255,255,255,0.09);
+  --border-hi:    rgba(255,255,255,0.16);
+  --teal:      #00D4AA;
+  --teal-10:   rgba(0,212,170,0.10);
+  --teal-20:   rgba(0,212,170,0.20);
+  --indigo:    #6C72FF;
+  --green:     #22C55E;
+  --red:       #F43F5E;
+  --amber:     #F59E0B;
+  --sky:       #38BDF8;
+  --fuchsia:   #D946EF;
+  --orange:    #F97316;
+  --t1: #ECEEF8;
+  --t2: #FFFFFF;
+  --t3: #E0E0E0;
+  --sidebar-w: 212px;
+  --r: 14px;
+  --r-sm: 8px;
+  --r-xs: 5px;
+  --ff-display: 'Satoshi', 'DM Sans', sans-serif;
+  --ff-body:    'Satoshi', 'DM Sans', sans-serif;
+  --ff-mono:    'JetBrains Mono', monospace;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body {
+  min-height:100vh;
+  color: var(--t1); font-family: var(--ff-body);
+  background: radial-gradient(circle at 20% 6%, rgba(0,212,170,0.055), transparent 30%), linear-gradient(180deg, rgba(5,14,20,0.99), rgba(3,10,15,0.99));
+  overflow-x:hidden;
+}
+.shell { max-width:1500px; margin:0 auto; padding:0; display:flex; flex-direction:column; min-height:100vh; }
+
+/* ══ SIDEBAR (replica) ══ */
+.sidebar {
+  position:fixed; left:6px; top:6px; width:200px; height:calc(100vh - 12px);
+  background:linear-gradient(180deg, rgba(3,12,18,0.97), rgba(2,8,12,0.98));
+  border:1px solid rgba(110,231,216,0.18); border-radius:6px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.04), 0 18px 60px rgba(0,0,0,0.35);
+  z-index:10; display:flex; flex-direction:column; padding:0.9rem 0.7rem 0.7rem;
+}
+.main-area {
+  margin-left:206px; flex:1; display:flex; flex-direction:column;
+  padding:6px 6px 6px 0; gap:6px; min-height:100vh;
+}
+
+/* ══ TOPBAR (replica from live CSS) ══ */
+.topbar {
+  display:flex; align-items:center;
+  background:linear-gradient(180deg, rgba(6,17,24,0.96), rgba(4,12,18,0.96));
+  border:1px solid rgba(110,231,216,0.17); border-radius:6px 6px 0 0;
+  padding:0.85rem 1.25rem; min-height:96px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.035);
+}
+.topbar-hero { min-width:224px; }
+.topbar-hero-label { font-family:var(--ff-mono); text-transform:uppercase; letter-spacing:0.12em; color:rgba(236,238,248,0.72); font-size:0.58rem; font-weight:600; }
+.topbar-hero-value { font-family:var(--ff-mono); color:#fff; text-shadow:0 0 18px rgba(255,255,255,0.06); font-size:clamp(1.5rem,1.9vw,2rem); font-weight:800; line-height:1.1; margin-top:0.15rem; }
+.topbar-metrics { flex:1; display:grid; grid-template-columns:repeat(3, minmax(140px,1fr)); gap:0; }
+.topbar-metric { padding:0.1rem 1rem; border-left:1px solid rgba(148,163,184,0.18); display:flex; flex-direction:column; justify-content:center; }
+.topbar-metric-label { font-family:var(--ff-mono); text-transform:uppercase; letter-spacing:0.12em; color:rgba(236,238,248,0.72); font-size:0.58rem; font-weight:600; }
+.topbar-metric-value { font-family:var(--ff-mono); color:#fff; font-size:0.92rem; font-weight:800; margin-top:2px; }
+.topbar-metric-sub { font-family:var(--ff-mono); color:var(--green); font-size:0.6rem; }
+.dash-all-ok { margin-left:auto; display:inline-flex; align-items:center; gap:0.5rem; padding:0.4rem 0.65rem; border-radius:4px; border:1px solid rgba(34,197,94,0.22); color:var(--green); background:rgba(34,197,94,0.07); font-size:0.75rem; font-family:var(--ff-mono); white-space:nowrap; }
+.dash-all-ok span { width:7px; height:7px; border-radius:50%; background:var(--green); display:inline-block; }
+
+/* ══ TICKER STRIP (replica) ══ */
+.market-ticker-strip {
+  display:flex; align-items:center;
+  margin:-6px 0 0; padding:0 0.7rem;
+  background:linear-gradient(180deg, rgba(8,20,28,0.96), rgba(5,13,19,0.96));
+  border:1px solid rgba(110,231,216,0.16); border-top:none;
+  border-radius:0 0 6px 6px; min-height:46px; overflow:hidden;
+}
+.ticker-strip-inner { display:flex; align-items:center; gap:1rem; overflow-x:auto; flex:1; padding:0; }
+.ticker-asset { display:flex; align-items:center; gap:0.55rem; min-width:158px; }
+.ticker-asset-icon { width:22px; height:22px; border-radius:50%; overflow:hidden; flex-shrink:0; }
+.ticker-asset-icon img, .ticker-asset-icon svg { width:100%; height:100%; display:block; }
+.ticker-asset-body { display:flex; flex-direction:column; gap:0; min-width:0; }
+.ticker-asset-name { font-family:var(--ff-body); font-size:0.62rem; font-weight:600; color:var(--t3); text-transform:uppercase; letter-spacing:0.06em; }
+.ticker-asset-price { font-family:var(--ff-mono); font-size:0.68rem; font-weight:700; color:var(--t1); }
+.ticker-change { font-family:var(--ff-mono); font-size:0.58rem; font-weight:600; flex-shrink:0; }
+.ticker-change.pos { color:var(--green); } .ticker-change.neg { color:var(--red); } .ticker-change.flat { color:var(--t3); }
+.ticker-strip-sep { width:1px; height:26px; background:rgba(148,163,184,0.18); flex-shrink:0; }
+.ticker-add-btn {
+  margin-left:auto; background:none; border:1px solid rgba(148,163,184,0.2);
+  color:var(--t3); border-radius:4px; width:26px; height:26px; cursor:pointer;
+  font-size:0.9rem; display:grid; place-items:center; flex-shrink:0;
+}
+
+/* ══ GRID (two-column) ══ */
+.dash-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; padding:10px 0 0; align-items:start; flex:1; }
+.dcol { display:flex; flex-direction:column; gap:10px; min-width:0; }
+
+/* ══ PANEL (replica) ══ */
+.dash-panel {
+  background:linear-gradient(180deg, rgba(7,18,26,0.95), rgba(5,13,19,0.96));
+  border:1px solid rgba(110,231,216,0.15); border-radius:6px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.035), 0 14px 38px rgba(0,0,0,0.18);
+  overflow:hidden; min-width:0;
+}
+.dash-panel-head {
+  display:flex; align-items:center; justify-content:space-between; gap:1rem;
+  padding:0.62rem 0.9rem 0.42rem; min-height:38px;
+  border-bottom:1px solid rgba(148,163,184,0.12);
+}
+.dash-panel-title {
+  font-family:var(--ff-mono); text-transform:uppercase; letter-spacing:0.12em;
+  color:rgba(236,238,248,0.72); font-size:0.64rem; font-weight:600;
+  display:flex; align-items:center; gap:0.4rem;
+}
+.dash-title-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; background:currentColor; box-shadow:0 0 8px currentColor; }
+.dash-panel-link { color:#9ab0c8; font-size:0.7rem; cursor:pointer; font-family:var(--ff-mono); }
+
+/* chart buttons */
+.dash-chart-controls { display:flex; align-items:center; gap:0.3rem; }
+.dash-chart-btn {
+  border:1px solid transparent; background:transparent; color:#91a4b8;
+  border-radius:4px; padding:3px 7px; font-family:var(--ff-mono); font-size:0.65rem; cursor:pointer;
+}
+.dash-chart-btn:hover { color:var(--t1); background:rgba(255,255,255,0.05); }
+.dash-chart-btn.active { color:var(--teal); border-color:rgba(0,212,170,0.28); background:rgba(0,212,170,0.08); }
+
+/* ══ TREND ══ */
+.trend-stats { display:flex; gap:2rem; padding:0.6rem 1rem 0; }
+.tstat span { display:block; font-family:var(--ff-mono); text-transform:uppercase; letter-spacing:0.12em; color:rgba(236,238,248,0.55); font-size:0.58rem; font-weight:600; }
+.tstat b { font-family:var(--ff-mono); font-size:0.92rem; font-weight:800; color:#fff; }
+.tstat b.up { color:var(--green); } .tstat b.down { color:var(--red); }
+.dash-chart-wrap { height:260px; padding:0.5rem 1rem 0.7rem; }
+
+/* ══ ALLOCATION ══ */
+.alloc-body { display:grid; grid-template-columns:minmax(140px,0.65fr) minmax(0,1fr); gap:0.9rem; align-items:center; padding:0 1rem 0.7rem; }
+.alloc-chart { position:relative; height:140px; }
+.alloc-chart svg, .alloc-chart canvas { width:100%; height:100%; display:block; }
+.alloc-center { position:absolute; inset:0; display:grid; place-items:center; text-align:center; pointer-events:none; }
+.alloc-center b { font-family:var(--ff-mono); font-size:1.1rem; font-weight:800; color:#fff; display:block; }
+.alloc-center span { font-family:var(--ff-mono); font-size:0.52rem; letter-spacing:0.18em; color:rgba(236,238,248,0.55); text-transform:uppercase; }
+
+/* PnL rows INSIDE allocation — compact */
+.pnl-rows { display:flex; flex-direction:column; gap:0.25rem; }
+.pnl-row { display:grid; grid-template-columns:1fr auto; gap:0.5rem; align-items:center; padding:0.2rem 0.35rem; border-radius:4px; cursor:pointer; }
+.pnl-row:hover { background:rgba(148,163,184,0.08); }
+.pnl-row .lr { font-family:var(--ff-mono); font-size:0.58rem; text-transform:uppercase; letter-spacing:0.08em; color:rgba(236,238,248,0.65); }
+.pnl-row .vr { font-family:var(--ff-mono); font-size:0.72rem; font-weight:700; }
+.pnl-row .vr.pos { color:var(--green); } .pnl-row .vr.neg { color:var(--red); } .pnl-row .vr.neu { color:rgba(236,238,248,0.55); }
+.pnl-row .bar { grid-column:1/-1; height:2px; border-radius:99px; background:rgba(255,255,255,0.06); overflow:hidden; margin-top:-1px; }
+.pnl-row .bar i { display:block; height:100%; border-radius:99px; }
+
+/* ══ EVENT/INFO tabs (replica) ══ */
+.dash-info-tabs { display:flex; gap:0.25rem; }
+.dash-info-tab {
+  font-family:var(--ff-mono); font-size:0.62rem; letter-spacing:0.06em; text-transform:uppercase;
+  border:1px solid transparent; background:transparent; color:#91a4b8;
+  border-radius:4px; padding:3px 8px; cursor:pointer;
+}
+.dash-info-tab:hover { color:var(--t1); background:rgba(255,255,255,0.05); }
+.dash-info-tab.active { color:var(--teal); border-color:rgba(0,212,170,0.28); background:rgba(0,212,170,0.08); }
+.dash-info-pane { display:none; }
+.dash-info-pane.active { display:block; }
+
+/* Event log (replica) */
+.dash-event-filters { display:flex; gap:0.25rem; flex-wrap:wrap; padding:0.5rem 0.8rem 0.1rem; }
+.ev-filter {
+  font-family:var(--ff-mono); font-size:0.58rem; color:#91a4b8;
+  border:1px solid rgba(148,163,184,0.14); border-radius:4px; padding:2px 7px;
+  cursor:pointer; background:transparent; white-space:nowrap;
+}
+.ev-filter:hover { color:var(--t1); border-color:rgba(255,255,255,0.16); }
+.ev-filter.hot { color:var(--red); border-color:rgba(244,63,94,0.3); background:rgba(244,63,94,0.07); }
+.dash-event-list { padding:0.15rem 0.65rem 0.75rem; max-height:440px; overflow:auto; }
+.dash-event-card {
+  display:flex; align-items:flex-start; gap:0.55rem;
+  padding:0.5rem 0.4rem; border-bottom:1px solid rgba(148,163,184,0.1);
+  border-left:2.5px solid transparent; border-radius:0 5px 5px 0;
+}
+.dash-event-card:hover { background:rgba(148,163,184,0.05); }
+.dash-event-icon { width:24px; height:24px; border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:0.75rem; }
+.dash-event-body { flex:1; min-width:0; }
+.dash-event-kind { font-family:var(--ff-mono); font-size:0.58rem; letter-spacing:0.08em; font-weight:700; text-transform:uppercase; color:var(--t2); }
+.dash-event-time { font-family:var(--ff-mono); font-size:0.58rem; color:var(--t3); margin-left:auto; white-space:nowrap; }
+.dash-event-text { font-size:0.73rem; color:var(--t1); line-height:1.32; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+
+/* Daily Brief (replica) */
+.daily-brief { padding:0.5rem 0.8rem 0.8rem; max-height:500px; overflow:auto; }
+.brief-section-label { font-family:var(--ff-body); font-size:0.6rem; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:rgba(236,238,248,0.6); margin:0.4rem 0 0.3rem; }
+.brief-news-card { padding:0.5rem 0; border-bottom:1px solid rgba(148,163,184,0.1); }
+.brief-news-card:last-child { border-bottom:none; }
+.bc-title { font-size:0.7rem; font-weight:700; color:var(--t1); line-height:1.3; }
+.bc-meta { font-family:var(--ff-mono); font-size:0.58rem; color:var(--t3); margin-top:2px; }
+
+.foot { text-align:center; color:var(--t3); font-family:var(--ff-mono); letter-spacing:0.22em; text-transform:uppercase; font-size:0.55rem; padding:16px 0 8px; }
+
+@media (max-width:1180px){ .dash-grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="sidebar"></div>
+<div class="main-area">
+
+  <!-- ══ TOPBAR ══ -->
+  <div class="topbar">
+    <div class="topbar-hero">
+      <div class="topbar-hero-label">Total Portfolio Value</div>
+      <div class="topbar-hero-value">$361,669</div>
+    </div>
+    <div class="topbar-metrics">
+      <div class="topbar-metric">
+        <div class="topbar-metric-label">Monthly PnL</div>
+        <div class="topbar-metric-value" style="color:var(--green)">+$12,845</div>
+        <div class="topbar-metric-sub">+3.7% this month</div>
+      </div>
+      <div class="topbar-metric">
+        <div class="topbar-metric-label">DeFi 24h Yield</div>
+        <div class="topbar-metric-value">$21.06</div>
+        <div class="topbar-metric-sub">8.4% APR avg</div>
+      </div>
+      <div class="topbar-metric">
+        <div class="topbar-metric-label">Prediction Exposure</div>
+        <div class="topbar-metric-value">$0</div>
+        <div class="topbar-metric-sub">0 positions</div>
+      </div>
+    </div>
+    <div class="dash-all-ok"><span></span> All operational</div>
+  </div>
+
+  <!-- ══ TICKER STRIP (exact replica from live) ══ -->
+  <div class="market-ticker-strip" id="marketTicker">
+    <div class="ticker-strip-inner" id="tickerStripTrack">
+      <div class="ticker-asset">
+        <div class="ticker-asset-icon" style="background:linear-gradient(135deg,#f7931a,#f7931a);border-radius:50%"></div>
+        <div class="ticker-asset-body"><div class="ticker-asset-name">Bitcoin</div><div class="ticker-asset-price" id="tk-btc-price">$96,142</div></div>
+        <div class="ticker-change pos">+1.2%</div>
+      </div>
+      <div class="ticker-strip-sep"></div>
+      <div class="ticker-asset">
+        <div class="ticker-asset-icon" style="color:#fff;display:grid;place-items:center;font-size:0.7rem;font-weight:700">◆</div>
+        <div class="ticker-asset-body"><div class="ticker-asset-name">Ethereum</div><div class="ticker-asset-price" id="tk-eth-price">$3,621</div></div>
+        <div class="ticker-change pos">+0.8%</div>
+      </div>
+      <div class="ticker-strip-sep"></div>
+      <div class="ticker-asset">
+        <div class="ticker-asset-icon" style="background:linear-gradient(135deg,#b8860b,#d4af37);border-radius:50%"></div>
+        <div class="ticker-asset-body"><div class="ticker-asset-name">Gold</div><div class="ticker-asset-price" id="tk-gold-price">$2,688</div></div>
+        <div class="ticker-change neg">−0.3%</div>
+      </div>
+      <div class="ticker-strip-sep"></div>
+      <div class="ticker-asset">
+        <div class="ticker-asset-icon" style="background:#fff;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:0.65rem;color:#000">S</div>
+        <div class="ticker-asset-body"><div class="ticker-asset-name">S&amp;P 500</div><div class="ticker-asset-price" id="tk-sp-price">6,082</div></div>
+        <div class="ticker-change pos">+0.4%</div>
+      </div>
+      <div class="ticker-strip-sep"></div>
+      <div class="ticker-asset">
+        <div class="ticker-asset-icon" style="background:linear-gradient(135deg,#00a2ff,#0078d4);border-radius:50%"></div>
+        <div class="ticker-asset-body"><div class="ticker-asset-name">MSFT</div><div class="ticker-asset-price" id="tk-msft-price">$446.50</div></div>
+        <div class="ticker-change pos">+0.6%</div>
+      </div>
+      <div class="ticker-strip-sep"></div>
+      <div class="ticker-asset">
+        <div class="ticker-asset-icon" style="background:linear-gradient(135deg,#76b900,#76b900);border-radius:50%"></div>
+        <div class="ticker-asset-body"><div class="ticker-asset-name">NVDA</div><div class="ticker-asset-price" id="tk-nvda-price">$186.20</div></div>
+        <div class="ticker-change pos">+2.3%</div>
+      </div>
+    </div>
+    <button class="ticker-add-btn" title="Add token or stock">+</button>
+  </div>
+
+  <!-- ══ GRID ══ -->
+  <div class="dash-grid">
+    <!-- LEFT COL -->
+    <div class="dcol">
+
+      <!-- TREND -->
+      <div class="dash-panel">
+        <div class="dash-panel-head">
+          <div class="dash-panel-title"><span class="dash-title-dot" style="color:var(--teal)"></span>Net Worth Trend</div>
+          <div class="dash-chart-controls">
+            <button class="dash-chart-btn">7D</button><button class="dash-chart-btn active">30D</button><button class="dash-chart-btn">90D</button><button class="dash-chart-btn">All</button>
+            <button class="dash-chart-btn active">USD</button><button class="dash-chart-btn">%</button><button class="dash-chart-btn">Log</button>
+          </div>
+        </div>
+        <div class="trend-stats">
+          <div class="tstat"><span>Now</span><b>$361,669</b></div>
+          <div class="tstat"><span>30d Change</span><b class="up">+$28,940</b></div>
+          <div class="tstat"><span>All-time High</span><b>$371,244</b></div>
+          <div class="tstat"><span>Drawdown</span><b class="down">−2.6%</b></div>
+        </div>
+        <div class="dash-chart-wrap"><canvas id="trendCanvas"></canvas></div>
+      </div>
+
+      <!-- ALLOCATION + PNL (merged) -->
+      <div class="dash-panel">
+        <div class="dash-panel-head">
+          <div class="dash-panel-title"><span class="dash-title-dot" style="color:var(--indigo)"></span>Allocation &amp; PnL</div>
+          <div class="dash-chart-controls">
+            <button class="dash-chart-btn">1D</button><button class="dash-chart-btn active">7D</button><button class="dash-chart-btn">30D</button><button class="dash-chart-btn">All</button>
+          </div>
+        </div>
+        <div class="alloc-body">
+          <div class="alloc-chart">
+            <canvas id="donutCanvas"></canvas>
+            <div class="alloc-center"><div><b>$361.6K</b><span>TOTAL</span></div></div>
+          </div>
+          <div class="pnl-rows" id="pnlRows"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COL -->
+    <div class="dcol">
+
+      <!-- EVENT LOG / DAILY BRIEF (combined, tab-switch) -->
+      <div class="dash-panel">
+        <div class="dash-panel-head">
+          <div class="dash-info-tabs">
+            <button class="dash-info-tab active" onclick="switchInfoTab('events',this)">Event Log</button>
+            <button class="dash-info-tab" onclick="switchInfoTab('brief',this)">Daily Brief</button>
+          </div>
+          <a class="dash-panel-link">Full feed →</a>
+        </div>
+
+        <div class="dash-info-pane active" id="pane-events">
+          <div class="dash-event-filters">
+            <span class="ev-filter" style="color:var(--teal);border-color:rgba(0,212,170,0.3);background:rgba(0,212,170,0.07)">All</span>
+            <span class="ev-filter hot">Alert Triggered</span>
+            <span class="ev-filter">Order Filled</span>
+            <span class="ev-filter">Polymarket Price Move</span>
+            <span class="ev-filter">DeFi Health Warning</span>
+            <span class="ev-filter">Position Expiring</span>
+            <span class="ev-filter">Kobeissi</span>
+          </div>
+          <div class="dash-event-list" id="evList"></div>
+        </div>
+
+        <div class="dash-info-pane" id="pane-brief">
+          <div class="daily-brief">
+            <div class="brief-section-label">Top stories today</div>
+            <div id="briefTop"></div>
+            <div class="brief-section-label">Portfolio updates</div>
+            <div id="briefPort"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="foot">Vault Dashboard — Layout v4</div>
+</div>
+
+<script>
+const C = { teal:'#00D4AA', indigo:'#6C72FF', coral:'#F43F5E', amber:'#F59E0B', sky:'#38BDF8', green:'#22C55E' };
+
+function switchInfoTab(name, btn) {
+  document.querySelectorAll('.dash-info-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.dash-info-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('pane-' + name).classList.add('active');
+}
+
+/* ── PnL rows inside allocation ── */
+const pnl = [
+  { label:'Prediction',  v:0,     col:C.indigo },
+  { label:'DeFi',        v:312,   col:C.teal },
+  { label:'Perps',       v:-7,    col:C.sky },
+  { label:'ETF / Stocks',v:11626, col:C.amber },
+  { label:'Tokens',      v:-459,  col:C.sky },
+];
+const maxAbs = Math.max(...pnl.map(p=>Math.abs(p.v))) || 1;
+document.getElementById('pnlRows').innerHTML = pnl.map(p => {
+  const w = Math.max(3, Math.abs(p.v)/maxAbs*100).toFixed(0);
+  const cls = p.v>0?'pos':p.v<0?'neg':'neu';
+  const val = p.v ? (p.v>0?'+':'−')+'$'+Math.abs(p.v).toLocaleString() : '$0';
+  return `<div class="pnl-row"><span class="lr">${p.label}</span><span class="vr ${cls}">${val}</span><span class="bar"><i style="width:${w}%;background:${p.col}"></i></span></div>`;
+}).join('');
+
+/* ── Event log — exact replica format ── */
+const events = [
+  { g:C.coral, icon:'🔔', bg:'rgba(244,63,94,0.13)', kind:'Kobeissi BREAKING', time:'Today, 04:43 PM', text:'BREAKING: President Trump says Iran is "desperate to make a deal" and calls on unity to end the war "immediately."' },
+  { g:C.coral, icon:'🔔', bg:'rgba(244,63,94,0.13)', kind:'Kobeissi BREAKING', time:'Today, 04:07 PM', text:'BREAKING: US goods trade deficit widened by −$13.0B in November (−8.7%) to a record −$162.7B.' },
+  { g:C.teal, icon:'◆', bg:'rgba(0,212,170,0.12)', kind:'DeFi Health', time:'Today, 03:52 PM', text:'ETH lending vault claimed $212.40 yield — APR bumped to 8.4% after reward emission change.' },
+  { g:C.amber, icon:'⚡', bg:'rgba(245,158,11,0.12)', kind:'Polymarket Price Move', time:'Today, 02:30 PM', text:'"Fed cuts Q1?" volume spike 4.2× — probability moved 61% → 54% in 3 hours.' },
+  { g:C.indigo, icon:'◇', bg:'rgba(108,114,255,0.12)', kind:'Alert Triggered', time:'Today, 12:10 PM', text:'NVDA blast-off alert triggered at $186.20 — target hit, position marked for review.' },
+  { g:C.teal, icon:'◆', bg:'rgba(0,212,170,0.12)', kind:'DeFi Health Warning', time:'Today, 11:07 AM', text:'USDe supply on Base at 92.4% utilization — deposit room shrinking.' },
+  { g:C.amber, icon:'⚡', bg:'rgba(245,158,11,0.12)', kind:'Market Move', time:'Today, 09:41 AM', text:'US natural gas collapses over −15% today amid unusually warm winter weather.' },
+  { g:C.green, icon:'◉', bg:'rgba(34,197,94,0.12)', kind:'Polymarket Resolved', time:'Today, 08:15 AM', text:'"Will the Fed cut rates in January?" resolved YES — payout credited.' },
+];
+document.getElementById('evList').innerHTML = events.map(e => `
+  <div class="dash-event-card" style="border-left-color:${e.g}">
+    <div class="dash-event-icon" style="color:${e.g};background:${e.bg}">${e.icon}</div>
+    <div class="dash-event-body">
+      <div style="display:flex;align-items:center;gap:0.5rem">
+        <div class="dash-event-kind">${e.kind}</div>
+        <div class="dash-event-time">${e.time}</div>
+      </div>
+      <div class="dash-event-text">${e.text}</div>
+    </div>
+  </div>`).join('');
+
+/* ── Daily brief — exact replica format ── */
+const briefTop = [
+  { t:'Umbra launched private transfers and swaps on Elysium, proposing 70% of revenue for KNTQ buybacks.', m:'CRYPTO · Today 06:10' },
+  { t:'trade.xyz listed Revolut, Cognition, Crusoe, SSI and Thinking Machines perps on Hyperliquid.', m:'CRYPTO · Today 05:48' },
+  { t:'US natural gas collapses over −15% today amid unusually warm winter weather; energy majors drag indices.', m:'MACRO · Today 02:30' },
+  { t:'SEC opens consultation on DeFi lending disclosure rules; comment window 45 days.', m:'DEFI · Yesterday' },
+];
+const briefPort = [
+  { t:'NVDA +$11.6K this week on earnings beat; shares at $186.20, blast-off level hit.', m:'ETF / STOCKS · 24h +11.2%' },
+  { t:'ETH lending position APR improved to 8.4% after reward emission change.', m:'DEFI · Yield +$212' },
+  { t:'Aave USDe cap on Base at 92.4% utilization — deposit room shrinking, plan exit.', m:'DEFI · Watch' },
+];
+const bc = i => `<div class="brief-news-card"><div class="bc-title">${i.t}</div><div class="bc-meta">${i.m}</div></div>`;
+document.getElementById('briefTop').innerHTML = briefTop.map(bc).join('');
+document.getElementById('briefPort').innerHTML = briefPort.map(bc).join('');
+</script>
+</body>
+</html>
