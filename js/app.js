@@ -864,7 +864,7 @@ function mergeEtfPositions(localEtfs = [], incomingEtfs = []) {
     return merged;
 }
 let charts = { portfolio: null, protocols: null, etf: null };
-const chartColors = ['#00D4AA','#6C72FF','#38BDF8','#D946EF','#F97316','#F59E0B','#F43F5E','#E879F9','#22C55E','#FB923C','#A78BFA','#34D399'];
+const chartColors = ['#2EF0D0','#7C82FF','#60A5FA','#E879F9','#FB923C','#FBBF24','#FF4D6D','#F472F0','#34D399','#F59E0B','#A78BFA','#2DD4BF'];
 const OPPORTUNITY_MONITORS_KEY = 'vault-opportunity-monitors';
 const PERPS_CONFIG_KEY = 'vault-perps-config';
 const PERPS_CONFIG_BACKUP_KEY = 'vault-perps-config-backup';
@@ -933,8 +933,10 @@ let _dashOpportunityLiveQueued = false;
 let _dashOpportunityLastLiveAt = Number(localStorage.getItem(OPPORTUNITY_ODDS_LAST_REFRESH_KEY) || 0) || 0;
 let _dashOpportunityLiveRefreshing = false;
 let _dashOpportunityLiveInterval = null;
+let dashboardChartState = { range: '30D', mode: 'usd', log: false, category: 'total' };
 let dashboardPnlRange = '7D';
 let _editingPegMonitorKey = '';
+let _dashboardDataLoading = false;
 const CLOUD_SYNC_TIMEOUT_MS = 35000;
 function portfolioHasEntries(portfolio = data) {
     const p = portfolio && typeof portfolio === 'object' ? portfolio : {};
@@ -1248,6 +1250,7 @@ async function hydratePortfolioAuxHeavy() {
     try {
         const parsed = await fetchCloudPortfolioPayload({ auxHeavy: true });
         applyCloudPortfolioAux(parsed);
+        try { updateCharts(true); } catch (e) {}
         invokeUpdateUI();
     } catch (e) {
         console.warn('[Vault] Cloud heavy aux sync failed:', e);
@@ -1443,7 +1446,12 @@ async function hydratePortfolioFromCloud(opts = {}) {
         persistPortfolioLocalOnly();
         try { invokeUpdateUI(); } catch (e) { console.error('[Vault] updateUI after cloud sync failed:', e); }
         if (!background) {
-            scheduleCloudPortfolioAux(parsed);
+            _dashboardDataLoading = false;
+            updateDashboardDataLoading();
+            try { updateCharts(true); } catch (e) { console.warn('[Vault] chart update after cloud sync failed:', e); }
+        }
+    }
+    scheduleCloudPortfolioAux(parsed);
     if (portfolioOnly) hydratePortfolioAuxHeavy().catch(() => {});
     return hasPortfolio || Boolean(parsed._newsFeed || parsed._watcherWallets || parsed._watcherLinks || parsed._watchlist);
 }
@@ -1463,6 +1471,8 @@ function markPortfolioSyncFailed(err) {
 
 function paintPortfolioFromLocal() {
     if (!portfolioHasEntries()) return false;
+    _dashboardDataLoading = false;
+    updateDashboardDataLoading();
     try { invokeUpdateUI(); } catch (e) { console.error('[Vault] updateUI paint failed:', e); }
     return true;
 }
@@ -1475,6 +1485,8 @@ async function loadData() {
             return portfolioHasEntries(JSON.parse(saved));
         } catch (e) { return false; }
     })();
+    _dashboardDataLoading = location.protocol !== 'file:' && !hasLocalPortfolio;
+    updateDashboardDataLoading();
     const validInitialTabs = new Set(['overview','prediction','loops','etf','news','perps']);
     const savedTab = (() => {
         try { return localStorage.getItem('vault-active-tab') || 'overview'; }
@@ -1536,6 +1548,9 @@ async function loadData() {
     // 4. Cloud sync — local cache paints immediately; cold browsers await lightweight portfolio fetch
     if (location.protocol !== 'file:') {
         if (hasLocalPortfolio) {
+            _dashboardDataLoading = false;
+            updateDashboardDataLoading();
+            try { updateCharts(true); } catch (e) {}
             hydratePortfolioFromCloud({ portfolioOnly: true, background: true }).catch(markPortfolioSyncFailed);
         } else {
             try {
@@ -1543,8 +1558,14 @@ async function loadData() {
             } catch (e) {
                 markPortfolioSyncFailed(e);
             } finally {
+                _dashboardDataLoading = false;
+                updateDashboardDataLoading();
+                try { updateCharts(true); } catch (e) {}
             }
         }
+    } else {
+        _dashboardDataLoading = false;
+        updateDashboardDataLoading();
     }
 
     // 4. Load Opinion wallet config (API key is hardcoded, only wallets persist)
@@ -4457,6 +4478,7 @@ window.updateUI = function updateUI() {
     }
     renderLoops();
     renderETFs();
+    updateCharts();
     renderDailyBrief();
     updateTotalDefiApr();
     try { renderDefiCockpit(); } catch (e) { console.error('[DeFi cockpit]', e); }
@@ -9305,6 +9327,7 @@ function renderDashboardProtocolPreview() {
       }).join('');
 }
 function renderDashboardPanels() {
+    updateDashboardDataLoading();
     const monthly = dashboardMonthlyPnl();
     const pnlEl = document.getElementById('dashMonthlyPnl');
     const pnlSub = document.getElementById('dashMonthlyPnlSub');
@@ -10132,7 +10155,36 @@ function defiExportSummaryPayload(groups) {
         stablecoinNetExposure: stableExposure,
     };
 }
-// export functions removed
+function exportDefiPositionsExcel() {
+    if (typeof XLSX === 'undefined') {
+        alert('Excel export library is still loading. Try again in a moment.');
+        return;
+    }
+    const DE = window.DefiExport;
+    if (!DE?.buildDefiPositionsWorksheet) {
+        alert('Export formatter failed to load.');
+        return;
+    }
+    normalizePortfolioData();
+    const groups = defiExportBuildGroups({ includeWallet: true });
+    const legCount = groups.reduce((sum, g) => sum + (g.rows?.length || 0), 0);
+    if (!legCount) {
+        alert('No DeFi positions to export.');
+        return;
+    }
+    const summary = defiExportSummaryPayload(groups);
+    const wsPos = DE.buildDefiPositionsWorksheet(XLSX, groups, {
+        exportDate: summary.exportDate,
+        protocolCount: summary.protocols,
+    });
+    const wsSum = DE.buildDefiSummaryWorksheet(XLSX, summary);
+    const wb = XLSX.utils.book_new();
+    wb.Props = DE.buildDefiWorkbookProps();
+    XLSX.utils.book_append_sheet(wb, wsPos, 'Positions');
+    XLSX.utils.book_append_sheet(wb, wsSum, 'Summary');
+    const date = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `defi-positions-${date}.xlsx`, { cellStyles: true });
+}
 
 function renderProtocols() {
     const table = document.getElementById('protocolsTable');
@@ -12708,8 +12760,34 @@ function renderETFs() {
 // =============================================================================
 function renderHistory() { /* removed */ }
 
-// CHARTS (removed — allocation, net worth trend, reports removed)
-// Keeping drawHtmlLegend for potential future use
+// =============================================================================
+// CHARTS
+// =============================================================================
+function makeChartOpts() {
+    return {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: '#14151E',
+                borderColor: 'rgba(255,255,255,0.08)',
+                borderWidth: 1,
+                padding: 12,
+                titleColor: '#ECEEF8',
+                bodyColor: '#FFFFFF',
+                callbacks: {
+                    label(ctx) {
+                        const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+                        const pct = total > 0 ? ((ctx.raw/total)*100).toFixed(1) : 0;
+                        return ` $${ctx.raw.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})} · ${pct}%`;
+                    }
+                }
+            }
+        }
+    };
+}
+
 function drawHtmlLegend(chart, legendContainerId) {
     const legendContainer = document.getElementById(legendContainerId);
     if (!legendContainer) return;
@@ -12736,7 +12814,97 @@ function drawHtmlLegend(chart, legendContainerId) {
     }).join('');
 }
 
-// chart functions removed
+function setDashboardChartRange(range) {
+    dashboardChartState.range = range;
+    updateDashboardChartButtons();
+    updateCharts(true);
+}
+function setDashboardChartMode(mode) {
+    dashboardChartState.mode = mode;
+    if (mode === 'pct') dashboardChartState.log = false;
+    updateDashboardChartButtons();
+    updateCharts(true);
+}
+function toggleDashboardChartLog() {
+    dashboardChartState.log = !dashboardChartState.log;
+    if (dashboardChartState.log) dashboardChartState.mode = 'usd';
+    updateDashboardChartButtons();
+    updateCharts(true);
+}
+function setDashboardChartCategory(category) {
+    dashboardChartState.category = category || 'total';
+    updateCharts(true);
+}
+function updateDashboardChartButtons() {
+    document.querySelectorAll('.dash-chart-btn[data-range]').forEach(btn => btn.classList.toggle('active', btn.dataset.range === dashboardChartState.range));
+    document.querySelectorAll('.dash-chart-btn[data-mode]').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === dashboardChartState.mode));
+    document.querySelectorAll('.dash-chart-btn[data-log]').forEach(btn => btn.classList.toggle('active', dashboardChartState.log));
+}
+function updateDashboardDataLoading() {
+    const el = document.getElementById('dashboardDataLoading');
+    if (el) el.style.display = _dashboardDataLoading ? 'inline' : 'none';
+}
+function dashboardChartPoints() {
+    const now = Date.now();
+    const rangeDays = { '7D': 7, '30D': 30, '90D': 90 }[dashboardChartState.range] || null;
+    const cat = dashboardChartState.category || 'total';
+    let snaps;
+    if (cat === 'perps') {
+        snaps = perpsEquitySnapshotPoints()
+            .map(p => ({
+                label: new Date(p.time).toLocaleDateString('en-US', { month:'short', day:'numeric' }),
+                value: Number(p.totalEquity || 0),
+                ts: p.time
+            }))
+            .sort((a, b) => a.ts - b.ts);
+    } else {
+        snaps = dashboardCleanSnapshotRecords()
+            .map(x => ({
+                label: x.snap.date ? new Date(x.snap.date).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : x.snap.week || '',
+                value: dashboardChartSnapshotValue(x.snap),
+                ts: x.ts
+            }))
+            .sort((a,b)=>a.ts-b.ts);
+    }
+    if (rangeDays) snaps = snaps.filter(x => now - x.ts <= rangeDays * 86400000);
+    const current = dashboardChartCurrentValue();
+    snaps.push({ label: 'Now', value: current, ts: now });
+    if (snaps.length < 2) snaps.unshift({ label: 'Start', value: Math.max(0, current * 0.92), ts: now - 86400000 });
+    return snaps;
+}
+function dashboardChartSnapshotValue(snap) {
+    const cat = dashboardChartState.category || 'total';
+    if (cat === 'prediction') return Number(snap.totalPM || 0) + Number(snap.totalOp || 0);
+    if (cat === 'perps') return dashboardPerpsSnapshotAt(Date.parse(snap?.date || '') || 0);
+    if (cat === 'tokens') return Number(snap.totalTokens || 0);
+    if (cat === 'defi') return Number(snap.totalProtocols || 0);
+    if (cat === 'etf') return Number(snap.totalEtfs || 0);
+    return dashSnapshotTotal(snap);
+}
+function dashboardChartCurrentValue() {
+    const cat = dashboardChartState.category || 'total';
+    if (cat === 'prediction') return [...(data.predictionMarkets || []), ...(data.opinionMarkets || [])].reduce((s,p)=>s+Number(p.currentValue||0),0);
+    if (cat === 'perps') return dashboardPerpsEquityValue();
+    if (cat === 'tokens') return (data.tokens || []).reduce((s,t)=>s+Number(t.value||0),0);
+    if (cat === 'defi') return (data.protocols || []).filter(p => !/prediction/i.test(p.type || '')).reduce((s,p)=>s+protocolDisplayValue(p),0);
+    if (cat === 'etf') return (data.etfs || []).reduce((s,e)=>s+(Number(e.shares||0)*Number(e.currentPrice||0)),0);
+    return dashCurrentTotal();
+}
+function dashboardAllocationData() {
+    const defi = (data.protocols || []).filter(p => !/prediction/i.test(p.type || '')).reduce((s,p)=>s+protocolDisplayValue(p),0);
+    const pm = [...(data.predictionMarkets || []), ...(data.opinionMarkets || [])].reduce((s,p)=>s+Number(p.currentValue||0),0);
+    const perps = dashboardPerpsEquityValue();
+    const tokens = (data.tokens || []).reduce((s,t)=>s+Number(t.value||0),0);
+    const etfs = (data.etfs || []).reduce((s,e)=>s+(Number(e.shares||0)*Number(e.currentPrice||0)),0);
+    const rows = [
+        { label:'DeFi Positions', value:defi, color:'#2EF0D0', chartCategory:'defi' },
+        { label:'Prediction Markets', value:pm, color:'#7C82FF', chartCategory:'prediction' },
+        ...(perps > 0 ? [{ label:'Perpetual DEXs', value:perps, color:'#A78BFA', chartCategory:'perps', child:true }] : []),
+        { label:'Liquid Tokens', value:tokens, color:'#60A5FA', chartCategory:'tokens' },
+        { label:'ETF / Stocks', value:etfs, color:'#FBBF24', chartCategory:'etf' },
+    ];
+    return rows.filter(x => x.value > 0);
+}
 function dashboardAttributionBaseline() {
     const targetDays = { '1D': 1, '7D': 7, '30D': 30 }[dashboardPnlRange] || null;
     const dated = dashboardCleanSnapshotRecords();
@@ -12900,7 +13068,152 @@ function setDashboardPnlRange(range) {
     renderDashboardPnlAttribution(true);
 }
 
-function updateCharts(force=false) { /* charts removed */ }
+function updateCharts(force=false) {
+    const now = Date.now();
+    if (!force && _dashboardFinanceLastRefresh && now - _dashboardFinanceLastRefresh < 5 * 60 * 1000) return;
+    _dashboardFinanceLastRefresh = now;
+
+    updateDashboardChartButtons();
+
+    // ── Portfolio / Net Worth chart ──────────────────────────────────────────
+    const chartEl = document.getElementById('portfolioChart');
+    if (chartEl) {
+        const snaps = dashboardChartPoints();
+        const labels = snaps.map(x=>x.label);
+        const rawValues = snaps.map(x=>x.value);
+        const base = rawValues.find(v => Number(v) > 0) || 1;
+        const values = dashboardChartState.mode === 'pct'
+            ? rawValues.map(v => ((Number(v) - base) / base) * 100)
+            : rawValues.map(v => dashboardChartState.log ? Math.max(1, Number(v) || 1) : Number(v) || 0);
+        const newScaleType = dashboardChartState.log ? 'logarithmic' : 'linear';
+        const tooltipCb = ctx => dashboardChartState.mode === 'pct' ? `${Number(ctx.raw).toFixed(2)}%` : dashUsd(ctx.raw);
+        const tickCb = v => dashboardChartState.mode === 'pct' ? Number(v).toFixed(1) + '%' : '$' + (Number(v)/1000000).toFixed(2) + 'M';
+        if (charts.portfolio && charts.portfolio.options.scales.y.type === newScaleType) {
+            // Update in place — no blank-flash between destroy and repaint
+            charts.portfolio.data.labels = labels;
+            charts.portfolio.data.datasets[0].data = values;
+            charts.portfolio.options.plugins.tooltip.callbacks.label = tooltipCb;
+            charts.portfolio.options.scales.y.ticks.callback = tickCb;
+            charts.portfolio.update('none');
+        } else {
+            if (charts.portfolio) charts.portfolio.destroy();
+            charts.portfolio = new Chart(chartEl, {
+                type: 'line',
+                data: { labels, datasets: [{ data: values, borderColor: '#2EF0D0', backgroundColor: 'rgba(46,240,208,0.12)', fill: true, pointRadius: 0, tension: 0.4, borderWidth: 2.5 }] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    elements: { point: { hitRadius: 10, hoverRadius: 3 } },
+                    plugins: { legend: { display:false }, tooltip: { enabled:true, callbacks: { label: tooltipCb } } },
+                    scales: {
+                        x: { grid: { display:false }, ticks: { color:'rgba(226,232,240,0.62)', font:{ family:'JetBrains Mono', size:11 }, maxTicksLimit: 5 } },
+                        y: {
+                            type: newScaleType,
+                            grid: { color:'rgba(148,163,184,0.095)' },
+                            ticks: { color:'rgba(226,232,240,0.62)', font:{ family:'JetBrains Mono', size:11 }, maxTicksLimit: 5, callback: tickCb }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    // ── Allocation doughnut ──────────────────────────────────────────────────
+    const allocationEl = document.getElementById('allocationChart');
+    const allocationLegend = document.getElementById('allocationLegend');
+    if (allocationEl) {
+        const alloc = dashboardAllocationData();
+        if (!alloc.length) {
+            if (charts.allocation) { charts.allocation.destroy(); charts.allocation = null; }
+            if (allocationLegend) allocationLegend.innerHTML = '<div class="dash-empty" style="padding:0;">No allocation data.</div>';
+        } else {
+            const total = alloc.reduce((s,x)=>s+x.value,0) || 1;
+            const allocTooltipCb = ctx => `${ctx.label}: ${dashUsd(ctx.raw)} (${((ctx.raw/total)*100).toFixed(1)}%)`;
+            if (charts.allocation) {
+                // Update in place — no blank-flash
+                charts.allocation.data.labels = alloc.map(x=>x.label);
+                charts.allocation.data.datasets[0].data = alloc.map(x=>x.value);
+                charts.allocation.data.datasets[0].backgroundColor = alloc.map(x=>x.color);
+                charts.allocation.options.plugins.tooltip.callbacks.label = allocTooltipCb;
+                charts.allocation.update('none');
+            } else {
+                charts.allocation = new Chart(allocationEl, {
+                    type: 'doughnut',
+                    data: {
+                        labels: alloc.map(x=>x.label),
+                        datasets: [{ data: alloc.map(x=>x.value), backgroundColor: alloc.map(x=>x.color), borderWidth: 0 }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '68%',
+                        layout: { padding: { left: 16, right: 6, top: 6, bottom: 6 } },
+                        onClick: (evt, elements) => {
+                            const idx = elements && elements[0] ? elements[0].index : -1;
+                            if (idx >= 0 && alloc[idx]?.chartCategory) setDashboardChartCategory(alloc[idx].chartCategory);
+                        },
+                        plugins: { legend: { display:false }, tooltip: { xAlign:'left', yAlign:'center', callbacks: { label: allocTooltipCb } } }
+                    }
+                });
+            }
+            if (allocationLegend) allocationLegend.innerHTML = alloc.map(x => `
+              <div class="dash-allocation-item clickable ${x.child ? 'child' : ''} ${dashboardChartState.category === x.chartCategory ? 'active' : ''}" onclick="setDashboardChartCategory('${dashEsc(x.chartCategory)}')" title="Show ${dashEsc(x.label)} trend">
+                <span class="dash-allocation-dot" style="background:${x.color}"></span>
+                <span class="dash-allocation-name">${dashEsc(x.label)}</span>
+                <span class="dash-allocation-val">${((x.value/total)*100).toFixed(1)}%</span>
+              </div>`).join('');
+        }
+    }
+
+    // ── Protocols doughnut ───────────────────────────────────────────────────
+    const protoEl = document.getElementById('protocolsChart');
+    const protoLegend = document.getElementById('protocolsLegend');
+    if (protoEl && data.protocols.length) {
+        if (charts.protocols) {
+            charts.protocols.data.labels = data.protocols.map(p=>p.name);
+            charts.protocols.data.datasets[0].data = data.protocols.map(p=>protocolDisplayValue(p));
+            charts.protocols.update('none');
+        } else {
+            charts.protocols = new Chart(protoEl, {
+                type: 'doughnut',
+                data: {
+                    labels: data.protocols.map(p=>p.name),
+                    datasets: [{ data: data.protocols.map(p=>protocolDisplayValue(p)), backgroundColor: chartColors, borderWidth: 0 }]
+                },
+                options: makeChartOpts()
+            });
+        }
+        if (protoLegend) drawHtmlLegend(charts.protocols, 'protocolsLegend');
+    } else {
+        if (charts.protocols) { charts.protocols.destroy(); charts.protocols = null; }
+        if (protoLegend) protoLegend.innerHTML = '';
+    }
+
+    // ── ETF doughnut ─────────────────────────────────────────────────────────
+    const etfEl = document.getElementById('etfChart');
+    const etfLegend = document.getElementById('etfLegend');
+    if (etfEl && data.etfs.length) {
+        if (charts.etf) {
+            charts.etf.data.labels = data.etfs.map(e=>e.ticker);
+            charts.etf.data.datasets[0].data = data.etfs.map(e=>e.shares*e.currentPrice);
+            charts.etf.update('none');
+        } else {
+            charts.etf = new Chart(etfEl, {
+                type: 'doughnut',
+                data: {
+                    labels: data.etfs.map(e=>e.ticker),
+                    datasets: [{ data: data.etfs.map(e=>e.shares*e.currentPrice), backgroundColor: chartColors, borderWidth: 0 }]
+                },
+                options: makeChartOpts()
+            });
+        }
+        if (etfLegend) drawHtmlLegend(charts.etf, 'etfLegend');
+    } else {
+        if (charts.etf) { charts.etf.destroy(); charts.etf = null; }
+        if (etfLegend) etfLegend.innerHTML = '';
+    }
+}
 
 // =============================================================================
 // DOME API — WALLET P&L
@@ -28209,7 +28522,7 @@ function perpsRenderMobileFundingRates(data) {
 
 function perpsRenderStatsBar(data) {
     _perpsLastData = data;
-
+    if (typeof updateCharts === 'function' && document.body.dataset.activeTab === 'overview') updateCharts(true);
     // Keep Total Portfolio Value in sync with Net Worth Trend once perps equity loads.
     if (typeof dashCurrentTotal === 'function' && typeof animateValue === 'function') {
         animateValue('totalNetWorth', dashCurrentTotal());

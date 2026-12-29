@@ -175,6 +175,130 @@
 				"add",
 				"--all"
 			]
+		},
+		{
+			"label": "commit-charts",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"Remove allocation chart, net worth trend, reports section"
+			]
+		},
+		{
+			"label": "push-charts",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"push",
+				"origin",
+				"main"
+			]
+		},
+		{
+			"label": "init-portf",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"_init-portf.mjs"
+			]
+		},
+		{
+			"label": "init-portf-v2",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"_init-portf.mjs"
+			]
+		},
+		{
+			"label": "deploy-portf",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const {execSync}=require('child_process'); const r=(c,o={})=>{console.log('$ '+c); console.log(execSync(c,{cwd:'D:\\\\portf',encoding:'utf8',...o}))}; r('git add --all'); r('git commit -m \"fix: remove catch-all rewrite that broke HTML serving\"'); r('git push origin main')"
+			]
+		},
+		{
+			"label": "deploy-portf-fix",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"_init-portf.mjs"
+			]
+		},
+		{
+			"label": "check-portf-git",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"-C",
+				"D:\\portf",
+				"log",
+				"--oneline",
+				"-3"
+			]
+		},
+		{
+			"label": "deploy-portf-v2",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"_init-portf.mjs"
+			]
+		},
+		{
+			"label": "push-portf-fix",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const r=(c,o={})=>{console.log('$ '+c);console.log(require('child_process').execSync(c,{cwd:'D:\\\\portf',encoding:'utf8',...o}))}; r('git add index.html'); r('git commit -m fix: correct news-feed.js path'); r('git push origin main')"
+			]
+		},
+		{
+			"label": "push-portf-fix2",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"var r=function(c,o){console.log('$ '+c);console.log(require('child_process').execSync(c,{cwd:'D:\\\\portf',encoding:'utf8'}))}; r('git add js/news-feed.js'); r('git commit -m fix: dashEsc syntax error'); r('git push origin main')"
+			]
+		},
+		{
+			"label": "check-git",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"log",
+				"--oneline",
+				"-5",
+				"--all"
+			]
+		},
+		{
+			"label": "restore-html",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"checkout",
+				"a9747c3",
+				"--",
+				"index.html"
+			]
+		},
+		{
+			"label": "restore-appjs",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"checkout",
+				"a9747c3",
+				"--",
+				"js/app.js"
+			]
 		}
 	]
 }
