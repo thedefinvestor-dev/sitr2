@@ -9,6 +9,63 @@
 				"add",
 				"--all"
 			]
+		},
+		{
+			"label": "commit",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"Remove dead HTML scripts + terminal sync + watcher/terminal CSS"
+			]
+		},
+		{
+			"label": "push",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"push",
+				"origin",
+				"main"
+			]
+		},
+		{
+			"label": "remove-terminal-code",
+			"type": "shell",
+			"command": "pwsh",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"$f = 'D:\\sitr2\\js\\app.js'; $c = [System.IO.File]::ReadAllText($f); $start = $c.IndexOf('async function terminalFetchPriceByContract'); $end = $c.IndexOf('// =============================================================================', $start); $end = $c.IndexOf('// =============================================================================', $end + 3); $removed = $c.Substring(0, $start) + '// terminal code removed' + $c.Substring($end); [System.IO.File]::WriteAllText($f, $removed, [System.Text.UTF8Encoding]::new($false)); Write-Host 'OK'"
+			]
+		},
+		{
+			"label": "remove-term-code",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"$f = 'D:\\sitr2\\js\\app.js'; $c = [System.IO.File]::ReadAllText($f); $start = $c.IndexOf('async function terminalFetchPriceByContract'); $end = $c.IndexOf('// =============================================================================', $start + 500); $end = $c.IndexOf('// =============================================================================', $end + 3); $removed = $c.Substring(0, $start) + '// terminal code removed' + $c.Substring($end); [System.IO.File]::WriteAllText($f, $removed, [System.Text.UTF8Encoding]::new($false)); Write-Host 'OK'"
+			]
+		},
+		{
+			"label": "run-rm-term",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"_remove-terminal-code.mjs"
+			]
+		},
+		{
+			"label": "deploy-all",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"add",
+				"--all"
+			]
 		}
 	]
 }
