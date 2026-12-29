@@ -4854,6 +4854,8 @@ body {
 /* ── PnL Tracker v3 (grid cells with bars) ──────────────────────────── */
 .dash-pnl-panel { min-height: 80px; }
 .pnl-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:0.55rem; padding:0.75rem 1rem 0.9rem; }
+.alloc-pnl-side .pnl-grid .pcell { padding:0.35rem 0.45rem; }
+.alloc-pnl-side .pnl-grid .pcell .val { font-size:0.78rem; }
 .pcell {
   background:rgba(255,255,255,0.02);
   border:1px solid rgba(148,163,184,0.09); border-radius:5px; padding:0.55rem 0.65rem;

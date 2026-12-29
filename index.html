@@ -127,13 +127,11 @@
     </div>
 
     <div class="overview-top-chrome">
-        <header class="topbar" style="display:flex;align-items:center;gap:0;flex-wrap:nowrap;justify-content:space-between;">
-          <div style="display:flex;align-items:center;gap:0.6rem;min-width:0;white-space:nowrap;">
-            <span style="font-family:var(--ff-mono);font-weight:800;font-size:1.15rem;color:#fff;letter-spacing:0.03em;">Vault</span>
+            <header class="topbar" style="display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:nowrap;padding:0.72rem 1.35rem;">
+              <div style="display:flex;align-items:center;gap:0.6rem;">
+                <span style="font-family:var(--ff-mono);font-weight:800;font-size:1.1rem;color:#fff;letter-spacing:0.03em;">VAULT</span>
             <span style="font-family:var(--ff-mono);font-size:0.6rem;color:rgba(236,238,248,0.45);text-transform:uppercase;letter-spacing:0.12em;font-weight:600;">Portfolio</span>
-      </div>
-
-      <div class="dash-all-ok" id="dashboardSystemStatus" data-status-tip="System status loading..." onmouseenter="refreshDashboardSystemStatus()"><span></span>All operational</div>
+              </div>
       <div class="dash-hidden-legacy">
         <span id="totalWallet"></span><span id="walletChange"></span>
         <span id="totalProtocols"></span><span id="protocolsChange"></span>
@@ -225,28 +223,32 @@
             </div>
 
             <div class="dash-panel dash-allocation-panel">
-              <div class="dash-panel-head">
+                          <div class="dash-panel-head" style="flex-wrap:wrap;">
                             <div class="dash-panel-title"><span class="dash-title-dot" style="background:var(--indigo)"></span> Allocation</div>
-                            <span class="dash-panel-link">click a category to filter the trend</span>
+                                        <div style="font-family:var(--ff-mono);font-size:0.6rem;color:rgba(236,238,248,0.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%;" id="allocInlinePct"></div>
+                                        <span class="dash-panel-link">click categories to filter</span>
               </div>
-                          <div class="alloc-main">
-                            <div class="alloc-chart"><canvas id="allocationChart"></canvas><div class="alloc-center"><div><b id="allocTotal">$0</b><span>TOTAL</span></div></div></div>
-                            <div class="alloc-legend" id="allocLegend"></div>
-              </div>
+                                      <div style="display:grid;grid-template-columns:1fr auto;gap:0.75rem;align-items:stretch;min-height:0;">
+                                        <div class="alloc-main">
+                                          <div class="alloc-chart"><canvas id="allocationChart"></canvas><div class="alloc-center"><div><b id="allocTotal">$0</b><span>TOTAL</span></div></div></div>
+                                          <div class="alloc-legend" id="allocLegend"></div>
+                                        </div>
+                                        <div class="dash-pnl-panel alloc-pnl-side" style="border-left:1px solid rgba(148,163,184,0.1);padding-left:0.75rem;min-width:200px;max-width:260px;">
+                                          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.5rem;">
+                                            <span style="font-family:var(--ff-mono);text-transform:uppercase;letter-spacing:0.1em;font-size:0.55rem;font-weight:600;color:rgba(236,238,248,0.6);">PnL Tracker</span>
+                                            <span class="dash-chart-controls" style="gap:0.2rem;">
+                                              <button class="dash-chart-btn" style="font-size:0.55rem;padding:2px 5px;" data-pnl-range="1D" onclick="setDashboardPnlRange('1D')">1D</button>
+                                              <button class="dash-chart-btn active" style="font-size:0.55rem;padding:2px 5px;" data-pnl-range="7D" onclick="setDashboardPnlRange('7D')">7D</button>
+                                              <button class="dash-chart-btn" style="font-size:0.55rem;padding:2px 5px;" data-pnl-range="30D" onclick="setDashboardPnlRange('30D')">30D</button>
+                                              <button class="dash-chart-btn" style="font-size:0.55rem;padding:2px 5px;" data-pnl-range="ALL" onclick="setDashboardPnlRange('ALL')">All</button>
+                                            </span>
+                                          </div>
+                                          <div class="pnl-grid" id="dashboardPnlGrid" style="grid-template-columns:1fr;gap:0.3rem;padding:0;"></div>
+                                        </div>
+                                      </div>
             </div>
 
-            <div class="dash-panel dash-pnl-panel">
-              <div class="dash-panel-head">
-                            <div class="dash-panel-title"><span class="dash-title-dot" style="background:var(--sky)"></span> PnL Tracker</div>
-                            <span class="dash-chart-controls">
-                              <button class="dash-chart-btn" data-pnl-range="1D" onclick="setDashboardPnlRange('1D')">1D</button>
-                              <button class="dash-chart-btn active" data-pnl-range="7D" onclick="setDashboardPnlRange('7D')">7D</button>
-                              <button class="dash-chart-btn" data-pnl-range="30D" onclick="setDashboardPnlRange('30D')">30D</button>
-                              <button class="dash-chart-btn" data-pnl-range="ALL" onclick="setDashboardPnlRange('ALL')">All</button>
-                </span>
-              </div>
-                          <div class="pnl-grid" id="dashboardPnlGrid"></div>
-            </div>
+                        <!-- old standalone dash-pnl-panel removed -- now embedded inside allocation panel -->
           </div>
 
           <div class="dash-right-col">

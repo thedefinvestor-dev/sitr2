@@ -13199,6 +13199,11 @@ function updateCharts(force=false) {
                             <span class="bar"><i style="width:${((x.value/total)*100).toFixed(1)}%;background:${x.color}"></i></span>
                             <span class="pc">${((x.value/total)*100).toFixed(1)}%</span>
               </div>`).join('');
+                                    // Inline allocation summary text like mockup
+                                    const allocInline = document.getElementById('allocInlinePct');
+                                    if (allocInline) {
+                                      allocInline.textContent = alloc.map(x => `${x.label} ${((x.value/total)*100).toFixed(1)}%`).join(' · ');
+                                    }
         }
     }
 
