@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Vault — Dashboard Concept 2027</title>
+<style>
+:root {
+  --void: #06070D;
+  --card: rgba(255,255,255,0.028);
+  --card-hi: rgba(255,255,255,0.05);
+  --line: rgba(255,255,255,0.07);
+  --line-hi: rgba(255,255,255,0.14);
+  --mint: #2EF0D0;
+  --violet: #7C82FF;
+  --coral: #FF6B8A;
+  --amber: #FFC24B;
+  --sky: #5EC5FF;
+  --t1: #F2F5FA;
+  --t2: #A8B3C4;
+  --t3: #5F6B7E;
+  --r-lg: 24px;
+  --r-md: 16px;
+  --r-sm: 10px;
+  --ff-d: 'Satoshi','DM Sans',system-ui,sans-serif;
+  --ff-m: 'JetBrains Mono',monospace;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { height:100%; }
+body {
+  background: var(--void);
+  color: var(--t1);
+  font-family: var(--ff-d);
+  font-feature-settings: 'tnum' 1;
+  overflow-x: hidden;
+  padding-bottom: 60px;
+}
+/* Ambient aurora backdrop */
+.aurora {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(900px 480px at 12% -8%, rgba(46,240,208,0.09), transparent 60%),
+    radial-gradient(1100px 560px at 88% -10%, rgba(124,130,255,0.10), transparent 60%),
+    radial-gradient(700px 700px at 100% 100%, rgba(255,107,138,0.05), transparent 55%);
+}
+.shell { position: relative; z-index: 1; max-width: 1460px; margin: 0 auto; padding: 18px 28px 0; }
+
+/* ── Topbar ─────────────────────────────────────────── */
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 14px 0 18px;
+}
+.brand { display:flex; align-items:center; gap:12px; }
+.brand-gem {
+  width:38px; height:38px; border-radius:12px;
+  background: linear-gradient(135deg, var(--mint), var(--violet));
+  display:grid; place-items:center;
+  box-shadow: 0 0 26px rgba(46,240,208,0.35);
+  font-weight:900; color:#04121A; font-size:18px;
+}
+.brand-name { font-weight:800; letter-spacing:0.16em; font-size:1.05rem; }
+.brand-sub { font-size:0.62rem; color:var(--t3); letter-spacing:0.28em; text-transform:uppercase; }
+.topbar-actions { display:flex; gap:10px; align-items:center; }
+.live-dot {
+  display:inline-flex; align-items:center; gap:7px;
+  font: 600 0.62rem var(--ff-m); letter-spacing:0.12em; color:var(--t2);
+  background: var(--card); border:1px solid var(--line);
+  padding: 7px 12px; border-radius: 100px;
+}
+.live-dot i {
+  width:7px; height:7px; border-radius:50%; background:var(--mint);
+  box-shadow:0 0 10px var(--mint);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1; transform:scale(1)} 50%{opacity:.45; transform:scale(.8)} }
+.icon-btn {
+  width:36px; height:36px; border-radius:11px;
+  background:var(--card); border:1px solid var(--line); color:var(--t2);
+  display:grid; place-items:center; cursor:pointer; transition:.2s;
+}
+.icon-btn:hover { color:var(--t1); border-color:var(--line-hi); background:var(--card-hi); }
+
+/* ── Hero value ─────────────────────────────────────── */
+.hero { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; flex-wrap:wrap; padding: 10px 2px 26px; }
+.hero-left { display:flex; flex-direction:column; gap:10px; }
+.hero-label { display:flex; align-items:center; gap:10px; font:600 0.62rem var(--ff-m); letter-spacing:0.22em; color:var(--t3); text-transform:uppercase; }
+.hero-value {
+  font-size: clamp(44px, 5.4vw, 74px); font-weight: 800; letter-spacing: -0.03em; line-height: 0.95;
+  background: linear-gradient(180deg, #FFFFFF 55%, rgba(242,245,250,0.55));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero-delta { display:flex; align-items:center; gap:10px; }
+.delta-chip {
+  display:inline-flex; align-items:center; gap:6px;
+  background: rgba(52,211,153,0.12); color:#4ADE9C; border:1px solid rgba(52,211,153,0.25);
+  font: 700 0.82rem var(--ff-m); padding: 6px 12px; border-radius: 100px;
+}
+.delta-chip svg { width:12px; }
+.delta-note { color:var(--t3); font-size:0.78rem; }
+.range-pills { display:flex; background:var(--card); border:1px solid var(--line); border-radius:100px; padding:4px; gap:2px; }
+.range-pills button {
+  border:0; background:transparent; color:var(--t3); font:600 0.72rem var(--ff-m);
+  padding:8px 16px; border-radius:100px; cursor:pointer; transition:.18s;
+}
+.range-pills button:hover { color:var(--t1); }
+.range-pills button.on { background:rgba(46,240,208,0.14); color:var(--mint); }
+
+/* ── KPI tile strip ─────────────────────────────────── */
+.kpi-row { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:14px; }
+.kpi {
+  position:relative; overflow:hidden;
+  background: var(--card); border:1px solid var(--line); border-radius: var(--r-md);
+  padding: 14px 16px 12px; transition:.25s; cursor:default;
+}
+.kpi::before {
+  content:''; position:absolute; inset:0 0 auto; height:1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent);
+}
+.kpi:hover { transform: translateY(-3px); border-color:var(--line-hi); background:var(--card-hi); }
+.kpi-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.kpi-name { font:600 0.6rem var(--ff-m); letter-spacing:0.18em; color:var(--t3); text-transform:uppercase; }
+.kpi-dot { width:8px; height:8px; border-radius:3px; }
+.kpi-val { font-size:1.28rem; font-weight:800; letter-spacing:-0.02em; margin-bottom:2px; }
+.kpi-chg { font:600 0.68rem var(--ff-m); }
+.kpi-chg.up { color:#4ADE9C; } .kpi-chg.down { color:var(--coral); } .kpi-chg.flat { color:var(--t3); }
+.kpi-spark { position:absolute; right:10px; bottom:8px; opacity:.8; }
+
+/* ── Bento grid ─────────────────────────────────────── */
+.bento { display:grid; grid-template-columns: 1.55fr 1fr; gap:14px; }
+.col { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.card {
+  position:relative; overflow:hidden;
+  background: var(--card); border:1px solid var(--line); border-radius: var(--r-lg);
+  transition:.25s;
+}
+.card::before {
+  content:''; position:absolute; inset:0 0 auto; height:1px; z-index:1;
+  background: linear-gradient(90deg, transparent 8%, rgba(255,255,255,0.13) 50%, transparent 92%);
+}
+.card:hover { border-color:var(--line-hi); }
+.card-head { display:flex; align-items:center; justify-content:space-between; padding:16px 20px 0; }
+.card-title { display:flex; align-items:center; gap:9px; font-weight:700; font-size:0.86rem; letter-spacing:0.01em; }
+.card-title .sq { width:9px; height:9px; border-radius:3px; }
+.card-hint { font:500 0.66rem var(--ff-m); color:var(--t3); }
+.seg { display:flex; background:rgba(255,255,255,0.04); border:1px solid var(--line); border-radius:9px; padding:3px; gap:2px; }
+.seg button { border:0; background:transparent; color:var(--t3); font:600 0.64rem var(--ff-m); padding:5px 10px; border-radius:7px; cursor:pointer; transition:.15s; }
+.seg button.on { background:rgba(124,130,255,0.18); color:#B9BDFF; }
+
+/* Trend chart card */
+.trend-card { padding-bottom: 8px; }
+.trend-body { padding: 6px 18px 12px; height: 340px; position:relative; }
+.trend-stats { display:flex; gap:26px; padding: 14px 20px 6px; }
+.tstat { display:flex; flex-direction:column; gap:2px; }
+.tstat b { font-size:1rem; font-weight:800; letter-spacing:-0.02em; }
+.tstat span { font:500 0.6rem var(--ff-m); letter-spacing:0.14em; color:var(--t3); text-transform:uppercase; }
+.tstat .up { color:#4ADE9C; } .tstat .down { color:var(--coral); }
+
+/* Allocation card */
+.alloc-chart-wrap { position:relative; height:205px; margin-top:2px; }
+.alloc-center {
+  position:absolute; inset:0; display:grid; place-items:center; text-align:center; pointer-events:none;
+}
+.alloc-center b { font-size:1.5rem; font-weight:800; letter-spacing:-0.02em; display:block; }
+.alloc-center span { font:500 0.58rem var(--ff-m); letter-spacing:0.16em; color:var(--t3); text-transform:uppercase; }
+.alloc-legend { padding: 10px 18px 16px; display:flex; flex-direction:column; gap:2px; }
+.arow {
+  display:grid; grid-template-columns: 10px 1fr auto auto; gap:10px; align-items:center;
+  padding: 7px 10px; border-radius:10px; cursor:pointer; transition:.15s;
+}
+.arow:hover { background:rgba(255,255,255,0.035); }
+.arow.sel { background:rgba(46,240,208,0.07); outline:1px solid rgba(46,240,208,0.22); }
+.arow .dot { width:9px; height:9px; border-radius:50%; }
+.arow .nm { font-size:0.8rem; font-weight:600; }
+.arow .bar { height:4px; border-radius:99px; background:rgba(255,255,255,0.06); width:90px; overflow:hidden; }
+.arow .bar i { display:block; height:100%; border-radius:99px; }
+.arow .pc { font:700 0.72rem var(--ff-m); color:var(--t2); width:46px; text-align:right; }
+
+/* PnL bars card */
+.pnl-body { padding: 14px 20px 18px; display:grid; grid-template-columns: repeat(5, 1fr); gap:12px; align-items:end; }
+.pnl-col { display:flex; flex-direction:column; gap:8px; }
+.pnl-bar-wrap { height:96px; display:flex; align-items:flex-end; }
+.pnl-bar {
+  width:100%; border-radius:8px 8px 4px 4px; min-height:5px;
+  background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 40%, transparent));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--c) 26%, transparent);
+  transition:.4s cubic-bezier(.2,.8,.2,1);
+  animation: grow 0.9s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes grow { from { transform:scaleY(0); transform-origin:bottom; } }
+.pnl-col:hover .pnl-bar { filter:brightness(1.2); }
+.pnl-lab { text-align:center; }
+.pnl-lab b { display:block; font-size:0.74rem; font-weight:800; }
+.pnl-lab b.pos { color:#4ADE9C; } .pnl-lab b.neg { color:var(--coral); }
+.pnl-lab span { font:500 0.56rem var(--ff-m); color:var(--t3); letter-spacing:0.1em; text-transform:uppercase; }
+
+/* Timeline card */
+.tl-body { padding: 6px 8px 10px; max-height: 560px; overflow:auto; }
+.tl-item { display:flex; gap:14px; padding:13px 12px; border-radius:14px; transition:.18s; cursor:pointer; }
+.tl-item:hover { background:rgba(255,255,255,0.03); }
+.tl-rail { display:flex; flex-direction:column; align-items:center; gap:4px; padding-top:2px; }
+.tl-dot {
+  width:11px; height:11px; border-radius:50%; flex-shrink:0;
+  box-shadow: 0 0 12px var(--g);
+  background: var(--g);
+}
+.tl-line { width:2px; flex:1; background:linear-gradient(180deg, var(--line-hi), transparent); }
+.tl-main { flex:1; min-width:0; }
+.tl-kind { display:flex; align-items:center; gap:8px; margin-bottom:3px; }
+.tl-tag {
+  font:700 0.54rem var(--ff-m); letter-spacing:0.1em; text-transform:uppercase;
+  padding:2px 7px; border-radius:5px; background:color-mix(in srgb, var(--g) 14%, transparent);
+  color: var(--g); border:1px solid color-mix(in srgb, var(--g) 28%, transparent);
+}
+.tl-time { font:500 0.62rem var(--ff-m); color:var(--t3); margin-left:auto; }
+.tl-text { font-size:0.8rem; color:var(--t2); line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.tl-item:hover .tl-text { -webkit-line-clamp:4; color:var(--t1); }
+
+.ai-brief {
+  margin: 6px 12px 12px; padding: 14px 16px;
+  background: linear-gradient(135deg, rgba(124,130,255,0.10), rgba(46,240,208,0.06));
+  border:1px solid rgba(124,130,255,0.22); border-radius:16px;
+}
+.ai-brief-head { display:flex; align-items:center; gap:8px; font:700 0.62rem var(--ff-m); letter-spacing:0.18em; color:#B9BDFF; text-transform:uppercase; margin-bottom:8px; }
+.ai-brief p { font-size:0.8rem; color:var(--t2); line-height:1.55; }
+
+/* Quick actions */
+.quick { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:14px; }
+.qa {
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r-md);
+  padding:14px 16px; display:flex; align-items:center; gap:11px; cursor:pointer; transition:.22s;
+}
+.qa:hover { background:var(--card-hi); border-color:var(--line-hi); transform:translateY(-2px); }
+.qa-ic { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex-shrink:0; }
+.qa b { font-size:0.8rem; font-weight:700; display:block; }
+.qa span { font-size:0.62rem; color:var(--t3); }
+
+.foot { text-align:center; color:var(--t3); font:500 0.6rem var(--ff-m); letter-spacing:0.2em; text-transform:uppercase; padding:34px 0 8px; }
+@media (max-width: 980px){ .kpi-row{grid-template-columns:repeat(2,1fr)} .bento{grid-template-columns:1fr} .pnl-body{grid-template-columns:repeat(3,1fr)} .quick{grid-template-columns:repeat(2,1fr)} }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="shell">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-gem">◆</div>
+      <div>
+        <div class="brand-name">VAULT</div>
+        <div class="brand-sub">Portfolio Intelligence</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="live-dot"><i></i>LIVE</div>
+      <div class="icon-btn" title="Search">⌕</div>
+      <div class="icon-btn" title="Privacy">◐</div>
+    </div>
+  </div>
+
+  <!-- HERO VALUE -->
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-label">Total Net Worth</div>
+      <div class="hero-value">$361,669.42</div>
+      <div class="hero-delta">
+        <span class="delta-chip">▲ +$12,845</span>
+        <span class="delta-note"><b style="color:#4ADE9C">+3.68%</b> in the last 24h</span>
+      </div>
+    </div>
+    <div class="range-pills">
+      <button>1D</button><button>7D</button><button class="on">30D</button><button>90D</button><button>ALL</button>
+    </div>
+  </div>
+
+  <!-- KPI TILES -->
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <!-- BENTO -->
+  <div class="bento">
+    <div class="col">
+      <!-- TREND -->
+      <div class="card trend-card">
+        <div class="card-head">
+          <div class="card-title"><span class="sq" style="background:var(--mint)"></span>Net Worth Trend</div>
+          <div class="seg"><button class="on">USD</button><button>%</button><button>Log</button></div>
+        </div>
+        <div class="trend-stats">
+          <div class="tstat"><span>Now</span><b>$361,669</b></div>
+          <div class="tstat"><span>30d Change</span><b class="up">+$28,940</b></div>
+          <div class="tstat"><span>All-time High</span><b>$371,244</b></div>
+          <div class="tstat"><span>Drawdown</span><b class="down">-2.6%</b></div>
+        </div>
+        <div class="trend-body"><svg id="trendSvg" width="100%" height="100%" preserveAspectRatio="none"></svg></div>
+      </div>
+
+      <!-- PNL BARS -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="sq" style="background:var(--coral)"></span>7D PnL by Category</div>
+          <div class="card-hint">1D · <b style="color:var(--t2)">7D</b> · 30D</div>
+        </div>
+        <div class="pnl-body" id="pnlBody"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <!-- ALLOCATION -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="sq" style="background:var(--violet)"></span>Allocation</div>
+          <div class="card-hint">click slice → trend</div>
+        </div>
+        <div class="alloc-chart-wrap">
+          <svg id="donutSvg" viewBox="0 0 220 220" style="width:100%;height:100%"></svg>
+          <div class="alloc-center"><div><b>$361.6K</b><span>Total</span></div></div>
+        </div>
+        <div class="alloc-legend" id="allocLegend"></div>
+      </div>
+
+      <!-- TIMELINE -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="sq" style="background:var(--amber)"></span>Event Timeline</div>
+          <div class="card-hint">Event Log · Daily Brief</div>
+        </div>
+        <div class="ai-brief">
+          <div class="ai-brief-head">✦ AI Daily Brief</div>
+          <p>Momentum positive: ETF inflows strong, BTC holding $96K support. Watch CPI print Thursday — most market-moving event this week. Your DeFi yield positions are healthy, no liquidity risks detected.</p>
+        </div>
+        <div class="tl-body" id="tlBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK ACTIONS -->
+  <div class="quick">
+    <div class="qa"><div class="qa-ic" style="background:rgba(46,240,208,0.13);color:var(--mint)">＋</div><div><b>Add Position</b><span>token · protocol · ETF</span></div></div>
+    <div class="qa"><div class="qa-ic" style="background:rgba(124,130,255,0.13);color:#B9BDFF">⇅</div><div><b>Sync Wallets</b><span>Polymarket · exchanges</span></div></div>
+    <div class="qa"><div class="qa-ic" style="background:rgba(255,194,75,0.13);color:var(--amber)">✦</div><div><b>Ask Vault AI</b><span>portfolio answers</span></div></div>
+    <div class="qa"><div class="qa-ic" style="background:rgba(255,107,138,0.13);color:var(--coral)">⇩</div><div><b>Export Data</b><span>Excel · CSV</span></div></div>
+  </div>
+
+  <div class="foot">Concept — Dashboard 2027</div>
+</div>
+
+<script>
+const C = { mint:'#2EF0D0', violet:'#7C82FF', coral:'#FF6B8A', amber:'#FFC24B', sky:'#5EC5FF' };
+
+/* ── KPI tiles ── */
+const kpis = [
+  { name:'Liquid Tokens',  val:'$150,809', chg:'+2.1%', dir:'up',   col:C.sky,    spark:[3,5,4,6,5,8,7,9,10] },
+  { name:'DeFi Positions', val:'$92,603',  chg:'+0.8%', dir:'up',   col:C.mint,   spark:[5,4,6,5,7,6,8,9,9] },
+  { name:'Prediction',     val:'$0',       chg:'flat',  dir:'flat', col:C.violet, spark:[0,0,0,0,0,0,0,0,0] },
+  { name:'Perps DEXs',     val:'$1,204',   chg:'-$7',   dir:'down', col:C.violet, spark:[3,3,2,3,2,2,2,1,1] },
+  { name:'ETF / Stocks',   val:'$117,053', chg:'+11.6K',dir:'up',   col:C.amber,  spark:[2,3,3,5,6,5,8,9,12] },
+];
+function sparkPath(vals, w, h, col) {
+  const max = Math.max(...vals), min = Math.min(...vals);
+  const rng = (max - min) || 1;
+  const pts = vals.map((v,i) => [ i/(vals.length-1)*w, h - ((v-min)/rng)*(h-4) - 2 ]);
+  const d = pts.map((p,i) => (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <path d="${d} L ${w} ${h} L 0 ${h} Z" fill="${col}" opacity="0.14"/>
+    <path d="${d}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="2.4" fill="${col}"/>
+  </svg>`;
+}
+document.getElementById('kpiRow').innerHTML = kpis.map(k => `
+  <div class="kpi">
+    <div class="kpi-top"><span class="kpi-name">${k.name}</span><span class="kpi-dot" style="background:${k.col};box-shadow:0 0 8px ${k.col}"></span></div>
+    <div class="kpi-val">${k.val}</div>
+    <div class="kpi-chg ${k.dir}">${k.dir==='up'?'▲':k.dir==='down'?'▼':'—'} ${k.chg} · 24h</div>
+    <div class="kpi-spark">${sparkPath(k.spark, 78, 34, k.col)}</div>
+  </div>`).join('');
+
+/* ── Big trend chart (smooth area via SVG path smoothing) ── */
+const trend = [302,308,299,312,318,310,322,330,326,338,344,351,347,359,366,362,356,361,366,371,362,355,361];
+(function drawTrend() {
+  const svg = document.getElementById('trendSvg');
+  const W = 900, H = 300, pad = { t:10, b:26, l:8, r:8 };
+  const min = Math.min(...trend)*0.995, max = Math.max(...trend)*1.005;
+  const x = i => pad.l + i/(trend.length-1)*(W-pad.l-pad.r);
+  const y = v => pad.t + (1-(v-min)/(max-min))*(H-pad.t-pad.b);
+  // smooth cubic path
+  let d = `M ${x(0)} ${y(trend[0])}`;
+  for (let i=1;i<trend.length;i++){
+    const x0=x(i-1), x1=x(i), cx=(x0+x1)/2;
+    d += ` C ${cx} ${y(trend[i-1])}, ${cx} ${y(trend[i])}, ${x1} ${y(trend[i])}`;
+  }
+  const gridY = [0.25,0.5,0.75].map(t => pad.t + t*(H-pad.t-pad.b));
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="gFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${C.mint}" stop-opacity="0.32"/>
+        <stop offset="55%" stop-color="${C.mint}" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="${C.mint}" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="gLine" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="${C.violet}"/>
+        <stop offset="60%" stop-color="${C.mint}"/>
+        <stop offset="100%" stop-color="${C.mint}"/>
+      </linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    ${gridY.map(gy => `<line x1="${pad.l}" x2="${W-pad.r}" y1="${gy}" y2="${gy}" stroke="rgba(255,255,255,0.05)" stroke-dasharray="3 5"/>`).join('')}
+    <path d="${d} L ${x(trend.length-1)} ${H-pad.b} L ${x(0)} ${H-pad.b} Z" fill="url(#gFill)"/>
+    <path d="${d}" fill="none" stroke="url(#gLine)" stroke-width="2.6" stroke-linecap="round" filter="url(#glow)"/>
+    <circle cx="${x(trend.length-1)}" cy="${y(trend.at(-1))}" r="5" fill="${C.mint}"/>
+    <circle cx="${x(trend.length-1)}" cy="${y(trend.at(-1))}" r="10" fill="${C.mint}" opacity="0.25"/>
+    ${[0, Math.floor(trend.length/2), trend.length-1].map(i => {
+      const lbl = ['Sep 1','Sep 15','Oct 1'][[0,1,2].indexOf([0, Math.floor(trend.length/2), trend.length-1].indexOf(i))] || '';
+      return `<text x="${x(i)}" y="${H-6}" fill="rgba(168,179,196,0.6)" font-size="11" font-family="JetBrains Mono" text-anchor="${i===0?'start':i===trend.length-1?'end':'middle'}">${lbl||'·'}</text>`;
+    }).join('')}
+  `;
+})();
+
+/* ── Donut ── */
+const alloc = [
+  { name:'Liquid Tokens',    v:150809, col:C.sky },
+  { name:'ETF / Stocks',     v:117053, col:C.amber },
+  { name:'DeFi Positions',   v:92603,  col:C.mint },
+  { name:'Perps DEXs',       v:1204,   col:C.violet },
+];
+const total = alloc.reduce((s,a)=>s+a.v,0);
+(function donut(){
+  const svg = document.getElementById('donutSvg');
+  const R=88, r=58, cx=110, cy=110;
+  let a0 = -Math.PI/2;
+  const arcs = alloc.map((a,i) => {
+    const frac = a.v/total;
+    const a1 = a0 + frac*Math.PI*2 - 0.045;
+    const large = (a1-a0) > Math.PI ? 1 : 0;
+    const p = (rad, ang) => `${(cx+rad*Math.cos(ang)).toFixed(2)} ${(cy+rad*Math.sin(ang)).toFixed(2)}`;
+    const d = `M ${p(R,a0)} A ${R} ${R} 0 ${large} 1 ${p(R,a1)} L ${p(r,a1)} A ${r} ${r} 0 ${large} 0 ${p(r,a0)} Z`;
+    const mid = (a0+a1)/2;
+    const out = `M ${p((R+6),mid)} L ${p((R+13),mid)}`;
+    a0 = a1 + 0.045;
+    return { d, a, out, mid, frac };
+  });
+  svg.innerHTML = arcs.map((s,i)=>`
+    <path d="${s.d}" fill="${s.a.col}" opacity="0.92" stroke="rgba(6,7,13,0.9)" stroke-width="2" style="transition:.3s;cursor:pointer"
+      onmouseover="this.setAttribute('opacity','1');this.style.filter='brightness(1.18)'"
+      onmouseout="this.setAttribute('opacity','0.92');this.style.filter=''"/>
+  `).join('');
+  document.getElementById('allocLegend').innerHTML = alloc.map(a => {
+    const pc = (a.v/total*100).toFixed(1);
+    return `<div class="arow" onmouseenter="hl('${a.name}')" onmouseleave="uhl()">
+      <span class="dot" style="background:${a.col};box-shadow:0 0 8px ${a.col}"></span>
+      <span class="nm">${a.name}</span>
+      <span class="bar"><i style="width:${pc}%;background:${a.col}"></i></span>
+      <span class="pc">${pc}%</span>
+    </div>`;
+  }).join('');
+})();
+function hl(name){} function uhl(){}
+
+/* ── PnL bars ── */
+const pnl = [
+  { name:'ETF', v:+11626, col:C.amber },
+  { name:'Tokens', v:-459, col:C.sky },
+  { name:'DeFi', v:+312, col:C.mint },
+  { name:'Perps', v:-7, col:C.violet },
+  { name:'PM', v:0, col:C.coral },
+];
+const maxAbs = Math.max(...pnl.map(p=>Math.abs(p.v))) || 1;
+document.getElementById('pnlBody').innerHTML = pnl.map(p => {
+  const h = Math.max(4, Math.abs(p.v)/maxAbs*88);
+  return `<div class="pnl-col" style="--c:${p.col}">
+    <div class="pnl-bar-wrap"><div class="pnl-bar" style="height:${h}px"></div></div>
+    <div class="pnl-lab"><b class="${p.v>0?'pos':p.v<0?'neg':''}">${p.v? (p.v>0?'+':'−')+'$'+Math.abs(p.v).toLocaleString() : '$0'}</b><span>${p.name}</span></div>
+  </div>`;
+}).join('');
+
+/* ── Timeline ── */
+const events = [
+  { g:C.coral,  tag:'breaking',  time:'16:43', text:'BREAKING: President Trump says Iran is "desperate to make a deal" and calls on unity to end the war "immediately."' },
+  { g:C.coral,  tag:'breaking',  time:'16:07', text:'BREAKING: US goods trade deficit widened by −$13.0B in November (−8.7%) to a record −$162.7B.' },
+  { g:C.mint,   tag:'portfolio', time:'15:52', text:'DeFi position ETH lending vault claimed $212.40 yield — APR bumped to 8.4% after reward emission change.' },
+  { g:C.amber,  tag:'macro',     time:'14:30', text:'US natural gas collapses over −15% today amid unusually warm winter weather; energy equities drag indices.' },
+  { g:C.violet, tag:'polymarket',time:'13:58', text:'"Fed cuts in Q1?" volume spike 4.2× — probability moved 61% → 54% in 3 hours.' },
+  { g:C.sky,    tag:'position',  time:'12:10', text:'NVDA blast-off alert triggered at $186.20 — target hit, position marked for review.' },
+  { g:C.mint,   tag:'portfolio', time:'11:07', text:'Aave cap monitor: USDe supply on Base at 92.4% utilization — deposit room shrinking.' },
+  { g:C.amber,  tag:'macro',     time:'09:41', text:'Futures open lower as investors price US–Cuba escalation risk; VIX up 2.8 handles.' },
+];
+document.getElementById('tlBody').innerHTML = events.map((e,i) => `
+  <div class="tl-item" style="--g:${e.g}">
+    <div class="tl-rail"><span class="tl-dot"></span>${i<events.length-1?'<span class="tl-line"></span>':''}</div>
+    <div class="tl-main">
+      <div class="tl-kind"><span class="tl-tag">${e.tag}</span><span class="tl-time">${e.time}</span></div>
+      <div class="tl-text">${e.text}</div>
+    </div>
+  </div>`).join('');
+</script>
+</body>
+</html>
