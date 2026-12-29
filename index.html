@@ -295,42 +295,6 @@
             </div>
           </div>
 
-          <div class="dash-panel dash-split-panel">
-            <div class="dash-subpanel">
-              <div class="dash-panel-head">
-                <div class="dash-panel-title" id="dashboardOpportunityTitle">Opportunities <span id="dashboardOpportunityLoading" class="dash-title-loading" style="display:none">(Loading)</span></div>
-                <button class="dash-action" onclick="openOpportunityMonitorModal()">Configure</button>
-              </div>
-              <div class="dash-table-wrap">
-                <table class="dash-table">
-                  <thead><tr><th>Type</th><th>Market / Asset</th><th>Price / Odds</th><th>APY / Edge</th><th>Action</th><th style="width:32px"></th></tr></thead>
-                  <tbody id="dashboardOpportunityRows"></tbody>
-                </table>
-              </div>
-            </div>
-            <div class="dash-subpanel">
-              <div class="dash-panel-head">
-                <div class="dash-panel-title">Smart Money Tracker</div>
-                <a class="dash-panel-link" onclick="switchTab('prediction')">View activity</a>
-              </div>
-              <div class="dash-table-wrap">
-                <table class="dash-table">
-                  <thead><tr><th>Wallet</th><th>Market</th><th>Side</th><th>Amount</th><th>Time</th></tr></thead>
-                  <tbody id="dashboardSmartMoneyRows"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          <div class="dash-panel dash-span-2">
-            <div class="dash-panel-head">
-              <div class="dash-panel-title">Protocol Positions</div>
-              <a class="dash-panel-link" onclick="switchTab('defi')">View all positions</a>
-            </div>
-            <div class="dash-protocol-table">
-              <div class="dash-protocol-inner" id="dashboardProtocolRows"></div>
-            </div>
-          </div>
         </div>
         <canvas id="protocolsChart" style="display:none"></canvas><div id="protocolsLegend" style="display:none"></div>
         <div style="display:none"><div id="tokensOverview"></div></div>
@@ -1613,57 +1577,6 @@
     <div class="form-actions">
       <button class="btn btn-secondary" onclick="closeModal('token')">Cancel</button>
       <button class="btn btn-primary" onclick="addToken()">Add Token</button>
-    </div>
-  </div>
-</div>
-
-<div id="opportunityMonitorModal" class="modal">
-  <div class="modal-content" style="max-width:620px;">
-    <div class="modal-header">Opportunity Monitors</div>
-    <div class="modal-sub">Configure prediction-market and stablecoin peg scans for the Opportunities panel.</div>
-    <div class="form-group">
-      <label class="form-label">Prediction Market NO Opportunities</label>
-      <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.78rem;color:var(--t2);margin-bottom:0.55rem;">
-        <input type="checkbox" id="oppPmNoApyEnabled" onchange="onOpportunityPmSettingChange()"> Scan PM NO-side APY opportunities
-      </label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
-        <div>
-          <div style="font-size:0.68rem;color:var(--t3);margin-bottom:0.28rem;">Min NO odds (%)</div>
-          <input type="number" class="form-input" id="oppPmMinNoOdds" min="1" max="99" step="1" value="70" onchange="onOpportunityPmSettingChange()">
-        </div>
-        <div>
-          <div style="font-size:0.68rem;color:var(--t3);margin-bottom:0.28rem;">Min APY (%)</div>
-          <input type="number" class="form-input" id="oppPmMinApy" min="0" step="0.1" value="10" onchange="onOpportunityPmSettingChange()">
-        </div>
-      </div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">Stablecoin Peg Monitor</label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;margin-bottom:0.65rem;">
-        <input type="text" class="form-input" id="oppPegSymbol" placeholder="Symbol, e.g. USDe">
-        <select class="form-select" id="oppPegChain">
-          <option value="ethereum">Ethereum</option>
-          <option value="solana">Solana</option>
-        </select>
-      </div>
-      <input type="text" class="form-input" id="oppPegAddress" placeholder="Token contract / mint address">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;margin-top:0.65rem;">
-        <select class="form-select" id="oppPegReferenceType" onchange="toggleOpportunityPegReferenceFields()">
-          <option value="7d">Compare with 7D high</option>
-          <option value="manual">Compare with manual price</option>
-        </select>
-        <input type="number" class="form-input" id="oppPegReferencePrice" min="0" step="0.000001" placeholder="Manual reference price" style="display:none;">
-      </div>
-      <input type="number" class="form-input" id="oppPegMinBelow" value="0.01" min="0" step="0.01" placeholder="Min % below 7D high" style="margin-top:0.65rem;">
-      <button class="btn btn-primary" id="oppPegAddBtn" style="margin-top:0.65rem;" onclick="addOpportunityPegMonitor()">Add Peg Monitor</button>
-    </div>
-    <div id="oppPegMonitorErrors" style="display:none;margin:-0.25rem 0 0.85rem;padding:0.65rem 0.75rem;border:1px solid rgba(244,63,94,0.35);background:rgba(244,63,94,0.08);border-radius:var(--r-sm);font-size:0.76rem;color:var(--red);line-height:1.45;"></div>
-    <div class="form-group">
-      <label class="form-label">Saved Peg Monitors</label>
-      <div id="oppPegMonitorList" style="display:flex;flex-direction:column;gap:0.45rem;max-height:180px;overflow:auto;"></div>
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-secondary" onclick="closeModal('opportunityMonitor')">Close</button>
     </div>
   </div>
 </div>
