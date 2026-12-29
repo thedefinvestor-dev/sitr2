@@ -389,6 +389,16 @@
 				"-m",
 				"Add dashboard 2027 UI design mockup preview"
 			]
+		},
+		{
+			"label": "commit-mockup2",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"Add dashboard layout concept v2 - original visual system, repositioned"
+			]
 		}
 	]
 }
