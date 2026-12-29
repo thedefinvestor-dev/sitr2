@@ -8153,24 +8153,12 @@ function readOpportunityPmSettingsFromForm() {
         : 0.10;
     opportunityMonitors.includePmNoApy = document.getElementById('oppPmNoApyEnabled')?.checked !== false;
 }
-function applyOpportunityPmSettingsToForm() {
-    const cfg = opportunityMonitors || {};
-    const minNoEl = document.getElementById('oppPmMinNoOdds');
-    const minApyEl = document.getElementById('oppPmMinApy');
-    const enabled = document.getElementById('oppPmNoApyEnabled');
-    if (minNoEl) minNoEl.value = String(Math.round((cfg.pmMinNoOdds ?? 0.70) * 100));
-    if (minApyEl) minApyEl.value = String(Number((cfg.pmMinApy ?? 0.10) * 100).toFixed(1).replace(/\.0$/, ''));
-    if (enabled) enabled.checked = cfg.includePmNoApy !== false;
-}
 function onOpportunityPmSettingChange() {
     readOpportunityPmSettingsFromForm();
     saveOpportunityMonitors();
 }
-function openOpportunityMonitorModal() {
-    resetOpportunityPegForm();
-    applyOpportunityPmSettingsToForm();
-    openModal('opportunityMonitor');
-    toggleOpportunityPegReferenceFields();
+    readOpportunityPmSettingsFromForm();
+    saveOpportunityMonitors();
 }
 function toggleOpportunityPegReferenceFields() {
     const type = document.getElementById('oppPegReferenceType')?.value || '7d';
@@ -8286,12 +8274,6 @@ function removeOpportunityPegMonitor(index) {
         removed.push({ key, removedAt: Date.now() });
         opportunityMonitors.removedPegTokens = removed;
     }
-    saveOpportunityMonitors();
-}
-function toggleOpportunityPmNoApy(enabled) {
-    opportunityMonitors.includePmNoApy = !!enabled;
-    const el = document.getElementById('oppPmNoApyEnabled');
-    if (el) el.checked = !!enabled;
     saveOpportunityMonitors();
 }
 const OPPORTUNITY_PEG_REFRESH_MS = 5 * 60 * 1000;
@@ -12789,55 +12771,9 @@ function renderETFs() {
 }
 
 // =============================================================================
-// HISTORY TAB
+// HISTORY TAB (removed)
 // =============================================================================
-function renderHistory() {
-    const container = document.getElementById('snapshotsList');
-    const snapshots = loadSnapshots();
-    const keys = Object.keys(snapshots).sort().reverse();
-    if (keys.length === 0) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><p>No snapshots yet — import data to create your first weekly snapshot.</p></div>';
-        return;
-    }
-    const fmtN = n => '$' + n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});
-    container.innerHTML = keys.map(function(key) {
-        const snap = snapshots[key];
-        const total = (snap.totalTokens||0) + (snap.totalProtocols||0) + (snap.totalEtfs||0) + (snap.totalPM||0) + (snap.totalOp||0);
-        const topT = (snap.tokens||[]).slice().sort((a,b)=>b.value-a.value).slice(0,6);
-        const topP = (snap.protocols||[]).slice().sort((a,b)=>b.value-a.value).slice(0,6);
-        const topE = (snap.etfs||[]).map(e=>({name:e.ticker,value:e.shares*e.currentPrice})).sort((a,b)=>b.value-a.value).slice(0,4);
-        const extras = [];
-        if (snap.totalPM) {
-            extras.push('<span style="color:var(--fuchsia)">● Polymarket — ' + fmtN(snap.totalPM) + '</span>');
-        }
-        if (snap.totalOp) extras.push('<span style="color:var(--orange)">● Opinion — ' + fmtN(snap.totalOp) + '</span>');
-
-        const weekDisplay = snap.week || key;
-
-        const col1 = '<div class="snapshot-col">'
-            + '<div class="snapshot-col-label"><span style="color:var(--teal)">●</span> Wallet — ' + fmtN(snap.totalTokens||0) + '</div>'
-            + topT.map(t => '<div class="snapshot-item"><span class="snapshot-item-name">' + makeLogo(t.symbol,false,18) + ' ' + t.symbol + '</span><span class="snapshot-item-val">' + fmtN(t.value) + '</span></div>').join('')
-            + (topE.length ? '<div class="snapshot-col-label" style="margin-top:0.5rem"><span style="color:var(--sky)">●</span> ETFs — ' + fmtN(snap.totalEtfs||0) + '</div>'
-                + topE.map(e => '<div class="snapshot-item"><span class="snapshot-item-name">' + e.name + '</span><span class="snapshot-item-val">' + fmtN(e.value) + '</span></div>').join('') : '')
-            + '</div>';
-
-        const col2 = '<div class="snapshot-col">'
-            + '<div class="snapshot-col-label"><span style="color:var(--indigo)">●</span> DeFi — ' + fmtN(snap.totalProtocols||0) + '</div>'
-            + topP.map(p => '<div class="snapshot-item"><span class="snapshot-item-name">' + makeLogo(p.name,true,18) + ' ' + p.name + '</span><span class="snapshot-item-val">' + fmtN(p.value) + '</span></div>').join('')
-            + (extras.length ? '<div class="snapshot-col-label" style="margin-top:0.5rem;font-size:0.7rem">' + extras.join('<br>') + '</div>' : '')
-            + '</div>';
-
-        const col3 = '';
-
-        return '<div class="snapshot-card">'
-            + '<div class="snapshot-header">'
-            +   '<div><div class="snapshot-week">' + weekDisplay + '</div><div class="snapshot-date">Saved ' + snap.date + '</div></div>'
-            +   '<div class="snapshot-total">' + fmtN(total) + '</div>'
-            + '</div>'
-            + '<div class="snapshot-body">' + col1 + col2 + col3 + '</div>'
-            + '</div>';
-    }).join('');
-}
+function renderHistory() { /* removed */ }
 
 // =============================================================================
 // CHARTS
