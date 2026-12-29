@@ -885,7 +885,7 @@ const PERPS_CLOSED_PAIRS_KEY = 'vault-perps-closed-pairs';
 const PERPS_VARIATIONAL_RATE_SAMPLES_KEY = 'vault-perps-variational-rate-samples';
 const PERPS_DAILY_FUND_CACHE_KEY = 'vault-perps-daily-fund-cache-v2'; // v2 = Bucharest-day bucketing
 const PERPS_GRVT_STATE_CACHE_KEY = 'vault-grvt-state-cache';
-const TICKER_VISIBLE_TABS = new Set(['overview', 'etf', 'terminal', 'history']);
+const TICKER_VISIBLE_TABS = new Set(['overview', 'etf']);
 const PM_WALLETS_BACKUP_KEY = 'vault-polymarket-wallets-backup';
 const PERPS_CROSS_VENUE_WINDOW_MS = 24 * 3600000;
 let _perpsSaveDataTimer = null;
@@ -1495,7 +1495,7 @@ async function loadData() {
     })();
     _dashboardDataLoading = location.protocol !== 'file:' && !hasLocalPortfolio;
     updateDashboardDataLoading();
-    const validInitialTabs = new Set(['overview','defi','prediction','loops','etf','terminal','watcher','news','perps','history']);
+    const validInitialTabs = new Set(['overview','prediction','loops','etf','news','perps']);
     const savedTab = (() => {
         try { return localStorage.getItem('vault-active-tab') || 'overview'; }
         catch(e) { return 'overview'; }
@@ -2410,19 +2410,11 @@ function loadSnapshots() {
 // =============================================================================
 const featureSearchItems = [
     { label: 'Dashboard', tab: 'overview', keywords: 'overview dashboard portfolio value daily brief net worth' },
-    { label: 'Portfolio Positions', tab: 'defi', keywords: 'portfolio positions wallet tokens protocol positions defi holdings' },
-    { label: 'Protocol Positions', tab: 'defi', keywords: 'protocol positions average apr snapshots lending borrowing supplied' },
     { label: 'Loops', tab: 'loops', keywords: 'loops loop dashboard lending borrowing ltv leveraged yield' },
-    { label: 'Aave Cap Monitor', tab: 'watcher', subtab: 'aavecap', buttonId: 'wtab-btn-aavecap', keywords: 'aave cap monitor utilization megaeth usde' },
-    { label: 'Prediction Market Watchlist', tab: 'watcher', subtab: 'markets', buttonId: 'wtab-btn-markets', keywords: 'prediction market watchlist polymarket opinion alerts' },
-    { label: 'Wallet Watchlist', tab: 'watcher', subtab: 'wallets', buttonId: 'wtab-btn-wallets', keywords: 'wallet watchlist debank polymarket wallets watcher' },
-    { label: 'Yield Tools', tab: 'watcher', subtab: 'yield', buttonId: 'wtab-btn-yield', keywords: 'yield tools watcher links saved tools' },
     { label: 'Perps DEXs', tab: 'perps', keywords: 'perps hyperliquid nado funding rate arbitrage dex' },
     { label: 'Prediction Markets', tab: 'prediction', keywords: 'prediction markets polymarket opinion positions bets' },
     { label: 'ETF & Stocks', tab: 'etf', keywords: 'etf stocks equity holdings watchlist' },
-    { label: 'Weekly Snapshots', tab: 'history', keywords: 'weekly snapshots history first snapshot performance apr' },
-    { label: 'News Feed', tab: 'news', keywords: 'news feed daily brief headlines rss crypto defi macro telegram newsletter substack' },
-    { label: 'Alert Terminal', tab: 'terminal', keywords: 'alert terminal ai assistant portfolio alerts' }
+    { label: 'News Feed', tab: 'news', keywords: 'news feed daily brief headlines rss crypto defi macro telegram newsletter substack' }
 ];
 let featureSearchMatches = [];
 
@@ -2559,17 +2551,12 @@ function switchTab(tab, opts = {}) {
     if (dividerEl) dividerEl.style.display = isOverview ? '' : 'none';
     const topbarEl = document.querySelector('.topbar');
     if (topbarEl) topbarEl.style.display = tab === 'perps' ? 'none' : '';
-    if (tab === 'history') renderHistory();
     const _pc = document.querySelector('.page-content');
-    if (_pc) _pc.classList.toggle('tab-terminal', tab === 'terminal');
     if (_pc) _pc.classList.toggle('tab-overview', tab === 'overview');
-    if (_pc) _pc.classList.toggle('tab-defi', tab === 'defi');
     if (_pc) _pc.classList.toggle('tab-prediction', tab === 'prediction');
     if (_pc) _pc.classList.toggle('tab-loops', tab === 'loops');
-    if (_pc) _pc.classList.toggle('tab-watcher', tab === 'watcher');
     if (_pc) _pc.classList.toggle('tab-perps', tab === 'perps');
     if (_pc) _pc.classList.toggle('tab-news', tab === 'news');
-    if (tab === 'terminal') { terminalRenderAlerts(); }
     if (tab === 'loops') {
         (async () => {
             try {
@@ -2592,25 +2579,6 @@ function switchTab(tab, opts = {}) {
         const c = document.getElementById('predSubContainer');
         if (c) c.innerHTML = '';
     }
-    if (tab === 'watcher') {
-        renderWatchlist();
-        renderWatcherWallets();
-        renderWatcherLinks();
-        if (watchlist.length > 0) wlStartPolling();
-        wlBackfillMissingTokens();
-        updateWyCount();
-        updateWatcherWalletCount();
-        updateWatcherSummaryText();
-        renderWatcherPmActivity();
-        watcherApplyFilters();
-        const badge   = document.getElementById('wtab-markets-badge');
-        const countEl = document.getElementById('wtab-markets-count');
-        const n = watchlist.length;
-        if (badge)   badge.textContent   = n + (n === 1 ? ' tracked' : ' tracked');
-        if (countEl) countEl.textContent = n + (n === 1 ? ' market' : ' markets');
-    } else {
-        try { wlStopPolling(); } catch (e) {}
-    }
     if (tab === 'perps') {
         perpsLoadConfig();
         perpsStartAutoRefresh();
@@ -2618,10 +2586,6 @@ function switchTab(tab, opts = {}) {
         if (_perpsLastData) perpsRerenderForViewport();
     } else {
         perpsStopAutoRefresh();
-    }
-    if (tab === 'defi') {
-        try { renderDefiCockpit(); } catch (e) { console.error('[DeFi cockpit]', e); }
-        restoreProtocolPositionsFocus();
     }
     if (tab === 'etf' && typeof refreshEtfLivePrices === 'function') {
         refreshEtfLivePrices();
@@ -2641,30 +2605,14 @@ function syncTabRefreshTimers(tab) {
     if (TICKER_VISIBLE_TABS.has(active)) startMarketTickerRefresh();
     else stopMarketTickerRefresh();
 
-    if (active === 'defi' || active === 'loops') startLiveTokenPrices();
+    if (active === 'loops') startLiveTokenPrices();
     else stopLiveTokenPrices();
-
-    if (active === 'defi') startStablecoinMonitorRefresh();
-    else stopStablecoinMonitorRefresh();
 
     if (active === 'overview') startOverviewDashboardRefreshes();
     else stopOverviewDashboardRefreshes();
 
     if (active === 'prediction') setupPredictionWalletPulseRefresh();
     else stopPredictionWalletPulseRefresh();
-
-    if (active === 'terminal') {
-        if (typeof terminalAlerts !== 'undefined' && terminalAlerts.some(a => !a.triggered)) terminalStartPolling();
-    } else {
-        terminalStopPolling();
-    }
-
-    if (active === 'watcher') {
-        startWalletFlashPreview();
-        if (typeof window.aaveCapFetchAll === 'function') window.aaveCapFetchAll();
-    } else {
-        stopWalletFlashPreview();
-    }
 }
 
 function openModal(type) {
