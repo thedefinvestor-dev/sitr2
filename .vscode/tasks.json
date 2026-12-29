@@ -360,6 +360,25 @@
 				"--oneline",
 				"-3"
 			]
+		},
+		{
+			"label": "git-status",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short"
+			]
+		},
+		{
+			"label": "commit-css-fix",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"fix: remove 12-col grid override, use two-column layout at all widths"
+			]
 		}
 	]
 }
