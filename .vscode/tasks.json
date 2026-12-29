@@ -319,6 +319,16 @@
 				"-m",
 				"fix: event panel padding"
 			]
+		},
+		{
+			"label": "commit-fix",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"fix: main-area overflow"
+			]
 		}
 	]
 }

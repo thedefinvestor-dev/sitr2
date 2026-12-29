@@ -4836,7 +4836,9 @@ body {
 .ticker-strip-sep { height: 36px; background: rgba(148,163,184,0.18); margin-right: 2rem; }
 .ticker-change { background: transparent !important; }
 .page-content { padding: 10px; }
-.dash-grid { display: flex; flex-direction: column; gap: 12px; max-width: 960px; margin: 0 auto; }
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(330px, 0.72fr); gap: 12px; max-width: 1180px; margin: 0 auto; align-items: start; }
+.dash-left-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.dash-right-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; position: sticky; top: 10px; max-height: calc(100vh - 30px); overflow-y: auto; }
 .dash-panel { background: linear-gradient(145deg, rgba(12,22,32,0.92), rgba(6,14,22,0.96)); border: 1px solid rgba(94,234,212,0.10); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 8px 32px rgba(0,0,0,0.32), 0 1px 3px rgba(0,0,0,0.2); min-width: 0; }
 .dash-panel-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding: 0.9rem 1.1rem 0.65rem; border-bottom: 1px solid rgba(148,163,184,0.08); }
 .dash-panel-link { color: #9ab0c8; font-size: 0.76rem; text-decoration: none; cursor: pointer; }
