@@ -329,6 +329,26 @@
 				"-m",
 				"fix: main-area overflow"
 			]
+		},
+		{
+			"label": "commit-two-col",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"Two-column dashboard: left trend+alloc+pnl, right event+brief"
+			]
+		},
+		{
+			"label": "push-all-v2",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"push",
+				"origin",
+				"main"
+			]
 		}
 	]
 }
