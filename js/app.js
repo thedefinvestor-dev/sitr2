@@ -12844,6 +12844,26 @@ function updateDashboardDataLoading() {
     const el = document.getElementById('dashboardDataLoading');
     if (el) el.style.display = _dashboardDataLoading ? 'inline' : 'none';
 }
+function updateTrendStats() {
+    const snaps = dashboardCleanSnapshotRecords().sort((a,b)=>a.ts-b.ts);
+    if (!snaps.length) return;
+    const current = dashCurrentTotal();
+    const now = Date.now();
+    const thirtyDays = now - 30 * 86400000;
+    const thirtyDayOld = snaps.reduce((best, item) => Math.abs(item.ts - thirtyDays) < Math.abs(best.ts - thirtyDays) ? item : best, snaps[0]);
+    const oldVal = dashSnapshotTotal(thirtyDayOld.snap);
+    const change = current - oldVal;
+    const allTimeMax = Math.max(current, ...snaps.map(s => dashSnapshotTotal(s.snap)));
+    const drawdown = allTimeMax > 0 ? ((current - allTimeMax) / allTimeMax * 100) : 0;
+    const tsNow = document.getElementById('tsNow');
+    const ts30d = document.getElementById('ts30d');
+    const tsAth = document.getElementById('tsAth');
+    const tsDraw = document.getElementById('tsDrawdown');
+    if (tsNow) tsNow.textContent = dashUsd(current);
+    if (ts30d) { ts30d.textContent = (change >= 0 ? '+' : '') + dashUsd(Math.abs(change)); ts30d.className = change >= 0 ? 'up' : 'down'; }
+    if (tsAth) tsAth.textContent = dashUsd(allTimeMax);
+    if (tsDraw) { tsDraw.textContent = drawdown.toFixed(1) + '%'; tsDraw.className = drawdown < 0 ? 'down' : ''; }
+}
 function dashboardChartPoints() {
     const now = Date.now();
     const rangeDays = { '7D': 7, '30D': 30, '90D': 90 }[dashboardChartState.range] || null;
@@ -12897,11 +12917,11 @@ function dashboardAllocationData() {
     const tokens = (data.tokens || []).reduce((s,t)=>s+Number(t.value||0),0);
     const etfs = (data.etfs || []).reduce((s,e)=>s+(Number(e.shares||0)*Number(e.currentPrice||0)),0);
     const rows = [
-        { label:'DeFi Positions', value:defi, color:'#2EF0D0', chartCategory:'defi' },
-        { label:'Prediction Markets', value:pm, color:'#7C82FF', chartCategory:'prediction' },
-        ...(perps > 0 ? [{ label:'Perpetual DEXs', value:perps, color:'#A78BFA', chartCategory:'perps', child:true }] : []),
-        { label:'Liquid Tokens', value:tokens, color:'#60A5FA', chartCategory:'tokens' },
-        { label:'ETF / Stocks', value:etfs, color:'#FBBF24', chartCategory:'etf' },
+        { label:'Liquid Tokens', value:tokens, color:'#38BDF8', chartCategory:'tokens' },
+        { label:'ETF / Stocks', value:etfs, color:'#F59E0B', chartCategory:'etf' },
+        { label:'DeFi Positions', value:defi, color:'#00D4AA', chartCategory:'defi' },
+        ...(perps > 0 ? [{ label:'Perpetual DEXs', value:perps, color:'#6C72FF', chartCategory:'perps' }] : []),
+        ...(pm > 0 ? [{ label:'Prediction Markets', value:pm, color:'#D946EF', chartCategory:'prediction' }] : []),
     ];
     return rows.filter(x => x.value > 0);
 }
@@ -13043,21 +13063,33 @@ function dashboardPnlAttributionData() {
     ];
 }
 function renderDashboardPnlAttribution(force=false, opts={}) {
-    const el = document.getElementById('dashboardPnlAttribution');
+    const el = document.getElementById('dashboardPnlGrid');
     if (!el) return;
     refreshPredictionAggregatePnl();
-    document.querySelectorAll('.dash-info-tab[data-pnl-range]').forEach(btn => btn.classList.toggle('active', btn.dataset.pnlRange === dashboardPnlRange));
+    document.querySelectorAll('.dash-chart-btn[data-pnl-range]').forEach(btn => btn.classList.toggle('active', btn.dataset.pnlRange === dashboardPnlRange));
     const now = Date.now();
     if (!force && _dashboardPnlLastRefresh && now - _dashboardPnlLastRefresh < 5 * 60 * 1000) return;
     _dashboardPnlLastRefresh = now;
-    el.innerHTML = dashboardPnlAttributionData().map(x => {
+    const data = dashboardPnlAttributionData();
+    const maxAbs = Math.max(1, ...data.map(x => Math.abs(Number(x.pnl)||0)));
+    const pnlColors = {
+            'Prediction Markets': '#D946EF',
+        'DeFi Positions': '#00D4AA',
+            'Perpetual DEXs': '#6C72FF',
+        'Stocks / ETFs': '#F59E0B',
+        'Tokens': '#38BDF8',
+    };
+        const labelShort = l => l === 'Stocks / ETFs' ? 'ETF / Stocks' : l === 'Prediction Markets' ? 'Prediction' : l === 'Perpetual DEXs' ? 'Perps' : l === 'DeFi Positions' ? 'DeFi' : l;
+    el.innerHTML = data.map(x => {
         const finite = Number.isFinite(Number(x.pnl));
         const cls = !finite ? 'neu' : x.pnl > 0 ? 'pos' : x.pnl < 0 ? 'neg' : 'neu';
-        const value = finite ? dashSignedUsd(x.pnl) : '—';
-        const subCls = x.sub ? ' sub' : '';
-        return `<div class="dash-attribution-item${subCls}">
-          <span class="dash-attribution-label">${dashEsc(x.label)}</span>
-          <span class="dash-attribution-value ${cls}">${value}</span>
+        const value = finite ? (x.pnl ? (x.pnl > 0 ? '+$' : '−$') + Math.abs(x.pnl).toLocaleString(undefined, {maximumFractionDigits:0}) : '$0') : '—';
+        const pct = Math.max(3, Math.abs(Number(x.pnl)||0) / maxAbs * 100).toFixed(0);
+        const col = pnlColors[x.label] || '#38BDF8';
+        return `<div class="pcell">
+              <div class="lab">${dashEsc(labelShort(x.label))}</div>
+          <div class="val ${cls}">${value}</div>
+          <div class="bar"><i style="width:${pct}%;background:${col}"></i></div>
         </div>`;
     }).join('');
     if (!opts.skipPredictionFetch) refreshDashboardPredictionPnlRange(dashboardPnlRange);
@@ -13074,6 +13106,7 @@ function updateCharts(force=false) {
     _dashboardFinanceLastRefresh = now;
 
     updateDashboardChartButtons();
+        updateTrendStats();
 
     // ── Portfolio / Net Worth chart ──────────────────────────────────────────
     const chartEl = document.getElementById('portfolioChart');
@@ -13099,7 +13132,7 @@ function updateCharts(force=false) {
             if (charts.portfolio) charts.portfolio.destroy();
             charts.portfolio = new Chart(chartEl, {
                 type: 'line',
-                data: { labels, datasets: [{ data: values, borderColor: '#2EF0D0', backgroundColor: 'rgba(46,240,208,0.12)', fill: true, pointRadius: 0, tension: 0.4, borderWidth: 2.5 }] },
+                data: { labels, datasets: [{ data: values, borderColor: '#00D4AA', backgroundColor: 'rgba(0,212,170,0.10)', fill: true, pointRadius: 0, tension: 0.3, borderWidth: 2.5 }] },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -13157,11 +13190,14 @@ function updateCharts(force=false) {
                     }
                 });
             }
-            if (allocationLegend) allocationLegend.innerHTML = alloc.map(x => `
-              <div class="dash-allocation-item clickable ${x.child ? 'child' : ''} ${dashboardChartState.category === x.chartCategory ? 'active' : ''}" onclick="setDashboardChartCategory('${dashEsc(x.chartCategory)}')" title="Show ${dashEsc(x.label)} trend">
-                <span class="dash-allocation-dot" style="background:${x.color}"></span>
-                <span class="dash-allocation-name">${dashEsc(x.label)}</span>
-                <span class="dash-allocation-val">${((x.value/total)*100).toFixed(1)}%</span>
+            const allocTotalEl = document.getElementById('allocTotal');
+                        if (allocTotalEl) allocTotalEl.textContent = dashUsd(total);
+                        if (allocationLegend) allocationLegend.innerHTML = alloc.map((x, i) => `
+                          <div class="arow ${i === 0 ? 'sel' : ''}" onclick="setDashboardChartCategory('${dashEsc(x.chartCategory)}')" title="Show ${dashEsc(x.label)} trend">
+                            <span class="dot" style="background:${x.color}"></span>
+                            <span>${dashEsc(x.label)}</span>
+                            <span class="bar"><i style="width:${((x.value/total)*100).toFixed(1)}%;background:${x.color}"></i></span>
+                            <span class="pc">${((x.value/total)*100).toFixed(1)}%</span>
               </div>`).join('');
         }
     }
