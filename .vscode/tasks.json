@@ -379,6 +379,16 @@
 				"-m",
 				"fix: remove 12-col grid override, use two-column layout at all widths"
 			]
+		},
+		{
+			"label": "commit-mockup",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"commit",
+				"-m",
+				"Add dashboard 2027 UI design mockup preview"
+			]
 		}
 	]
 }
