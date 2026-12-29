@@ -1,0 +1,14 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "deploy",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"add",
+				"--all"
+			]
+		}
+	]
+}
