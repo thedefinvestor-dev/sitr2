@@ -5464,6 +5464,7 @@ function renderDefiRiskPanel(totalWallet, totalProtos) {
       </div>`;
 }
 function renderDefiCockpit() {
+    if (!document.getElementById('defiTab')) return;
     normalizePortfolioData();
     const totalWallet = data.tokens.reduce((s,t)=>s+Number(t.value||0),0);
     const totalProtos = data.protocols.reduce((s,p)=>s+protocolDisplayValue(p),0);
