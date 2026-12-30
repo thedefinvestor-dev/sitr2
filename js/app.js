@@ -4421,17 +4421,19 @@ window.updateUI = function updateUI() {
     const fmtSigned = n => (n < 0 ? '-' : '+') + '$' + Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});
 
     animateValue('totalNetWorth', total);
+    if (document.getElementById('totalNetWorth')) animateValue('totalNetWorth', total);
     animateValue('totalWallet', totalWallet);
     animateValue('totalProtocols', totalProtos);
-    animateValue('totalPredMarkets', totalPM + totalOpinion);
+    if (document.getElementById('totalPredMarkets')) animateValue('totalPredMarkets', totalPM + totalOpinion);
     animateValue('totalETF', totalETF);
 
-    document.getElementById('walletChange').textContent = data.tokens.length + ' tokens';
-    document.getElementById('protocolsChange').textContent = data.protocols.length + ' positions';
-    document.getElementById('predMarketsChange').textContent = total
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt('walletChange', data.tokens.length + ' tokens');
+    setTxt('protocolsChange', data.protocols.length + ' positions');
+    setTxt('predMarketsChange', total
         ? (((totalPM + totalOpinion) / total) * 100).toFixed(1) + '% of total · ' + ((data.predictionMarkets || []).length + (data.opinionMarkets || []).length) + ' positions'
-        : ((data.predictionMarkets || []).length + (data.opinionMarkets || []).length) + ' positions';
-    document.getElementById('etfChange').textContent = data.etfs.length + ' positions';
+        : ((data.predictionMarkets || []).length + (data.opinionMarkets || []).length) + ' positions');
+    setTxt('etfChange', data.etfs.length + ' positions');
 
     // Overview strip — combine both prediction market types
     const totalAllPM = totalPM + totalOpinion;
