@@ -97,10 +97,11 @@
     <div class="sidebar-spacer"></div>
 
     <div class="sidebar-footer">
-      <div class="logo-status loading" id="logoStatus">
+      <div class="logo-status" id="logoStatus" title="System status" onmouseenter="refreshDashboardSystemStatus()">
         <div class="dot"></div>
-        <span id="logoStatusText">Loadingâ€¦</span>
+        <span id="logoStatusText">System status</span>
       </div>
+      <div class="dash-all-ok sidebar-ok" id="dashboardSystemStatus" data-status-tip="System status loading..." onmouseenter="refreshDashboardSystemStatus()"><span></span>All operational</div>
     </div>
   </aside>
 
@@ -128,7 +129,6 @@
 
     <div class="overview-top-chrome">
         <header class="topbar" style="display:flex;align-items:center;justify-content:flex-end;gap:0.55rem;flex-wrap:nowrap;padding:0.42rem 0.6rem;min-height:auto;border-bottom:0;">
-          <div class="dash-all-ok" id="dashboardSystemStatus" data-status-tip="System status loading..." onmouseenter="refreshDashboardSystemStatus()"><span></span>All operational</div>
       <div class="dash-hidden-legacy">
         <span id="totalWallet"></span><span id="walletChange"></span>
         <span id="totalProtocols"></span><span id="protocolsChange"></span>
@@ -199,19 +199,12 @@
 
                 <!-- KPI ROW -->
                 <div class="v5-kpi-row">
-                  <div class="v5-kpi v5-kpi-total">
-                    <div class="v5-kpi-main">
-                          <div class="v5-kpi-head">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h13v10H2z"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>
-                            <span class="v5-kpi-label">Total Portfolio Value</span>
-                        </div>
-                          <div class="v5-kpi-value" id="kpiTotalValue" style="margin-bottom:auto;">$0</div>
-                          <div class="v5-kpi-sub">
-                            <span class="v5-badge up" id="kpiBadge"><b>30d</b><span id="kpiBadgePct">&mdash;</span></span>
-                            <span id="kpiHoldings">&mdash;</span>
-                          </div>
+                  <div class="v5-kpi v5-kpi-total" style="flex-direction:column;">
+                                      <div class="v5-kpi-head">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h13v10H2z"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>
+                                        <span class="v5-kpi-label">Total Portfolio Value</span>
                     </div>
-                    <div class="v5-spark" id="kpiSpark"></div>
+                                      <div class="v5-kpi-value" id="kpiTotalValue" style="margin-bottom:auto;">$0</div>
                   </div>
 
                   <div class="v5-kpi v5-kpi-alloc">

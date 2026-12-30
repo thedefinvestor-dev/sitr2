@@ -1507,7 +1507,7 @@ async function loadData() {
 
     // 2. Paint cached portfolio BEFORE tab/watcher/perps setup (refresh must not blank on throw)
     paintPortfolioFromLocal();
-    updateLogoStatus('ready', 'Ready');
+    updateLogoStatus('ready', '');
     if (location.protocol !== 'file:') hydrateLogoCacheFromCloud().catch(() => {});
 
     _perpsBootPromise = (location.protocol !== 'file:'
@@ -20030,7 +20030,7 @@ LogoEngine.init(); // runs in background, never blocks UI
 
 fetchDailyNews();
 // Ensure status shows ready regardless of logo fetch speed
-setTimeout(() => updateLogoStatus('ready', 'Ready'), 100);
+setTimeout(() => updateLogoStatus('ready', ''), 100);
 
 // If running from file://, show notification instructions the first time
 // the user visits the Watchlist tab so they know what to do
