@@ -23741,9 +23741,9 @@ function perpsSymbolBase(symbol) {
 // Bucharest (Europe/Bucharest) calendar-day helpers, DST-aware (EET UTC+2 / EEST UTC+3).
 // The server now buckets daily funding/fee series by Bucharest day; the client must
 // re-bucket variational / hl_nado rebuilt series and compute day boundaries identically.
-// Lazily created: these sit below early render callers (TDZ race).
-let _perpsBucharestDayFmt = null;
-let _perpsBucharestPartsFmt = null;
+// Lazily created: these sit below early render callers; `var` hoists as undefined (no TDZ).
+var _perpsBucharestDayFmt = null;
+var _perpsBucharestPartsFmt = null;
 function _perpsGetBucharestDayFmt() {
     if (!_perpsBucharestDayFmt) {
         _perpsBucharestDayFmt = new Intl.DateTimeFormat('en-CA', {
