@@ -14,6 +14,10 @@ exports.maxDuration = void 0;
 
 const maxDuration = exports.maxDuration = 30;
 
+// Optional: set ETHERSCAN_API_KEY in Vercel env. Free keys are Ethereum-only;
+// Pro keys unlock addresstokenbalance on every EVM chain (better reliability).
+const ETHERSCAN_API_KEY = process.env.ETHERSCAN_API_KEY || '';
+
 const CHAINS = {
   ethereum: { label: 'Ethereum', host: 'https://eth.blockscout.com', coinSymbol: 'ETH' },
   base: { label: 'Base', host: 'https://base.blockscout.com', coinSymbol: 'ETH' },
@@ -87,6 +91,48 @@ async function fetchEthplorerTokens(address) {
   return out.slice(0, 60);
 }
 
+// Etherscan V2 scanner — needs ETHERSCAN_API_KEY. Free keys only cover
+// Ethereum mainnet; Pro keys cover all chains via addresstokenbalance.
+async function fetchEtherscanTokens(address, chain) {
+  if (!ETHERSCAN_API_KEY) throw new Error('no ETHERSCAN_API_KEY configured');
+  const chainId = chain === 'ethereum' ? 1 : chain === 'base' ? 8453 : chain === 'arbitrum' ? 42161 : 0;
+  if (!chainId) throw new Error('unsupported chain for etherscan');
+  const data = await fetchJson(`https://api.etherscan.io/v2/api?chainid=${chainId}&module=account&action=addresstokenbalance&address=${address}&page=1&offset=100&apikey=${ETHERSCAN_API_KEY}`, 15000);
+  if (data.status !== '1' || !Array.isArray(data.result)) {
+    const msg = typeof data.result === 'string' ? data.result : `status ${data.status}`;
+    throw new Error(etherscanFriendlyError(msg));
+  }
+  return data.result.map((t) => {
+    const decimals = toNum(t.decimals);
+    const amount = rawToAmount(t.balance, decimals);
+    const price = toNum(t.usd_price || t.tokenPriceUSD);
+    return {
+      symbol: String(t.symbol || '').trim().toUpperCase() || String(t.contract || '').slice(0, 6).toUpperCase(),
+      name: String(t.name || '').trim(),
+      contract: String(t.contract || ''),
+      decimals,
+      amount,
+      price,
+      value: amount * price,
+    };
+  }).filter((t) => t.amount > 0 && t.value >= 1)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 60);
+}
+
+function etherscanFriendlyError(msg) {
+  if (/Free API access is not supported for this chain/i.test(msg)) {
+    return 'Etherscan free plan does not cover this chain (Pro required)';
+  }
+  if (/Pro endpoint/i.test(msg)) {
+    return 'Etherscan Pro endpoint — upgrade required';
+  }
+  if (/rate limit/i.test(msg)) {
+    return 'Etherscan rate limit reached';
+  }
+  return msg.slice(0, 140);
+}
+
 async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   try {
@@ -107,17 +153,26 @@ async function handler(req, res) {
     if (results[0].status === 'rejected') {
       const err = results[0].reason || {};
       const reason = String(err.message || err || '');
-      if (chain === 'ethereum' && /403|401|429/.test(reason)) {
-        // Blockscout refusing datacenter IPs -> Ethplorer free fallback
+      const fallbacks = [];
+      // 1) Etherscan V2 (if key configured) — Pro covers all chains, free covers ethereum
+      try {
+        const tokens = await fetchEtherscanTokens(address, chain);
+        res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
+        return res.status(200).json({ address, chain, tokens, source: 'etherscan' });
+      } catch (e) {
+        fallbacks.push('etherscan: ' + (e.message || 'failed'));
+      }
+      // 2) Ethplorer free API — Ethereum mainnet only
+      if (chain === 'ethereum') {
         try {
           const tokens = await fetchEthplorerTokens(address);
           res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
           return res.status(200).json({ address, chain, tokens, source: 'ethplorer' });
         } catch (e) {
-          throw new Error(`Scanner blockscout (${reason}) and ethplorer (${e.message}) both failed`);
+          fallbacks.push('ethplorer: ' + (e.message || 'failed'));
         }
       }
-      throw new Error(`Scanner unreachable: ${reason || 'token balances request failed'}`);
+      throw new Error(`Scanner blockscout failed (${reason || 'unreachable'}); ` + fallbacks.join(' | '));
     }
 
     const rows = Array.isArray(results[0].value) ? results[0].value : [];

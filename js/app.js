@@ -4040,6 +4040,67 @@ const WALLETS_SCAN_CHAINS = {
     arbitrum: { label: 'Arbitrum', host: 'https://arbitrum.blockscout.com' },
 };
 
+// One chain's scan, straight from the user's browser (residential IPs are not
+// blocked by the explorer, unlike datacenter IPs behind /api/wallet-scan).
+async function fetchBlockscoutChainTokens(addr, chain) {
+    const cfg = WALLETS_SCAN_CHAINS[chain];
+    const opts = { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(20000) };
+    const [tbRes, addrRes] = await Promise.allSettled([
+        fetch(cfg.host + '/api/v2/addresses/' + encodeURIComponent(addr) + '/token-balances', opts),
+        fetch(cfg.host + '/api/v2/addresses/' + encodeURIComponent(addr), opts),
+    ]);
+    if (tbRes.status !== 'fulfilled' || !tbRes.value.ok) {
+        throw new Error(cfg.label + ': HTTP ' + (tbRes.status === 'fulfilled' ? tbRes.value.status : 'network'));
+    }
+    const rows = await tbRes.value.json();
+    const tokens = (Array.isArray(rows) ? rows : [])
+        .filter(t => t && t.token && t.token.type === 'ERC-20' && t.token.address)
+        .map(t => {
+            const decimals = Number(t.token.decimals) || 18;
+            let amount = 0;
+            try { amount = Number(BigInt(String(t.value || '0'))) / Math.pow(10, decimals); } catch (e) { amount = 0; }
+            const price = Number(t.token.exchange_rate) || 0;
+            return {
+                symbol: String(t.token.symbol || '').trim().toUpperCase() || String(t.token.address).slice(0, 6).toUpperCase(),
+                name: String(t.token.name || '').trim(),
+                contract: String(t.token.address),
+                amount,
+                price,
+                value: amount * price,
+            };
+        })
+        .filter(t => t.amount > 0 && t.symbol && t.value >= 1)
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 60);
+    if (addrRes.status === 'fulfilled' && addrRes.value.ok) {
+        try {
+            const info = await addrRes.value.json();
+            let amount = 0;
+            try { amount = Number(BigInt(String(info.coin_balance || '0'))) / 1e18; } catch (e) { amount = 0; }
+            const price = Number(info.exchange_rate) || 0;
+            if (amount > 0 && amount * price >= 1) {
+                tokens.unshift({ symbol: 'ETH', name: cfg.label + ' native', contract: '', amount, price, value: amount * price });
+            }
+        } catch (e) { /* native balance optional */ }
+    }
+    return tokens;
+}
+
+// Server-side fallback /api/wallet-scan (Blockscout via Vercel, Ethplorer for Ethereum)
+async function fetchWalletScanServer(addr, chain) {
+    const r = await fetch('/api/wallet-scan?address=' + encodeURIComponent(addr) + '&chain=' + chain,
+        { signal: AbortSignal.timeout(60000) });
+    if (!r.ok) {
+        const t = await r.text().catch(() => '');
+        let msg = 'HTTP ' + r.status;
+        try { const j = JSON.parse(t); if (j.error) msg += ' — ' + j.error; } catch (e) {}
+        throw new Error(msg);
+    }
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    return d.tokens || [];
+}
+
 let _holdingsWalletTokens = [];
 
 function holdingsWalletStatus(msg, type) {
@@ -4069,19 +4130,25 @@ async function fetchWalletHoldings() {
     holdingsWalletStatus('⏳ Scanning ' + chains.length + ' chain' + (chains.length > 1 ? 's' : '') + '…', 'info');
     _holdingsWalletTokens = [];
     try {
+        const perChain = [];
         for (const chain of chains) {
             const cfg = WALLETS_SCAN_CHAINS[chain];
             holdingsWalletStatus('⏳ Scanning ' + cfg.label + '…', 'info');
-            const r = await fetch('/api/wallet-scan?address=' + encodeURIComponent(addr) + '&chain=' + chain,
-                { signal: AbortSignal.timeout(60000) });
-            if (!r.ok) {
-                const t = await r.text().catch(() => '');
-                throw new Error(cfg.label + ': HTTP ' + r.status + (t ? ' — ' + t.slice(0, 120) : ''));
+            let tokens = [];
+            try {
+                tokens = await fetchBlockscoutChainTokens(addr, chain);
+            } catch (directErr) {
+                // Browser fetch blocked (CORS/VPN/extension) → try server proxy
+                try {
+                    tokens = await fetchWalletScanServer(addr, chain);
+                } catch (serverErr) {
+                    throw new Error(cfg.label + ': ' + (directErr && directErr.message ? directErr.message : 'scan failed')
+                        + ' | server fallback: ' + (serverErr && serverErr.message ? serverErr.message : 'failed'));
+                }
             }
-            const d = await r.json();
-            if (d.error) throw new Error(cfg.label + ': ' + d.error);
-            (d.tokens || []).forEach(t => _holdingsWalletTokens.push({ ...t, chain }));
+            tokens.forEach(t => perChain.push({ ...t, chain }));
         }
+        _holdingsWalletTokens = perChain;
         // Merge same symbol across chains
         const merged = new Map();
         _holdingsWalletTokens.forEach(t => {
