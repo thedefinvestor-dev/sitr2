@@ -2627,6 +2627,20 @@ function openModal(type) {
         document.getElementById('jupiterFetchBtn').style.display = '';
         document.getElementById('jupiterFetchBtn').disabled = false;
     }
+    if (type === 'holdingsWallet') {
+        const addrEl = document.getElementById('holdingsWalletAddress');
+        if (addrEl) addrEl.value = '';
+        const list = document.getElementById('holdingsWalletList');
+        if (list) list.innerHTML = '';
+        const preview = document.getElementById('holdingsWalletPreview');
+        if (preview) preview.style.display = 'none';
+        const addB = document.getElementById('holdingsWalletAddBtn');
+        if (addB) { addB.style.display = 'none'; addB.disabled = false; addB.textContent = 'Add to Holdings'; }
+        const fetchB = document.getElementById('holdingsWalletFetchBtn');
+        if (fetchB) fetchB.disabled = false;
+        holdingsWalletStatus('', 'info');
+        _holdingsWalletTokens = [];
+    }
     if (type === 'opportunityMonitor') renderOpportunityMonitorList();
     if (type === 'tickerAdd') {
         const symEl = document.getElementById('tickerAddSymbol');
@@ -3994,6 +4008,122 @@ function addToken() {
         saveData(); updateUI(); closeModal('token');
         ['tokenSymbol','tokenAmount','tokenValue'].forEach(id => document.getElementById(id).value = '');
     }
+}
+
+// =============================================================================
+// HOLDINGS QUICK-ADD — "+ menu" and EVM wallet scan (Blockscout-backed)
+// =============================================================================
+function toggleHoldingsAddMenu(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('holdingsAddMenu');
+    if (menu) menu.classList.toggle('open');
+}
+function holdingsMenuAction(kind) {
+    const menu = document.getElementById('holdingsAddMenu');
+    if (menu) menu.classList.remove('open');
+    if (kind === 'token') openModal('token');
+    else if (kind === 'stock') openModal('etf');
+    else if (kind === 'wallet') openModal('holdingsWallet');
+}
+document.addEventListener('click', ev => {
+    if (ev.target && ev.target.closest && ev.target.closest('#holdingsAddMenu, .holdings-add-wrap')) return;
+    const menu = document.getElementById('holdingsAddMenu');
+    if (menu) menu.classList.remove('open');
+});
+
+function evmValidAddress(a) { return /^0x[a-fA-F0-9]{40}$/.test(String(a || '').trim()); }
+
+// Free, keyless Blockscout V2 explorer instances (token balances + USD rates)
+const WALLETS_SCAN_CHAINS = {
+    ethereum: { label: 'Ethereum', host: 'https://eth.blockscout.com' },
+    base:     { label: 'Base',     host: 'https://base.blockscout.com' },
+    arbitrum: { label: 'Arbitrum', host: 'https://arbitrum.blockscout.com' },
+};
+
+let _holdingsWalletTokens = [];
+
+function holdingsWalletStatus(msg, type) {
+    const el = document.getElementById('holdingsWalletStatus');
+    if (!el) return;
+    el.style.display = msg ? '' : 'none';
+    if (!msg) return;
+    const bg = type === 'error' ? 'rgba(242,106,127,0.12)'
+             : type === 'success' ? 'rgba(63,207,142,0.12)'
+             : 'rgba(143,149,208,0.12)';
+    el.style.background = bg;
+    el.style.color = type === 'error' ? 'var(--red)' : type === 'success' ? 'var(--green)' : 'var(--t2)';
+    el.textContent = msg;
+}
+
+async function fetchWalletHoldings() {
+    const addrInput = document.getElementById('holdingsWalletAddress');
+    const addr = (addrInput?.value || '').trim();
+    if (!evmValidAddress(addr)) { holdingsWalletStatus('⚠️ Enter a valid EVM address (0x…).', 'error'); return; }
+    const chains = [...document.querySelectorAll('#holdingsWalletChains input[type=checkbox]:checked')].map(cb => cb.value);
+    if (!chains.length) { holdingsWalletStatus('⚠️ Select at least one chain.', 'error'); return; }
+    const fetchBtn = document.getElementById('holdingsWalletFetchBtn');
+    const addBtn = document.getElementById('holdingsWalletAddBtn');
+    fetchBtn.disabled = true;
+    addBtn.style.display = 'none';
+    document.getElementById('holdingsWalletPreview').style.display = 'none';
+    holdingsWalletStatus('⏳ Scanning ' + chains.length + ' chain' + (chains.length > 1 ? 's' : '') + '…', 'info');
+    _holdingsWalletTokens = [];
+    try {
+        for (const chain of chains) {
+            const cfg = WALLETS_SCAN_CHAINS[chain];
+            holdingsWalletStatus('⏳ Scanning ' + cfg.label + '…', 'info');
+            const r = await fetch('/api/wallet-scan?address=' + encodeURIComponent(addr) + '&chain=' + chain,
+                { signal: AbortSignal.timeout(60000) });
+            if (!r.ok) {
+                const t = await r.text().catch(() => '');
+                throw new Error(cfg.label + ': HTTP ' + r.status + (t ? ' — ' + t.slice(0, 120) : ''));
+            }
+            const d = await r.json();
+            if (d.error) throw new Error(cfg.label + ': ' + d.error);
+            (d.tokens || []).forEach(t => _holdingsWalletTokens.push({ ...t, chain }));
+        }
+        // Merge same symbol across chains
+        const merged = new Map();
+        _holdingsWalletTokens.forEach(t => {
+            const key = String(t.symbol || '').toUpperCase();
+            const prev = merged.get(key);
+            if (prev) { prev.amount += Number(t.amount) || 0; prev.value += Number(t.value) || 0; if (!prev.price && t.price) prev.price = t.price; }
+            else merged.set(key, { ...t });
+        });
+        _holdingsWalletTokens = [...merged.values()].filter(t => t.symbol).sort((a, b) => b.value - a.value);
+        if (!_holdingsWalletTokens.length) { holdingsWalletStatus('✅ Scan complete — no tokens with a live price found.', 'info'); return; }
+        const fmtUsd = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        document.getElementById('holdingsWalletList').innerHTML = _holdingsWalletTokens.map(t => `
+            <div class="hwl-row">
+              <span class="hwl-sym">${dashEsc(t.symbol)}</span>
+              <span class="hwl-amt">${Number(t.amount).toLocaleString('en-US', { maximumFractionDigits: 6 })}</span>
+              <span class="hwl-val">${t.price > 0 ? fmtUsd(t.value) : '<span class="hwl-na">price N/A</span>'}</span>
+              <span class="hwl-chain">${dashEsc((WALLETS_SCAN_CHAINS[t.chain] || {}).label || t.chain)}</span>
+            </div>`).join('');
+        document.getElementById('holdingsWalletPreview').style.display = '';
+        const addable = _holdingsWalletTokens.filter(t => Number(t.value) > 0).length;
+        addBtn.style.display = '';
+        if (addable) {
+            addBtn.disabled = false;
+            addBtn.textContent = 'Add ' + addable + ' token' + (addable > 1 ? 's' : '') + ' to Holdings';
+        } else {
+            addBtn.disabled = true;
+            addBtn.textContent = 'Nothing priced to add';
+        }
+        holdingsWalletStatus('✅ Found ' + _holdingsWalletTokens.length + ' token' + (_holdingsWalletTokens.length > 1 ? 's' : '') + '.', 'success');
+    } catch (e) {
+        holdingsWalletStatus('❌ ' + (e && e.message ? e.message : 'Scan failed.'), 'error');
+    } finally {
+        if (fetchBtn) fetchBtn.disabled = false;
+    }
+}
+
+function addWalletHoldingsToPortfolio() {
+    const addable = _holdingsWalletTokens.filter(t => Number(t.value) > 0 && t.symbol);
+    if (!addable.length) return;
+    addable.forEach(t => mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0));
+    saveData(); updateUI(); closeModal('holdingsWallet');
+    _holdingsWalletTokens = [];
 }
 
 function addProtocol() {

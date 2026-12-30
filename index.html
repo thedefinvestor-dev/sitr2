@@ -199,12 +199,19 @@
 
                 <!-- KPI ROW -->
                 <div class="v5-kpi-row">
-                  <div class="v5-kpi v5-kpi-total" style="flex-direction:column;">
-                                      <div class="v5-kpi-head">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h13v10H2z"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>
-                                        <span class="v5-kpi-label">Total Portfolio Value</span>
+                  <div class="v5-kpi v5-kpi-total">
+                    <div class="v5-kpi-main">
+                          <div class="v5-kpi-head">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h13v10H2z"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>
+                            <span class="v5-kpi-label">Total Portfolio Value</span>
+                        </div>
+                          <div class="v5-kpi-value" id="kpiTotalValue" style="margin-bottom:auto;">$0</div>
+                          <div class="v5-kpi-sub">
+                            <span class="v5-badge up" id="kpiBadge"><b>30d</b><span id="kpiBadgePct">&mdash;</span></span>
+                            <span id="kpiHoldings">&mdash;</span>
+                          </div>
                     </div>
-                                      <div class="v5-kpi-value" id="kpiTotalValue" style="margin-bottom:auto;">$0</div>
+                    <div class="v5-spark" id="kpiSpark"></div>
                   </div>
 
                   <div class="v5-kpi v5-kpi-alloc">
@@ -260,6 +267,16 @@
                     <div class="holdings-search">
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                       <input id="holdingsSearchInput" type="text" placeholder="Search holdings..." oninput="setHoldingsSearch(this.value)">
+                    </div>
+                    <div class="holdings-add-wrap">
+                      <button class="holdings-add-btn" onclick="toggleHoldingsAddMenu(event)" title="Add holding or track wallet" aria-label="Add holding or track wallet">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                      </button>
+                      <div class="holdings-add-menu" id="holdingsAddMenu">
+                        <button onclick="holdingsMenuAction('token')"><span class="ham-ico" style="color:var(--teal)">&#9679;</span> Add crypto token</button>
+                        <button onclick="holdingsMenuAction('stock')"><span class="ham-ico" style="color:var(--amber)">&#9679;</span> Add stock / ETF</button>
+                        <button onclick="holdingsMenuAction('wallet')"><span class="ham-ico" style="color:var(--indigo)">&#9679;</span> Track EVM wallet&hellip;</button>
+                      </div>
                     </div>
                     <button class="holdings-sort-btn" onclick="toggleHoldingsSort()" title="Toggle sort"><svg width="12" height="12" viewBox="3 3 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="22 3 2 3 10 12.5 10 19 14 21 14 12.5 22 3"/></svg></button>
               </div>
@@ -1135,6 +1152,35 @@
     <div class="form-actions">
       <button class="btn btn-secondary" onclick="closeModal('etf')">Cancel</button>
       <button class="btn btn-primary" onclick="addETF()">Add ETF</button>
+    </div>
+  </div>
+</div>
+
+<div id="holdingsWalletModal" class="modal">
+  <div class="modal-content" style="max-width:540px;">
+    <div class="modal-header">Track EVM Wallet &rarr; Holdings</div>
+    <div class="modal-sub">Scan an EVM wallet on Ethereum, Base or Arbitrum and import the tokens found into your holdings. Balances + USD prices come from the free Blockscout explorer API.</div>
+    <div class="form-group">
+      <label class="form-label">Wallet address</label>
+      <input type="text" class="form-input" id="holdingsWalletAddress" placeholder="0x&hellip;" style="font-family:var(--ff-mono);">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Chains</label>
+      <div id="holdingsWalletChains">
+        <label><input type="checkbox" value="ethereum" checked> Ethereum</label>
+        <label><input type="checkbox" value="base" checked> Base</label>
+        <label><input type="checkbox" value="arbitrum" checked> Arbitrum</label>
+      </div>
+    </div>
+    <div id="holdingsWalletStatus" style="display:none;margin-bottom:0.75rem;padding:0.55rem 0.85rem;border-radius:var(--r-sm);font-size:0.8rem;"></div>
+    <div id="holdingsWalletPreview" style="display:none;margin-bottom:1rem;">
+      <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--t3);margin-bottom:0.5rem;">Tokens Found</div>
+      <div id="holdingsWalletList" style="display:flex;flex-direction:column;max-height:260px;overflow-y:auto;"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal('holdingsWallet')">Cancel</button>
+      <button class="btn" id="holdingsWalletFetchBtn" style="background:#9b5dff;color:white;" onclick="fetchWalletHoldings()">Scan Wallet</button>
+      <button class="btn btn-primary" id="holdingsWalletAddBtn" style="display:none;" onclick="addWalletHoldingsToPortfolio()">Add to Holdings</button>
     </div>
   </div>
 </div>

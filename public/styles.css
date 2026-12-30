@@ -8274,3 +8274,58 @@ body[data-active-tab="loops"] .page-content,
 .sidebar { background:#04070D !important; border-color:#202C40 !important; }
 .topbar, .market-ticker-strip { background:#070B13 !important; border-color:#202C40 !important; }
 .dash-all-ok { background:rgba(63,217,140,0.08) !important; border-color:rgba(63,217,140,0.25) !important; color:#3FCF8E !important; }
+
+/* ── Holdings quick-add (+ menu) ─────────────────────────────────────── */
+#overviewTab .holdings-add-wrap { position:relative; margin-left:0.25rem; }
+#overviewTab .holdings-add-btn {
+  width:27px; height:27px; border-radius:8px; padding:0;
+  display:grid; place-items:center; cursor:pointer;
+  border:1px solid var(--border-mid); background:var(--surf-2); color:var(--teal);
+  transition:all .15s;
+}
+#overviewTab .holdings-add-btn:hover { border-color:rgba(143,149,208,0.45); background:var(--teal-10); box-shadow:0 0 10px rgba(143,149,208,0.15); }
+#overviewTab .holdings-add-menu {
+  display:none; position:absolute; top:calc(100% + 6px); right:0; z-index:60;
+  flex-direction:column; min-width:205px; padding:0.35rem;
+  background:#0E1524; border:1px solid var(--border-hi); border-radius:10px;
+  box-shadow:0 18px 60px rgba(0,0,0,0.5);
+}
+#overviewTab .holdings-add-menu.open { display:flex; }
+#overviewTab .holdings-add-menu button {
+  display:flex; align-items:center; gap:0.55rem; width:100%;
+  padding:0.5rem 0.65rem; text-align:left; white-space:nowrap;
+  background:transparent; border:0; border-radius:7px;
+  color:var(--t1); font:600 0.8rem var(--ff-body); cursor:pointer;
+}
+#overviewTab .holdings-add-menu button:hover { background:rgba(143,149,208,0.09); }
+#overviewTab .holdings-add-menu .ham-ico { width:8px; height:8px; border-radius:50%; background:currentColor; flex-shrink:0; display:inline-block; }
+
+/* ── Wallet scan modal ───────────────────────────────────────────────── */
+#holdingsWalletChains { display:flex; gap:0.5rem; flex-wrap:wrap; }
+#holdingsWalletChains label {
+  display:flex; align-items:center; gap:0.4rem; cursor:pointer;
+  padding:5px 12px; border:1px solid var(--border-mid); border-radius:99px;
+  font-size:0.78rem; color:var(--t2); transition:border-color .15s;
+}
+#holdingsWalletChains label:hover { border-color:var(--border-hi); }
+#holdingsWalletChains input { accent-color:var(--teal); cursor:pointer; }
+.hwl-row {
+  display:grid; grid-template-columns:64px minmax(0,1fr) auto 72px; gap:0.6rem;
+  align-items:center; padding:0.42rem 0.5rem; border-bottom:1px solid var(--border);
+  font-size:0.78rem;
+}
+.hwl-row:last-child { border-bottom:none; }
+.hwl-sym { font-family:var(--ff-mono); font-weight:800; color:var(--t1); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hwl-amt { font-family:var(--ff-mono); color:var(--t2); text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hwl-val { font-family:var(--ff-mono); font-weight:700; color:var(--t1); text-align:right; white-space:nowrap; }
+.hwl-na { color:var(--t3); font-weight:400; }
+.hwl-chain { font-family:var(--ff-mono); font-size:0.6rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--t3); text-align:right; }
+
+/* ── v5: chart panel hugs content; holdings fills the reclaimed space ── */
+#overviewTab .v5-left .dash-chart-panel { flex:0 0 auto; min-height:0; }
+#overviewTab .v5-left .holdings-panel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+#overviewTab .v5-left .holdings-tablewrap { flex:1 1 auto; min-height:0; overflow-y:auto; }
+
+/* ── Allocation card: center content, no dead space ──────────────────── */
+#overviewTab .v5-alloc-body { flex:1; min-height:0; align-items:center; }
+#overviewTab .v5-kpi-alloc .v5-legend { justify-content:center; }

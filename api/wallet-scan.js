@@ -1,0 +1,112 @@
+"use strict";
+// =============================================================================
+// /api/wallet-scan.js
+// GET /api/wallet-scan?address=0x…&chain=ethereum|base|arbitrum
+//
+// Scans an EVM address for ERC-20 balances (+ native coin) using the free,
+// keyless Blockscout V2 explorer instances. Returns a compact token list with
+// USD value computed from the explorer's live exchange_rate.
+// Response: { address, chain, tokens: [{ symbol, name, contract, amount, price, value }] }
+// =============================================================================
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = handler;
+exports.maxDuration = void 0;
+
+const maxDuration = exports.maxDuration = 30;
+
+const CHAINS = {
+  ethereum: { label: 'Ethereum', host: 'https://eth.blockscout.com', coinSymbol: 'ETH' },
+  base: { label: 'Base', host: 'https://base.blockscout.com', coinSymbol: 'ETH' },
+  arbitrum: { label: 'Arbitrum', host: 'https://arbitrum.blockscout.com', coinSymbol: 'ETH' },
+};
+
+function first(value) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+async function fetchJson(url, timeoutMs) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { headers: { accept: 'application/json' }, signal: ctl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function rawToAmount(raw, decimals) {
+  try {
+    return Number(BigInt(String(raw || '0'))) / Math.pow(10, Number(decimals) || 18);
+  } catch (e) {
+    return 0;
+  }
+}
+
+function toNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  try {
+    const address = String(first(req.query && req.query.address) || '').trim();
+    const chain = String(first(req.query && req.query.chain) || 'ethereum').trim().toLowerCase();
+    if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
+      return res.status(400).json({ error: 'A valid EVM address (0x…) is required' });
+    }
+    const cfg = CHAINS[chain];
+    if (!cfg) {
+      return res.status(400).json({ error: 'Unsupported chain. Use ethereum, base or arbitrum.' });
+    }
+
+    const results = await Promise.allSettled([
+      fetchJson(`${cfg.host}/api/v2/addresses/${address}/token-balances`, 18000),
+      fetchJson(`${cfg.host}/api/v2/addresses/${address}`, 12000),
+    ]);
+    if (results[0].status === 'rejected') {
+      const err = results[0].reason || {};
+      throw new Error(`Scanner unreachable: ${err.message || 'token balances request failed'}`);
+    }
+
+    const rows = Array.isArray(results[0].value) ? results[0].value : [];
+    const erc20 = rows
+      .filter((t) => t && t.token && t.token.type === 'ERC-20' && t.token.address)
+      .map((t) => {
+        const decimals = toNum(t.token.decimals);
+        const amount = rawToAmount(t.value, decimals);
+        const price = toNum(t.token.exchange_rate);
+        return {
+          symbol: String(t.token.symbol || '').trim().toUpperCase() || String(t.token.address).slice(0, 6).toUpperCase(),
+          name: String(t.token.name || '').trim(),
+          contract: String(t.token.address),
+          decimals,
+          amount,
+          price,
+          value: amount * price,
+        };
+      })
+      .filter((t) => t.amount > 0 && t.symbol && t.value >= 1)
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 60);
+
+    let native = null;
+    if (results[1].status === 'fulfilled') {
+      const info = results[1].value || {};
+      const amount = rawToAmount(info.coin_balance, 18);
+      const price = toNum(info.exchange_rate);
+      const value = amount * price;
+      if (amount > 0 && value >= 1) {
+        native = { symbol: cfg.coinSymbol, name: cfg.label + ' native', contract: '', decimals: 18, amount, price, value };
+      }
+    }
+
+    const tokens = native ? [native].concat(erc20) : erc20;
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
+    return res.status(200).json({ address, chain, tokens });
+  } catch (e) {
+    return res.status(502).json({ error: (e && e.message) || 'Wallet scan failed' });
+  }
+}
