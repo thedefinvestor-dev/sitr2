@@ -1244,6 +1244,114 @@ setInterval(syncPortfolioToServer, 5 * 60 * 1000);
 </script>
 
 <script>
+/* ── Dashboard panel resize: two-click activation + drag handle ───── */
+(function() {
+  const rs = { active: false, mode: false, el: null, startY: 0, startH: 0 };
+  const rsClick = { count: 0, timer: null };
+
+  function showResizeHandles(show) {
+    document.querySelectorAll('.dash-resize-handle').forEach(h => h.style.display = show ? '' : 'none');
+    rs.mode = show;
+  }
+
+  // Two clicks on overview area (not on buttons/links) activates resize mode
+  document.getElementById('overviewTab')?.addEventListener('mousedown', function(e) {
+    if (e.target.closest('button, a, canvas, input, select, textarea, .alloc-pnl-btn, .dash-info-tab, .dash-chart-btn, .ev-filter')) return;
+    if (rs.mode) return; // already in resize mode
+    rsClick.count++;
+    if (rsClick.count === 1) {
+      rsClick.timer = setTimeout(() => { rsClick.count = 0; }, 500);
+    } else if (rsClick.count >= 2) {
+      clearTimeout(rsClick.timer);
+      rsClick.count = 0;
+      showResizeHandles(true);
+      // Show a brief toast-like indicator
+      const tip = document.createElement('div');
+      tip.className = 'dash-resize-tip';
+      tip.textContent = 'Resize mode ON — drag handles to resize panels';
+      document.getElementById('overviewTab')?.prepend(tip);
+      setTimeout(() => tip.remove(), 2500);
+    }
+  });
+
+  // Create resize handles on all resizable elements
+  function initResizers() {
+    document.querySelectorAll('#overviewTab .dash-panel, #overviewTab .market-ticker-strip').forEach(el => {
+      if (el.querySelector('.dash-resize-handle')) return;
+      const handle = document.createElement('div');
+      handle.className = 'dash-resize-handle';
+      handle.innerHTML = '<span></span>';
+      handle.style.display = 'none';
+      el.appendChild(handle);
+
+      handle.addEventListener('mousedown', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        rs.active = true;
+        rs.el = el;
+        rs.startY = e.clientY;
+        rs.startH = el.offsetHeight;
+        document.body.style.cursor = 'ns-resize';
+        document.body.style.userSelect = 'none';
+        document.addEventListener('mousemove', onResizeMove);
+        document.addEventListener('mouseup', onResizeEnd);
+      });
+    });
+  }
+
+  function onResizeMove(e) {
+    if (!rs.active || !rs.el) return;
+    const diff = e.clientY - rs.startY;
+    let newH = Math.max(60, rs.startH + diff);
+    newH = Math.min(newH, 900);
+    rs.el.style.minHeight = newH + 'px';
+    rs.el.style.height = newH + 'px';
+    // Adjust internal scrollable children
+    const chartWrap = rs.el.querySelector('.dash-chart-wrap');
+    if (chartWrap) {
+      const head = rs.el.querySelector('.dash-panel-head');
+      const stats = rs.el.querySelector('.trend-stats');
+      const headH = head ? head.offsetHeight : 0;
+      const statsH = stats ? stats.offsetHeight : 0;
+      chartWrap.style.height = Math.max(100, newH - headH - statsH - 20) + 'px';
+    }
+    const evList = rs.el.querySelector('.dash-event-list');
+    if (evList) {
+      const head = rs.el.querySelector('.dash-panel-head');
+      const filters = rs.el.querySelector('.dash-event-filters');
+      const headH = head ? head.offsetHeight : 0;
+      const filH = filters ? filters.offsetHeight : 0;
+      evList.style.maxHeight = Math.max(100, newH - headH - filH - 20) + 'px';
+    }
+    const briefPane = rs.el.querySelector('.daily-brief');
+    if (briefPane) {
+      briefPane.style.maxHeight = Math.max(100, newH - 50) + 'px';
+    }
+  }
+
+  function onResizeEnd() {
+    document.removeEventListener('mousemove', onResizeMove);
+    document.removeEventListener('mouseup', onResizeEnd);
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+    rs.active = false;
+    rs.el = null;
+  }
+
+  // Exit resize mode on Escape
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && rs.mode) showResizeHandles(false);
+  });
+
+  // Watch for drag-and-drop rearrangements
+  const obsTarget = document.getElementById('overviewTab');
+  if (obsTarget) {
+    const observer = new MutationObserver(() => setTimeout(initResizers, 100));
+    observer.observe(obsTarget, { childList: true, subtree: true });
+    initResizers();
+  }
+})();
+
 /* ── Dashboard panel drag-and-drop with triple-click activation ───── */
 (function() {
   const overviewTab = document.getElementById('overviewTab');
@@ -1416,6 +1524,11 @@ setInterval(syncPortfolioToServer, 5 * 60 * 1000);
 .dash-panel-dragging { outline: 2px dashed rgba(0,212,170,0.5); outline-offset: -2px; }
 .drop-before { border-top: 3px solid var(--teal) !important; }
 .drop-after { border-bottom: 3px solid var(--teal) !important; }
+.dash-resize-handle { position:absolute; bottom:0; left:0; right:0; height:10px; cursor:ns-resize; z-index:10; display:flex; align-items:center; justify-content:center; background:transparent; }
+.dash-resize-handle span { display:block; width:32px; height:3px; border-radius:99px; background:rgba(0,212,170,0.3); transition:background 0.15s, width 0.15s; }
+.dash-resize-handle:hover span, .dash-resize-handle:active span { background:rgba(0,212,170,0.7); width:40px; }
+#overviewTab .dash-panel, #overviewTab .market-ticker-strip { position:relative; }
+.dash-resize-tip { padding:0.5rem 0.8rem; background:rgba(0,212,170,0.1); border:1px solid rgba(0,212,170,0.25); border-radius:6px; color:var(--teal); font-family:var(--ff-mono); font-size:0.68rem; text-align:center; animation:fadeUp 0.2s ease; margin-bottom:8px; }
 </style>
 </body>
 </html>
