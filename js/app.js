@@ -13348,11 +13348,13 @@ function updateCharts(force=false) {
                     }
                 });
             }
-            if (allocationLegend) allocationLegend.innerHTML = alloc.map(x => `
-              <div class="dash-allocation-item clickable ${x.child ? 'child' : ''} ${dashboardChartState.category === x.chartCategory ? 'active' : ''}" onclick="setDashboardChartCategory('${dashEsc(x.chartCategory)}')" title="Show ${dashEsc(x.label)} trend">
-                <span class="dash-allocation-dot" style="background:${x.color}"></span>
-                <span class="dash-allocation-name">${dashEsc(x.label)}</span>
-                <span class="dash-allocation-val">${((x.value/total)*100).toFixed(1)}%</span>
+            const allocTotalEl = document.getElementById('allocTotal');
+            if (allocTotalEl) allocTotalEl.textContent = dashUsd(total);
+            if (allocationLegend) allocationLegend.innerHTML = alloc.map((x, i) => `
+              <div class="arow ${dashboardChartState.category === x.chartCategory ? 'sel' : ''}" onclick="setDashboardChartCategory('${dashEsc(x.chartCategory)}')" title="Show ${dashEsc(x.label)} trend">
+                <span class="dot" style="background:${x.color}"></span>
+                <span>${dashEsc(x.label)}</span>
+                <span class="pc">${((x.value/total)*100).toFixed(1)}%</span>
               </div>`).join('');
         }
     }
