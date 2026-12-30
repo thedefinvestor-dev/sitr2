@@ -262,15 +262,15 @@ async function fetchBlockscoutGatewayTokens(address, chain, apiKey) {
   }
   const rows = Array.isArray(results[0].value) ? results[0].value : [];
   const erc20 = rows
-    .filter((t) => t && t.token && t.token.type === 'ERC-20' && t.token.address)
+      .filter((t) => t && t.token && t.token.type === 'ERC-20' && (t.token.address_hash || t.token.address))
     .map((t) => {
       const decimals = toNum(t.token.decimals);
       const amount = rawToAmount(t.value, decimals);
       const price = toNum(t.token.exchange_rate);
       return {
-        symbol: String(t.token.symbol || '').trim().toUpperCase() || String(t.token.address).slice(0, 6).toUpperCase(),
+          symbol: String(t.token.symbol || '').trim().toUpperCase() || String(t.token.address_hash || t.token.address).slice(0, 6).toUpperCase(),
         name: String(t.token.name || '').trim(),
-        contract: String(t.token.address),
+          contract: String(t.token.address_hash || t.token.address),
         decimals,
         amount,
         price,
@@ -359,15 +359,15 @@ async function handler(req, res) {
 
     const rows = Array.isArray(results[0].value) ? results[0].value : [];
     let erc20 = rows
-      .filter((t) => t && t.token && t.token.type === 'ERC-20' && t.token.address)
+          .filter((t) => t && t.token && t.token.type === 'ERC-20' && (t.token.address_hash || t.token.address))
       .map((t) => {
         const decimals = toNum(t.token.decimals);
         const amount = rawToAmount(t.value, decimals);
         const price = toNum(t.token.exchange_rate);
         return {
-          symbol: String(t.token.symbol || '').trim().toUpperCase() || String(t.token.address).slice(0, 6).toUpperCase(),
+              symbol: String(t.token.symbol || '').trim().toUpperCase() || String(t.token.address_hash || t.token.address).slice(0, 6).toUpperCase(),
           name: String(t.token.name || '').trim(),
-          contract: String(t.token.address),
+              contract: String(t.token.address_hash || t.token.address),
           decimals,
           amount,
           price,

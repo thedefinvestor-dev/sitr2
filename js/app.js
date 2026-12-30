@@ -4067,16 +4067,16 @@ async function fetchBlockscoutChainTokens(addr, chain) {
     }
     const rows = await tbRes.value.json();
     let tokens = (Array.isArray(rows) ? rows : [])
-        .filter(t => t && t.token && t.token.type === 'ERC-20' && t.token.address)
+        .filter(t => t && t.token && t.token.type === 'ERC-20' && (t.token.address_hash || t.token.address))
         .map(t => {
             const decimals = Number(t.token.decimals) || 18;
             let amount = 0;
             try { amount = Number(BigInt(String(t.value || '0'))) / Math.pow(10, decimals); } catch (e) { amount = 0; }
             const price = Number(t.token.exchange_rate) || 0;
             return {
-                symbol: String(t.token.symbol || '').trim().toUpperCase() || String(t.token.address).slice(0, 6).toUpperCase(),
+                symbol: String(t.token.symbol || '').trim().toUpperCase() || String(t.token.address_hash || t.token.address).slice(0, 6).toUpperCase(),
                 name: String(t.token.name || '').trim(),
-                contract: String(t.token.address),
+                contract: String(t.token.address_hash || t.token.address),
                 amount,
                 price,
                 value: amount * price,
