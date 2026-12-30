@@ -214,7 +214,7 @@
 
                   <div class="v5-kpi v5-kpi-alloc">
                     <div class="v5-kpi-head">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9585D9" stroke-width="2" stroke-linecap="round"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9B8AE8" stroke-width="2" stroke-linecap="round"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
                       <span class="v5-kpi-label">Asset Allocation</span>
                     </div>
                     <div class="v5-alloc-body">
@@ -716,7 +716,7 @@
                   <button type="button" class="perps-range-btn perps-equity-mode-btn" data-perps-equity-mode="all" onclick="perpsSetEquityChartMode('all',this)">All-time</button>
                 </div>
               </div>
-              <span class="perps-pill" style="border-color:rgba(149,133,217,0.35);color:#c4b5fd;background:rgba(149,133,217,0.1);" id="perpsEquityChartBadge">â€”</span>
+              <span class="perps-pill" style="border-color:rgba(155,138,232,0.35);color:#c4b5fd;background:rgba(155,138,232,0.1);" id="perpsEquityChartBadge">â€”</span>
             </div>
             <div class="perps-pnl-note" id="perpsEquityChartNote" style="padding:0 1rem 0.35rem;font-size:0.68rem;">Hedge-neutral Â· Var uPnL = âˆ’exchange + 0.12% slip (matched size; funding remains)</div>
             <div class="perps-panel-body perps-panel-body--chart">
@@ -1446,17 +1446,17 @@ setInterval(syncPortfolioToServer, 5 * 60 * 1000);
 </script>
 
 <style>
-.dash-panel-dragging { outline: 2px dashed rgba(112,220,197,0.5); outline-offset: -2px; }
+.dash-panel-dragging { outline: 2px dashed rgba(63,224,173,0.5); outline-offset: -2px; }
 .drop-before { border-top: 3px solid var(--teal) !important; }
 .drop-after { border-bottom: 3px solid var(--teal) !important; }
 
 /* â”€â”€ Drag & Resize handles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .ds-handles { display:none; position:absolute; inset:0; z-index:5; pointer-events:none; }
 .dash-panel:hover > .ds-handles, .market-ticker-strip:hover > .ds-handles, .v5-kpi:hover > .ds-handles { display:block; }
-.ds-move-handle { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:grid; grid-template-columns:8px 8px 8px; gap:2px; padding:6px; pointer-events:auto; cursor:grab; background:rgba(112,220,197,0.1); border-radius:6px; border:1px solid rgba(112,220,197,0.2); opacity:0; transition:opacity 0.15s; }
+.ds-move-handle { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:grid; grid-template-columns:8px 8px 8px; gap:2px; padding:6px; pointer-events:auto; cursor:grab; background:rgba(63,224,173,0.1); border-radius:6px; border:1px solid rgba(63,224,173,0.2); opacity:0; transition:opacity 0.15s; }
 .dash-panel:hover .ds-move-handle, .market-ticker-strip:hover .ds-move-handle { opacity:1; }
-.ds-move-handle span { display:block; width:2px; height:2px; border-radius:50%; background:rgba(112,220,197,0.6); }
-.ds-move-handle:hover { background:rgba(112,220,197,0.2); border-color:rgba(112,220,197,0.4); }
+.ds-move-handle span { display:block; width:2px; height:2px; border-radius:50%; background:rgba(63,224,173,0.6); }
+.ds-move-handle:hover { background:rgba(63,224,173,0.2); border-color:rgba(63,224,173,0.4); }
 .ds-move-handle:active { cursor:grabbing; }
 .v5-kpi { position:relative; }
 
@@ -1469,8 +1469,8 @@ setInterval(syncPortfolioToServer, 5 * 60 * 1000);
 .ds-rh-ne { top:-4px; right:-4px; width:10px; height:10px; cursor:nesw-resize; }
 .ds-rh-sw { bottom:-4px; left:-4px; width:10px; height:10px; cursor:nesw-resize; }
 .ds-rh-se { bottom:-4px; right:-4px; width:10px; height:10px; cursor:nwse-resize; }
-.ds-resize-handle::after { content:''; display:block; width:100%; height:100%; border-radius:2px; background:rgba(112,220,197,0.2); opacity:0; transition:opacity 0.15s; }
-.ds-resize-handle:hover::after { opacity:1; background:rgba(112,220,197,0.4); }
+.ds-resize-handle::after { content:''; display:block; width:100%; height:100%; border-radius:2px; background:rgba(63,224,173,0.2); opacity:0; transition:opacity 0.15s; }
+.ds-resize-handle:hover::after { opacity:1; background:rgba(63,224,173,0.4); }
 </style>
 </body>
 </html>
