@@ -13312,7 +13312,7 @@ function updateCharts(force=false) {
 
     // ── Allocation doughnut ──────────────────────────────────────────────────
     const allocationEl = document.getElementById('allocationChart');
-    const allocationLegend = document.getElementById('allocationLegend');
+    const allocationLegend = document.getElementById('allocLegend') || document.getElementById('allocationLegend');
     if (allocationEl) {
         const alloc = dashboardAllocationData();
         if (!alloc.length) {
