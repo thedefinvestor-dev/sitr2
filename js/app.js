@@ -20651,7 +20651,7 @@ function perpsFilterDailySeries(series, range) {
     // Anchor the cutoff to the END of the current Bucharest day, then go back (ms)
     // — this gives exactly (range) completed Bucharest calendar days regardless of
     // the current UTC hour.
-    const nowBucharestDay = _perpsBucharestDayFmt.format(new Date());
+    const nowBucharestDay = _perpsGetBucharestDayFmt().format(new Date());
     const endOfToday = perpsFundingDayEndMs(nowBucharestDay);
     const cutoff = endOfToday - ms + 1;
     const trimmed = rows
@@ -23741,27 +23741,35 @@ function perpsSymbolBase(symbol) {
 // Bucharest (Europe/Bucharest) calendar-day helpers, DST-aware (EET UTC+2 / EEST UTC+3).
 // The server now buckets daily funding/fee series by Bucharest day; the client must
 // re-bucket variational / hl_nado rebuilt series and compute day boundaries identically.
-const _perpsBucharestDayFmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Bucharest',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-});
-const _perpsBucharestPartsFmt = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Europe/Bucharest',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-});
+// Lazily created: these sit below early render callers (TDZ race).
+let _perpsBucharestDayFmt = null;
+let _perpsBucharestPartsFmt = null;
+function _perpsGetBucharestDayFmt() {
+    if (!_perpsBucharestDayFmt) {
+        _perpsBucharestDayFmt = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Europe/Bucharest',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        });
+        _perpsBucharestPartsFmt = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Europe/Bucharest',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hourCycle: 'h23',
+        });
+    }
+    return _perpsBucharestDayFmt;
+}
 
 function perpsFundingDayKeyForMs(ms) {
     const t = Number(ms);
     if (!Number.isFinite(t) || t <= 0) return null;
-    return _perpsBucharestDayFmt.format(new Date(t));
+    return _perpsGetBucharestDayFmt().format(new Date(t));
 }
 
 function perpsFundingDayStartMs(day) {
@@ -23771,6 +23779,7 @@ function perpsFundingDayStartMs(day) {
     const mo = Number(m[2]);
     const d = Number(m[3]);
     const noonUtc = Date.UTC(y, mo - 1, d, 12);
+    _perpsGetBucharestDayFmt(); // ensure formatters are initialized
     const parts = _perpsBucharestPartsFmt.formatToParts(new Date(noonUtc));
     const wall = new Date(Date.UTC(
         Number(parts.find(p => p.type === 'year').value),
