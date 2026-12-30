@@ -127,11 +127,8 @@
     </div>
 
     <div class="overview-top-chrome">
-        <header class="topbar" style="display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:nowrap;padding:0.72rem 1.35rem;">
-          <div style="display:flex;align-items:center;gap:0.6rem;">
-            <span style="font-family:var(--ff-mono);font-weight:800;font-size:1.1rem;color:#fff;letter-spacing:0.03em;">VAULT</span>
-            <span style="font-family:var(--ff-mono);font-size:0.6rem;color:rgba(236,238,248,0.45);text-transform:uppercase;letter-spacing:0.12em;font-weight:600;">Portfolio</span>
-      </div>
+        <header class="topbar" style="display:flex;align-items:center;justify-content:flex-end;gap:0;flex-wrap:nowrap;padding:0.5rem 1rem;min-height:auto;">
+          <div class="dash-all-ok" id="dashboardSystemStatus" data-status-tip="System status loading..." onmouseenter="refreshDashboardSystemStatus()"><span></span>All operational</div>
       <div class="dash-hidden-legacy">
         <span id="totalWallet"></span><span id="walletChange"></span>
         <span id="totalProtocols"></span><span id="protocolsChange"></span>
