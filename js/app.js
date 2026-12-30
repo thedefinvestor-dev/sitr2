@@ -4066,7 +4066,7 @@ async function fetchBlockscoutChainTokens(addr, chain) {
         throw new Error(cfg.label + ': HTTP ' + (tbRes.status === 'fulfilled' ? tbRes.value.status : 'network'));
     }
     const rows = await tbRes.value.json();
-    const tokens = (Array.isArray(rows) ? rows : [])
+    let tokens = (Array.isArray(rows) ? rows : [])
         .filter(t => t && t.token && t.token.type === 'ERC-20' && t.token.address)
         .map(t => {
             const decimals = Number(t.token.decimals) || 18;
@@ -4082,9 +4082,30 @@ async function fetchBlockscoutChainTokens(addr, chain) {
                 value: amount * price,
             };
         })
-        .filter(t => t.amount > 0 && t.symbol && t.value >= 1)
-        .sort((a, b) => b.value - a.value)
-        .slice(0, 60);
+        .filter(t => t.amount > 0 && t.symbol && (t.value >= WALLET_SCAN_MIN_VALUE || t.price === 0));
+    // Tokens without an explorer rate (e.g. PENDLE, MORPHO) get a second pricing
+    // pass via the existing CoinGecko proxy before being listed.
+    const unpriced = tokens.filter(t => t.price === 0);
+    if (unpriced.length) {
+        const cgPlatform = { ethereum: 'ethereum', base: 'base', arbitrum: 'arbitrum-one' }[chain];
+        if (cgPlatform && unpriced.length <= 250) {
+            const per = 6;
+            for (let i = 0; i < unpriced.length; i += per) {
+                const batch = unpriced.slice(i, i + per);
+                await Promise.all(batch.map(async t => {
+                    try {
+                        const r = await fetch('/api/prices?cgPath=' + encodeURIComponent('/coins/' + cgPlatform + '/contract/' + t.contract),
+                            { signal: AbortSignal.timeout(20000) });
+                        if (!r.ok) return;
+                        const d = await r.json();
+                        const usd = d && d.market_data && d.market_data.current_price ? (Number(d.market_data.current_price.usd) || 0) : 0;
+                        if (usd > 0) { t.price = usd; t.value = t.amount * usd; }
+                    } catch (e) { /* stays unpriced */ }
+                }));
+            }
+        }
+        tokens = tokens.filter(t => t.amount > 0 && t.symbol && t.value >= WALLET_SCAN_MIN_VALUE);
+    }
     if (addrRes.status === 'fulfilled' && addrRes.value.ok) {
         try {
             const info = await addrRes.value.json();
@@ -4097,7 +4118,8 @@ async function fetchBlockscoutChainTokens(addr, chain) {
             }
         } catch (e) { /* native balance optional */ }
     }
-    return tokens;
+    tokens.sort((a, b) => b.value - a.value);
+    return tokens.slice(0, 80);
 }
 
 // Server-side scan (Blockscout public → Blockscout gateway w/ key → Etherscan → Ethplorer)
@@ -4117,6 +4139,9 @@ async function fetchWalletScanServer(addr, chain, gatewayKey) {
 }
 
 let _holdingsWalletTokens = [];
+
+// Minimum USD value for a token to be worth importing into holdings (mirror of api/wallet-scan.js)
+var WALLET_SCAN_MIN_VALUE = 10;
 
 function holdingsWalletStatus(msg, type) {
     const el = document.getElementById('holdingsWalletStatus');

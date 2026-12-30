@@ -38,6 +38,9 @@ const BROWSER_HEADERS = {
   'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
 };
 
+// Minimum USD value for a token to be worth importing into holdings
+const WALLET_SCAN_MIN_VALUE = 10;
+
 function first(value) {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -107,7 +110,25 @@ async function fetchEthplorerTokens(address) {
 // Pro flow (paid key): addresstokenbalance returns all balances in one call.
 const ETHERSCAN_CHAIN_IDS = { ethereum: 1, base: 8453, arbitrum: 42161, arc: 5042 };
 const CG_PLATFORMS = { ethereum: 'ethereum', base: 'base', arbitrum: 'arbitrum-one' };
+// Tokens without a Blockscout/Etherscan rate get a CoinGecko contract-price pass
+// so unpriced-but-major tokens (PENDLE, MORPHO, …) are not silently dropped.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function priceTokensViaCoinGecko(chain, tokens, cap = 40) {
+  const platform = CG_PLATFORMS[chain];
+  if (!platform) return;
+  const unpriced = tokens.filter((t) => t.price === 0 && t.contract);
+  if (!unpriced.length) return;
+  const list = unpriced.slice(0, cap);
+  await Promise.all(list.map(async (t, idx) => {
+    await sleep(idx * 150);
+    try {
+      const cg = await fetchJson(`https://api.coingecko.com/api/v3/coins/${platform}/contract/${t.contract}`, 10000);
+      const usd = cg && cg.market_data && cg.market_data.current_price ? toNum(cg.market_data.current_price.usd) : 0;
+      if (usd > 0) { t.price = usd; t.value = t.amount * usd; }
+    } catch (e) { /* remains unpriced */ }
+  }));
+}
 
 function etherscanFriendlyError(msg) {
   const m = String(msg || '');
@@ -194,7 +215,7 @@ async function etherscanFreeTokens(address, chainId, chain) {
     } catch (e) { /* priced fetch failed -> zero value */ }
     return token;
   }));
-  return priced.filter(Boolean).filter((t) => t.value >= 1).sort((a, b) => b.value - a.value);
+  return priced.filter(Boolean).filter((t) => t.value >= WALLET_SCAN_MIN_VALUE).sort((a, b) => b.value - a.value);
 }
 
 async function fetchEtherscanTokens(address, chain) {
@@ -256,9 +277,11 @@ async function fetchBlockscoutGatewayTokens(address, chain, apiKey) {
         value: amount * price,
       };
     })
-    .filter((t) => t.amount > 0 && t.symbol && t.value >= 1)
+    .filter((t) => t.amount > 0 && t.symbol && (t.value >= WALLET_SCAN_MIN_VALUE || t.price === 0))
     .sort((a, b) => b.value - a.value)
-    .slice(0, 60);
+    .slice(0, 90);
+  await priceTokensViaCoinGecko(chain, erc20);
+  const priced = erc20.filter((t) => t.value >= WALLET_SCAN_MIN_VALUE).slice(0, 60);
   let native = null;
   if (results[1].status === 'fulfilled') {
     const info = results[1].value || {};
@@ -267,11 +290,11 @@ async function fetchBlockscoutGatewayTokens(address, chain, apiKey) {
     const value = amount * price;
     // Arc (5042) uses USDC as its native gas token
     const coinSymbol = chain === 'arc' ? 'USDC' : 'ETH';
-    if (amount > 0 && value >= 1) {
+    if (amount > 0 && value >= WALLET_SCAN_MIN_VALUE) {
       native = { symbol: coinSymbol, name: `${chain} native`, contract: '', decimals: 18, amount, price, value };
     }
   }
-  return native ? [native].concat(erc20) : erc20;
+  return native ? [native].concat(priced) : priced;
 }
 
 const HTTP401_HINT = 'gateway request failed: 401 — check the Blockscout API key';
@@ -335,7 +358,7 @@ async function handler(req, res) {
     }
 
     const rows = Array.isArray(results[0].value) ? results[0].value : [];
-    const erc20 = rows
+    let erc20 = rows
       .filter((t) => t && t.token && t.token.type === 'ERC-20' && t.token.address)
       .map((t) => {
         const decimals = toNum(t.token.decimals);
@@ -351,9 +374,11 @@ async function handler(req, res) {
           value: amount * price,
         };
       })
-      .filter((t) => t.amount > 0 && t.symbol && t.value >= 1)
+      .filter((t) => t.amount > 0 && t.symbol && (t.value >= WALLET_SCAN_MIN_VALUE || t.price === 0))
       .sort((a, b) => b.value - a.value)
-      .slice(0, 60);
+      .slice(0, 90);
+    await priceTokensViaCoinGecko(chain, erc20);
+    erc20 = erc20.filter((t) => t.value >= WALLET_SCAN_MIN_VALUE).slice(0, 60);
 
     let native = null;
     if (results[1].status === 'fulfilled') {
@@ -361,7 +386,7 @@ async function handler(req, res) {
       const amount = rawToAmount(info.coin_balance, 18);
       const price = toNum(info.exchange_rate);
       const value = amount * price;
-      if (amount > 0 && value >= 1) {
+      if (amount > 0 && value >= WALLET_SCAN_MIN_VALUE) {
         native = { symbol: cfg.coinSymbol, name: cfg.label + ' native', contract: '', decimals: 18, amount, price, value };
       }
     }
