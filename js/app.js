@@ -13262,12 +13262,14 @@ function renderDashboardPnlAttribution(force=false, opts={}) {
         const base = Number(catVal[x.label] || 0);
         const pct = finite && base > 0 ? (Number(x.pnl) / base) * 100 : null;
         const cls = !finite ? 'neu' : Number(x.pnl) > 0 ? 'pos' : Number(x.pnl) < 0 ? 'neg' : 'neu';
-        const value = pct !== null ? (pct > 0 ? '+' : pct < 0 ? '−' : '+') + Math.abs(pct).toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:0}) + '%' : '—';
+            const usdStr = finite ? (Number(x.pnl) > 0 ? '+' : Number(x.pnl) < 0 ? '−' : '') + Math.abs(Number(x.pnl)).toLocaleString('en-US',{maximumFractionDigits:0}) : '—';
+            const pctStr = pct !== null ? (pct > 0 ? '+' : '') + pct.toFixed(2) + '%' : '—';
         const w = Math.min(100, Math.max(4, Math.abs(Number(x.pnl)||0) / maxAbs * 100)).toFixed(0);
         return `<div class="v5-pnl-row">
           <span class="v5-pnl-lab">${dashEsc(labelShort(x.label))}</span>
           <span class="v5-pnl-bar"><i style="width:${w}%;background:${x.pnl>0?'#3FD98C':'#F2637F'}"></i></span>
-          <span class="v5-pnl-val ${cls}">${value}</span>
+              <span class="v5-pnl-val ${cls}">${usdStr}</span>
+              <span class="v5-pnl-pct ${cls}">${pctStr}</span>
         </div>`;
     }).join('');
     if (!opts.skipPredictionFetch) refreshDashboardPredictionPnlRange(dashboardPnlRange);

@@ -128,7 +128,6 @@
 
     <div class="overview-top-chrome">
         <header class="topbar" style="display:flex;align-items:center;justify-content:flex-end;gap:0.55rem;flex-wrap:nowrap;padding:0.42rem 0.6rem;min-height:auto;border-bottom:0;">
-          <div style="display:flex;align-items:center;gap:0.4rem;font:600 0.62rem var(--ff-mono);color:var(--t3);"><span style="font-size:0.95rem;color:var(--t2);border:1px solid var(--border-mid);border-radius:6px;width:18px;height:18px;display:inline-grid;place-items:center;background:var(--surf-1);">＋</span>updated <span id="v5UpdatedTime">—</span></div>
           <div class="dash-all-ok" id="dashboardSystemStatus" data-status-tip="System status loading..." onmouseenter="refreshDashboardSystemStatus()"><span></span>All operational</div>
       <div class="dash-hidden-legacy">
         <span id="totalWallet"></span><span id="walletChange"></span>
@@ -200,16 +199,12 @@
 
                 <!-- KPI ROW -->
                 <div class="v5-kpi-row">
-                  <div class="v5-kpi v5-kpi-total">
-                    <div class="v5-kpi-main">
-                      <div class="v5-kpi-head">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h13v10H2z"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>
-                        <span class="v5-kpi-label">Total Portfolio Value</span>
-                      </div>
-                      <div class="v5-kpi-value" id="kpiTotalValue">$0</div>
-                      <div class="v5-kpi-sub"><span id="kpiHoldings">0 holdings</span><span class="v5-badge up" id="kpiBadge"><b id="kpiBadgePct">+0%</b> 30D</span></div>
+                  <div class="v5-kpi v5-kpi-total" style="flex-direction:column;">
+                                      <div class="v5-kpi-head">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h13v10H2z"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>
+                                        <span class="v5-kpi-label">Total Portfolio Value</span>
                     </div>
-                    <div class="v5-spark" id="kpiSpark"></div>
+                                      <div class="v5-kpi-value" id="kpiTotalValue" style="margin-bottom:auto;">$0</div>
                   </div>
 
                   <div class="v5-kpi v5-kpi-alloc">
@@ -218,7 +213,7 @@
                       <span class="v5-kpi-label">Asset Allocation</span>
                     </div>
                     <div class="v5-alloc-body">
-                      <div class="v5-donut"><canvas id="allocationChart"></canvas><div class="alloc-center"><div><b id="allocTotal">$0</b><span>TOTAL</span></div></div></div>
+                      <div class="v5-donut"><canvas id="allocationChart"></canvas></div>
                       <div class="v5-legend" id="allocLegend"></div>
                     </div>
                   </div>
@@ -282,7 +277,7 @@
                 <button class="dash-info-tab active" data-info-tab="events" onclick="setDashboardInfoTab('events')">Event Log</button>
                 <button class="dash-info-tab" data-info-tab="brief" onclick="setDashboardInfoTab('brief')">Daily Brief</button>
               </div>
-                  <a class="dash-panel-link" onclick="switchTab('news')">Full feed â†—</a>
+                  <a class="dash-panel-link" onclick="switchTab('news')">Full feed</a>
             </div>
             <div class="dash-info-pane active" id="dashboardInfoEvents">
               <div class="dash-event-filters" id="dashboardEventFilters"></div>
