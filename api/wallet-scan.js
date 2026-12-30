@@ -14,14 +14,23 @@ exports.maxDuration = void 0;
 
 const maxDuration = exports.maxDuration = 30;
 
-// Optional: set ETHERSCAN_API_KEY in Vercel env. Free keys are Ethereum-only;
-// Pro keys unlock addresstokenbalance on every EVM chain (better reliability).
+// Optional keys, read from env only — never hardcode.
+// - BLOCKSCOUT_API_KEY: Blockscout Pro API gateway (api.blockscout.com), covers ALL
+//   supported chains incl. ones without a public explorer instance (e.g. Arc, 5042).
+// - ETHERSCAN_API_KEY: Etherscan V2. Free keys cover Ethereum+Arbitrum; Base/Arc need Pro.
 const ETHERSCAN_API_KEY = process.env.ETHERSCAN_API_KEY || '';
+const BLOCKSCOUT_API_KEY = process.env.BLOCKSCOUT_API_KEY || '';
+
+// Chain ids for the Blockscout Pro gateway (api.blockscout.com/{chainId}/api/v2/...)
+const BLOCKSCOUT_GATEWAY_CHAIN_IDS = { ethereum: 1, base: 8453, arbitrum: 42161, arc: 5042 };
 
 const CHAINS = {
   ethereum: { label: 'Ethereum', host: 'https://eth.blockscout.com', coinSymbol: 'ETH' },
   base: { label: 'Base', host: 'https://base.blockscout.com', coinSymbol: 'ETH' },
   arbitrum: { label: 'Arbitrum', host: 'https://arbitrum.blockscout.com', coinSymbol: 'ETH' },
+  // Arc's public explorer is Cloudflare-fronted and blocks server IPs; keep the
+  // chain valid for the gateway path (client scans Arc from the browser).
+  arc: { label: 'Arc', host: 'https://explorer.arc.io', coinSymbol: 'USDC' },
 };
 
 const BROWSER_HEADERS = {
@@ -96,7 +105,7 @@ async function fetchEthplorerTokens(address) {
 // Base (8453) is PAID-tier only — surfaced as a clear error.
 // Free flow: tokentx discovers token contracts -> tokenbalance per contract -> CoinGecko price.
 // Pro flow (paid key): addresstokenbalance returns all balances in one call.
-const ETHERSCAN_CHAIN_IDS = { ethereum: 1, base: 8453, arbitrum: 42161 };
+const ETHERSCAN_CHAIN_IDS = { ethereum: 1, base: 8453, arbitrum: 42161, arc: 5042 };
 const CG_PLATFORMS = { ethereum: 'ethereum', base: 'base', arbitrum: 'arbitrum-one' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -192,6 +201,16 @@ async function fetchEtherscanTokens(address, chain) {
   if (!ETHERSCAN_API_KEY) throw new Error('no ETHERSCAN_API_KEY configured');
   const chainId = ETHERSCAN_CHAIN_IDS[chain];
   if (!chainId) throw new Error('unsupported chain for etherscan');
+  if (chain === 'arc') {
+    // Arc (5042) is paid-tier only on Etherscan (docs: supported-chains).
+    // The free discovery flow cannot run here — Pro key required.
+    if (!/^\S+$/.test(ETHERSCAN_API_KEY)) throw new Error('bad key');
+    try {
+      return await etherscanProTokens(address, chainId);
+    } catch (proErr) {
+      throw new Error(etherscanFriendlyError((proErr && proErr.message) || 'arc etherscan failed'));
+    }
+  }
   try {
     return await etherscanProTokens(address, chainId);
   } catch (proErr) {
@@ -204,6 +223,59 @@ async function fetchEtherscanTokens(address, chain) {
   }
 }
 
+// Blockscout Pro API gateway: all chains in one endpoint, incl. Arc (5042).
+// Shape identical to Blockscout V2 (/token-balances + /addresses).
+// API key comes from env (BLOCKSCOUT_API_KEY) or ?apikey= (user-stored, browser-side).
+async function fetchBlockscoutGatewayTokens(address, chain, apiKey) {
+  if (!apiKey) throw new Error('no BLOCKSCOUT_API_KEY configured');
+  const chainId = BLOCKSCOUT_GATEWAY_CHAIN_IDS[chain];
+  if (!chainId) throw new Error('unsupported chain for blockscout gateway');
+  const base = `https://api.blockscout.com/${chainId}/api/v2/addresses/${address}`;
+  const results = await Promise.allSettled([
+    fetchJson(`${base}/token-balances?apikey=${encodeURIComponent(apiKey)}`, 18000),
+    fetchJson(`${base}?apikey=${encodeURIComponent(apiKey)}`, 12000),
+  ]);
+  if (results[0].status === 'rejected') {
+    const err = results[0].reason || {};
+    throw new Error(String(err.message || err) === 'HTTP 401' ? HTTP401_HINT : `gateway request failed: ${err.message || err}`);
+  }
+  const rows = Array.isArray(results[0].value) ? results[0].value : [];
+  const erc20 = rows
+    .filter((t) => t && t.token && t.token.type === 'ERC-20' && t.token.address)
+    .map((t) => {
+      const decimals = toNum(t.token.decimals);
+      const amount = rawToAmount(t.value, decimals);
+      const price = toNum(t.token.exchange_rate);
+      return {
+        symbol: String(t.token.symbol || '').trim().toUpperCase() || String(t.token.address).slice(0, 6).toUpperCase(),
+        name: String(t.token.name || '').trim(),
+        contract: String(t.token.address),
+        decimals,
+        amount,
+        price,
+        value: amount * price,
+      };
+    })
+    .filter((t) => t.amount > 0 && t.symbol && t.value >= 1)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 60);
+  let native = null;
+  if (results[1].status === 'fulfilled') {
+    const info = results[1].value || {};
+    const amount = rawToAmount(info.coin_balance, 18);
+    const price = toNum(info.exchange_rate);
+    const value = amount * price;
+    // Arc (5042) uses USDC as its native gas token
+    const coinSymbol = chain === 'arc' ? 'USDC' : 'ETH';
+    if (amount > 0 && value >= 1) {
+      native = { symbol: coinSymbol, name: `${chain} native`, contract: '', decimals: 18, amount, price, value };
+    }
+  }
+  return native ? [native].concat(erc20) : erc20;
+}
+
+const HTTP401_HINT = 'gateway request failed: 401 — check the Blockscout API key';
+
 async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   try {
@@ -213,9 +285,25 @@ async function handler(req, res) {
       return res.status(400).json({ error: 'A valid EVM address (0x…) is required' });
     }
     const cfg = CHAINS[chain];
-    if (!cfg) {
-      return res.status(400).json({ error: 'Unsupported chain. Use ethereum, base or arbitrum.' });
+    if (!cfg && !BLOCKSCOUT_GATEWAY_CHAIN_IDS[chain]) {
+      return res.status(400).json({ error: 'Unsupported chain. Use ethereum, base, arbitrum or arc.' });
     }
+
+    const gatewayKey = String(first(req.query && req.query.apikey) || '').trim() || BLOCKSCOUT_API_KEY;
+    let gatewayError = null;
+    if (gatewayKey) {
+      try {
+        const tokens = await fetchBlockscoutGatewayTokens(address, chain, gatewayKey);
+        res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
+        return res.status(200).json({ address, chain, tokens, source: 'blockscout-gateway' });
+      } catch (e) {
+        gatewayError = e.message || 'gateway failed';
+        // fall through to public blockscout (if this chain has one) / etherscan below;
+        // chains without a public instance (arc) have no other server-side option.
+        if (!cfg) throw new Error(gatewayError);
+      }
+    }
+    if (!cfg) throw new Error(gatewayError || 'no public scanner for this chain');
 
     const results = await Promise.allSettled([
       fetchJson(`${cfg.host}/api/v2/addresses/${address}/token-balances`, 18000),

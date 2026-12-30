@@ -8320,6 +8320,12 @@ body[data-active-tab="loops"] .page-content,
 .hwl-val { font-family:var(--ff-mono); font-weight:700; color:var(--t1); text-align:right; white-space:nowrap; }
 .hwl-na { color:var(--t3); font-weight:400; }
 .hwl-chain { font-family:var(--ff-mono); font-size:0.6rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--t3); text-align:right; }
+.hwl-pro {
+  font:800 0.52rem var(--ff-mono); letter-spacing:0.08em;
+  background:rgba(122,127,196,0.18); border:1px solid rgba(143,149,208,0.4);
+  color:#AEB4E8; border-radius:4px; padding:1px 5px; vertical-align:middle;
+}
+#holdingsBlockscoutKey { margin-top:0.35rem; }
 
 /* ── v5: chart panel hugs content; holdings fills the reclaimed space ── */
 #overviewTab .v5-left .dash-chart-panel { flex:0 0 auto; min-height:0; }
