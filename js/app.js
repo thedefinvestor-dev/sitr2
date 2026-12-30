@@ -864,7 +864,7 @@ function mergeEtfPositions(localEtfs = [], incomingEtfs = []) {
     return merged;
 }
 let charts = { portfolio: null, protocols: null, etf: null };
-const chartColors = ['#8484B0','#9B8AEA','#7EA8D0','#A88ACC','#EABB50','#EABB50','#F26A7F','#C58ABA','#3FCF8E','#EABB50','#9B8AEA','#6BBB9A'];
+const chartColors = ['#8F95D0','#9B8AEA','#7EA8D0','#A88ACC','#EABB50','#EABB50','#F26A7F','#C58ABA','#3FCF8E','#EABB50','#9B8AEA','#6BBB9A'];
 const OPPORTUNITY_MONITORS_KEY = 'vault-opportunity-monitors';
 const PERPS_CONFIG_KEY = 'vault-perps-config';
 const PERPS_CONFIG_BACKUP_KEY = 'vault-perps-config-backup';
@@ -9421,9 +9421,9 @@ function renderDashboardV5Kpis() {
             const d = coords.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
             const last = coords[coords.length - 1];
             spark.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-              <path d="${d} L ${W} ${H} L 0 ${H} Z" fill="rgba(132,132,176,0.13)"/>
-              <path d="${d}" fill="none" stroke="#8484B0" stroke-width="1.6" stroke-linecap="round"/>
-                            <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.4" fill="#8484B0"/>
+              <path d="${d} L ${W} ${H} L 0 ${H} Z" fill="rgba(143,149,208,0.13)"/>
+              <path d="${d}" fill="none" stroke="#8F95D0" stroke-width="1.6" stroke-linecap="round"/>
+                            <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.4" fill="#8F95D0"/>
             </svg>`;
         } else spark.innerHTML = '';
     }
@@ -11977,7 +11977,7 @@ function predictionRenderTicker() {
 
 function predictionIntelCard(kind, text, opts={}) {
     const color = opts.color || 'var(--teal)';
-    const alpha = opts.alpha || 'rgba(132,132,176,0.10)';
+    const alpha = opts.alpha || 'rgba(143,149,208,0.10)';
     const iconKey = opts.icon || 'fill';
     const icons = typeof _EV_ICONS !== 'undefined' ? _EV_ICONS : {};
     const icon = icons[iconKey] || icons.fill || '';
@@ -13094,7 +13094,7 @@ function dashboardAllocationData() {
     const tokens = (data.tokens || []).reduce((s,t)=>s+Number(t.value||0),0);
     const etfs = (data.etfs || []).reduce((s,e)=>s+(Number(e.shares||0)*Number(e.currentPrice||0)),0);
     const rows = [
-        { label:'DeFi Positions', value:defi, color:'#8484B0', chartCategory:'defi' },
+        { label:'DeFi Positions', value:defi, color:'#8F95D0', chartCategory:'defi' },
                 { label:'Prediction Markets', value:pm, color:'#9B8AEA', chartCategory:'prediction' },
                 ...(perps > 0 ? [{ label:'Perpetual DEXs', value:perps, color:'#9B8AEA', chartCategory:'perps', child:true }] : []),
                 { label:'Liquid Tokens', value:tokens, color:'#7EA8D0', chartCategory:'tokens' },
@@ -13312,7 +13312,7 @@ function updateCharts(force=false) {
             if (charts.portfolio) charts.portfolio.destroy();
             charts.portfolio = new Chart(chartEl, {
                 type: 'line',
-                data: { labels, datasets: [{ data: values, borderColor: '#8484B0', backgroundColor: 'rgba(132,132,176,0.16)', fill: true, pointRadius: 0, tension: 0.4, borderWidth: 2.5 }] },
+                data: { labels, datasets: [{ data: values, borderColor: '#8F95D0', backgroundColor: 'rgba(143,149,208,0.16)', fill: true, pointRadius: 0, tension: 0.4, borderWidth: 2.5 }] },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -14140,8 +14140,8 @@ function renderWatcherWalletSection(category, gridId, countId) {
     }
 
     const accentColor = category === 'yield' ? 'var(--teal)' : 'var(--fuchsia)';
-    const accentBg    = category === 'yield' ? 'rgba(132,132,176,0.1)' : 'rgba(155,138,234,0.1)';
-    const accentBdr   = category === 'yield' ? 'rgba(132,132,176,0.25)' : 'rgba(155,138,234,0.25)';
+    const accentBg    = category === 'yield' ? 'rgba(143,149,208,0.1)' : 'rgba(155,138,234,0.1)';
+    const accentBdr   = category === 'yield' ? 'rgba(143,149,208,0.25)' : 'rgba(155,138,234,0.25)';
     const debankLabel = category === 'yield' ? 'DeBank' : category === 'pm' ? 'Polymarket' : 'DeBank';
 
     grid.innerHTML = wallets.map(w => {
@@ -26691,14 +26691,14 @@ function perpsBindEquityChartHover() {
         const modeLabel = _perpsEquityValueMode === 'raw'
             ? 'Exchange equity'
             : (_perpsEquityValueMode === 'pnl' ? 'PnL (hedge-neutral Δ)' : 'Hedge-neutral equity');
-        let body = `<div style="color:#7A7F95;margin-bottom:0.15rem;">${dashEsc(bucketLabel)}</div>` +
+        let body = `<div style="color:#7C88A3;margin-bottom:0.15rem;">${dashEsc(bucketLabel)}</div>` +
             `<div style="font-weight:800;color:#9B8AEA;">${perpsFmtUsd(hit.val)}</div>` +
-            `<div style="color:#7A7F95;font-size:0.68rem;margin-top:0.2rem;">${dashEsc(modeLabel)}</div>`;
+            `<div style="color:#7C88A3;font-size:0.68rem;margin-top:0.2rem;">${dashEsc(modeLabel)}</div>`;
         if (_perpsEquityValueMode === 'neutral' && Number.isFinite(rawEquity) && Math.abs(rawEquity - hit.val) > 0.005) {
-            body += `<div style="color:#7A7F95;font-size:0.68rem;margin-top:0.15rem;">Exchange: ${perpsFmtUsd(rawEquity)} · adj ${perpsFmtUsd(adjust ?? (hit.val - rawEquity))}</div>`;
+            body += `<div style="color:#7C88A3;font-size:0.68rem;margin-top:0.15rem;">Exchange: ${perpsFmtUsd(rawEquity)} · adj ${perpsFmtUsd(adjust ?? (hit.val - rawEquity))}</div>`;
         }
         if (_perpsEquityValueMode === 'pnl' && Number.isFinite(rawEquity)) {
-            body += `<div style="color:#7A7F95;font-size:0.68rem;margin-top:0.15rem;">Continuous · not reset by deposits/withdrawals</div>`;
+            body += `<div style="color:#7C88A3;font-size:0.68rem;margin-top:0.15rem;">Continuous · not reset by deposits/withdrawals</div>`;
         }
         tip.innerHTML = body;
         perpsPositionFundChartTooltip(ev, tip);
@@ -28325,7 +28325,7 @@ function perpsRenderPositionPerformanceChart(canvas, series, showFees = false) {
     const dailyValues = series.map(r => showFees ? (r.dailyNet || 0) : (r.dailyFunding || 0));
     const cumValues = series.map(r => showFees ? (r.cumNet || 0) : (r.cumFunding || 0));
     const gridColor = 'rgba(255,255,255,0.06)';
-    const tickColor = '#7A7F95';
+    const tickColor = '#7C88A3';
     const dailyLabel = showFees ? 'Daily net' : 'Daily funding';
     const cumulativeLabel = showFees ? 'Cumulative PnL' : 'Cumulative funding';
 
