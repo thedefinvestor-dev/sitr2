@@ -864,7 +864,7 @@ function mergeEtfPositions(localEtfs = [], incomingEtfs = []) {
     return merged;
 }
 let charts = { portfolio: null, protocols: null, etf: null };
-const chartColors = ['#3FE0AD','#9B8AE8','#61A8F5','#9B8AE8','#F0BE55','#F0BE55','#F2637F','#F472F0','#3FD98C','#F0BE55','#9B8AE8','#2DD4BF'];
+const chartColors = ['#6FA8FF','#9B8AE8','#61A8F5','#9B8AE8','#F0BE55','#F0BE55','#F2637F','#F472F0','#3FD98C','#F0BE55','#9B8AE8','#2DD4BF'];
 const OPPORTUNITY_MONITORS_KEY = 'vault-opportunity-monitors';
 const PERPS_CONFIG_KEY = 'vault-perps-config';
 const PERPS_CONFIG_BACKUP_KEY = 'vault-perps-config-backup';
@@ -9401,9 +9401,9 @@ function renderDashboardV5Kpis() {
             const d = coords.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
             const last = coords[coords.length - 1];
             spark.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-              <path d="${d} L ${W} ${H} L 0 ${H} Z" fill="rgba(63,224,173,0.13)"/>
-              <path d="${d}" fill="none" stroke="#3FE0AD" stroke-width="1.6" stroke-linecap="round"/>
-              <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.4" fill="#3FE0AD"/>
+              <path d="${d} L ${W} ${H} L 0 ${H} Z" fill="rgba(111,168,255,0.13)"/>
+              <path d="${d}" fill="none" stroke="#6FA8FF" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.4" fill="#6FA8FF"/>
             </svg>`;
         } else spark.innerHTML = '';
     }
@@ -11957,7 +11957,7 @@ function predictionRenderTicker() {
 
 function predictionIntelCard(kind, text, opts={}) {
     const color = opts.color || 'var(--teal)';
-    const alpha = opts.alpha || 'rgba(63,224,173,0.10)';
+    const alpha = opts.alpha || 'rgba(111,168,255,0.10)';
     const iconKey = opts.icon || 'fill';
     const icons = typeof _EV_ICONS !== 'undefined' ? _EV_ICONS : {};
     const icon = icons[iconKey] || icons.fill || '';
@@ -13074,7 +13074,7 @@ function dashboardAllocationData() {
     const tokens = (data.tokens || []).reduce((s,t)=>s+Number(t.value||0),0);
     const etfs = (data.etfs || []).reduce((s,e)=>s+(Number(e.shares||0)*Number(e.currentPrice||0)),0);
     const rows = [
-        { label:'DeFi Positions', value:defi, color:'#3FE0AD', chartCategory:'defi' },
+        { label:'DeFi Positions', value:defi, color:'#6FA8FF', chartCategory:'defi' },
         { label:'Prediction Markets', value:pm, color:'#9B8AE8', chartCategory:'prediction' },
         ...(perps > 0 ? [{ label:'Perpetual DEXs', value:perps, color:'#9B8AE8', chartCategory:'perps', child:true }] : []),
         { label:'Liquid Tokens', value:tokens, color:'#61A8F5', chartCategory:'tokens' },
@@ -13290,7 +13290,7 @@ function updateCharts(force=false) {
             if (charts.portfolio) charts.portfolio.destroy();
             charts.portfolio = new Chart(chartEl, {
                 type: 'line',
-                data: { labels, datasets: [{ data: values, borderColor: '#3FE0AD', backgroundColor: 'rgba(63,224,173,0.22)', fill: true, pointRadius: 0, tension: 0.4, borderWidth: 2.5 }] },
+                data: { labels, datasets: [{ data: values, borderColor: '#6FA8FF', backgroundColor: 'rgba(111,168,255,0.16)', fill: true, pointRadius: 0, tension: 0.4, borderWidth: 2.5 }] },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -14118,8 +14118,8 @@ function renderWatcherWalletSection(category, gridId, countId) {
     }
 
     const accentColor = category === 'yield' ? 'var(--teal)' : 'var(--fuchsia)';
-    const accentBg    = category === 'yield' ? 'rgba(63,224,173,0.1)' : 'rgba(155,138,232,0.1)';
-    const accentBdr   = category === 'yield' ? 'rgba(63,224,173,0.25)' : 'rgba(155,138,232,0.25)';
+    const accentBg    = category === 'yield' ? 'rgba(111,168,255,0.1)' : 'rgba(155,138,232,0.1)';
+    const accentBdr   = category === 'yield' ? 'rgba(111,168,255,0.25)' : 'rgba(155,138,232,0.25)';
     const debankLabel = category === 'yield' ? 'DeBank' : category === 'pm' ? 'Polymarket' : 'DeBank';
 
     grid.innerHTML = wallets.map(w => {
