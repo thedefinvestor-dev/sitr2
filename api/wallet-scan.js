@@ -60,28 +60,30 @@ async function fetchEthplorerTokens(address) {
   const url = `https://api.ethplorer.io/getAddressInfo/${address}?apiKey=freekey`;
   const data = await fetchJson(url, 15000);
   const out = [];
-  const ethPrice = toNum(data && data.ethPrice ? data.ethPrice.current : 0);
+  const ethRate = toNum(data && data.ethPrice ? data.ethPrice.rate : 0);
   const ethAmount = toNum(data && data.ETH ? data.ETH.balance : 0);
-  if (ethAmount > 0 && ethPrice * ethAmount >= 1) {
-    out.push({ symbol: 'ETH', name: 'Ethereum native', contract: '', decimals: 18, amount: ethAmount, price: ethPrice, value: ethAmount * ethPrice });
+  if (ethAmount > 0 && ethRate * ethAmount >= 1) {
+    out.push({ symbol: 'ETH', name: 'Ethereum native', contract: '', decimals: 18, amount: ethAmount, price: ethRate, value: ethAmount * ethRate });
   }
   for (const t of ((data && data.tokens) || [])) {
     const token = t.token || {};
-    const decimals = toNum(token.decimals);
+    const tInfo = t.tokenInfo || token;
+    const decimals = toNum(tInfo.decimals);
     const amount = toNum(t.balance) / Math.pow(10, decimals || 18);
-    const price = toNum(t.tokenInfo ? t.tokenInfo.price : 0) || toNum(token.price);
+    const price = toNum(tInfo.price ? tInfo.price.rate : 0);
     const value = amount * price;
     if (amount <= 0 || value < 1) continue;
     out.push({
-      symbol: String(token.symbol || '').trim().toUpperCase() || String(token.address).slice(0, 6).toUpperCase(),
-      name: String(token.name || '').trim(),
-      contract: String(token.address || ''),
+      symbol: String(tInfo.symbol || '').trim().toUpperCase() || String(tInfo.address || '').slice(0, 6).toUpperCase(),
+      name: String(tInfo.name || '').trim(),
+      contract: String(tInfo.address || ''),
       decimals,
       amount,
       price,
       value,
     });
   }
+  out.sort((a, b) => b.value - a.value);
   return out.slice(0, 60);
 }
 
