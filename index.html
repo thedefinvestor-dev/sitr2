@@ -1242,5 +1242,180 @@ async function syncPortfolioToServer() {
 setTimeout(syncPortfolioToServer, 3000);
 setInterval(syncPortfolioToServer, 5 * 60 * 1000);
 </script>
+
+<script>
+/* ── Dashboard panel drag-and-drop with triple-click activation ───── */
+(function() {
+  const overviewTab = document.getElementById('overviewTab');
+  if (!overviewTab) return;
+  const cols = overviewTab.querySelectorAll('.dash-left-col, .dash-right-col');
+  let panels = [];
+  const dragState = { active: false, el: null, ghost: null, startX: 0, startY: 0, offsetX: 0, offsetY: 0, origIdx: -1, origCol: null };
+  const clickState = { count: 0, timer: null };
+
+  function collectPanels() {
+    panels = [];
+    cols.forEach(col => {
+      col.querySelectorAll(':scope > .dash-panel').forEach(p => panels.push({ el: p, col }));
+    });
+  }
+  collectPanels();
+
+  function makeDraggable(panel) {
+    panel.addEventListener('mousedown', function(e) {
+      if (e.button !== 0 || e.target.closest('button, canvas, .dash-chart-btn, .alloc-pnl-btn, .arow, .dash-info-tab, .dash-panel-link, .ev-filter, input, select, textarea, a')) return;
+      clickState.count++;
+      if (clickState.count === 1) {
+        clickState.timer = setTimeout(() => { clickState.count = 0; }, 500);
+      } else if (clickState.count >= 3) {
+        clearTimeout(clickState.timer);
+        clickState.count = 0;
+        e.preventDefault();
+        activateDrag(e, panel);
+      }
+    });
+  }
+
+  function activateDrag(e, panel) {
+    if (dragState.active) return;
+    const rect = panel.getBoundingClientRect();
+    dragState.active = true;
+    dragState.el = panel;
+    dragState.startX = e.clientX;
+    dragState.startY = e.clientY;
+    dragState.offsetX = e.clientX - rect.left;
+    dragState.offsetY = e.clientY - rect.top;
+    dragState.origCol = panel.parentElement;
+
+    const ghost = panel.cloneNode(true);
+    ghost.style.position = 'fixed';
+    ghost.style.zIndex = '9999';
+    ghost.style.pointerEvents = 'none';
+    ghost.style.opacity = '0.85';
+    ghost.style.width = rect.width + 'px';
+    ghost.style.transform = 'rotate(1deg) scale(1.01)';
+    ghost.style.boxShadow = '0 20px 60px rgba(0,0,0,0.5)';
+    ghost.style.left = rect.left + 'px';
+    ghost.style.top = rect.top + 'px';
+    ghost.style.transition = 'none';
+    document.body.appendChild(ghost);
+    dragState.ghost = ghost;
+
+    panel.style.opacity = '0.35';
+    panel.style.transition = 'opacity 0.15s';
+    panel.classList.add('dash-panel-dragging');
+
+    document.addEventListener('mousemove', onDragMove);
+    document.addEventListener('mouseup', onDragEnd);
+  }
+
+  function onDragMove(e) {
+    if (!dragState.active || !dragState.ghost) return;
+    dragState.ghost.style.left = (e.clientX - dragState.offsetX) + 'px';
+    dragState.ghost.style.top = (e.clientY - dragState.offsetY) + 'px';
+
+    // Highlight drop zone — find which panel we're hovering over
+    document.querySelectorAll('.dash-panel').forEach(p => p.classList.remove('drop-before', 'drop-after'));
+    const target = getDropTarget(e.clientX, e.clientY);
+    if (target) {
+      const tRect = target.el.getBoundingClientRect();
+      const midY = tRect.top + tRect.height / 2;
+      if (e.clientY < midY) {
+        target.el.classList.add('drop-before');
+      } else {
+        target.el.classList.add('drop-after');
+      }
+      document.body.style.cursor = 'grabbing';
+    } else {
+      document.body.style.cursor = 'not-allowed';
+    }
+  }
+
+  function getDropTarget(cx, cy) {
+    const all = [];
+    cols.forEach(col => {
+      col.querySelectorAll(':scope > .dash-panel').forEach(p => {
+        if (p === dragState.el) return;
+        const r = p.getBoundingClientRect();
+        all.push({ el: p, col, dist: Math.abs(cx - (r.left + r.width/2)) + Math.abs(cy - (r.top + r.height/2)) });
+      });
+    });
+    all.sort((a,b) => a.dist - b.dist);
+    if (all.length && all[0].dist < 300) return all[0];
+    return null;
+  }
+
+  function onDragEnd(e) {
+    document.removeEventListener('mousemove', onDragMove);
+    document.removeEventListener('mouseup', onDragEnd);
+    document.body.style.cursor = '';
+    document.querySelectorAll('.dash-panel').forEach(p => p.classList.remove('drop-before', 'drop-after'));
+
+    if (!dragState.active) return;
+
+    if (dragState.el) {
+      dragState.el.style.opacity = '';
+      dragState.el.style.transition = '';
+      dragState.el.classList.remove('dash-panel-dragging');
+    }
+    if (dragState.ghost) {
+      dragState.ghost.remove();
+    }
+
+    // Find drop target
+    const target = getDropTarget(e.clientX, e.clientY);
+    if (target) {
+      const tRect = target.el.getBoundingClientRect();
+      const insertAfter = e.clientY >= tRect.top + tRect.height / 2;
+      const panel = dragState.el;
+      const origCol = dragState.origCol;
+
+      if (target.col !== origCol) {
+        // Moving to different column
+        if (insertAfter) {
+          if (target.el.nextSibling) {
+            target.col.insertBefore(panel, target.el.nextSibling);
+          } else {
+            target.col.appendChild(panel);
+          }
+        } else {
+          target.col.insertBefore(panel, target.el);
+        }
+      } else {
+        // Same column
+        if (insertAfter) {
+          if (target.el.nextSibling) {
+            origCol.insertBefore(panel, target.el.nextSibling);
+          } else {
+            origCol.appendChild(panel);
+          }
+        } else {
+          origCol.insertBefore(panel, target.el);
+        }
+      }
+    }
+
+    dragState.active = false;
+    dragState.el = null;
+    dragState.ghost = null;
+
+    // Re-initialize event listeners for all panels
+    setTimeout(() => {
+      collectPanels();
+      panels.forEach(p => p.el.removeEventListener('mousedown', makeDraggable));
+      panels.forEach(p => makeDraggable(p.el));
+    }, 50);
+  }
+
+  // Init
+  panels.forEach(p => makeDraggable(p.el));
+})();
+</script>
+
+<style>
+.dash-panel-dragging { outline: 2px dashed rgba(0,212,170,0.5); outline-offset: -2px; }
+.drop-before { border-top: 3px solid var(--teal) !important; }
+.drop-after { border-bottom: 3px solid var(--teal) !important; }
+</style>
 </body>
 </html>
