@@ -91,21 +91,40 @@ async function fetchEthplorerTokens(address) {
   return out.slice(0, 60);
 }
 
-// Etherscan V2 scanner — needs ETHERSCAN_API_KEY. Free keys only cover
-// Ethereum mainnet; Pro keys cover all chains via addresstokenbalance.
-async function fetchEtherscanTokens(address, chain) {
-  if (!ETHERSCAN_API_KEY) throw new Error('no ETHERSCAN_API_KEY configured');
-  const chainId = chain === 'ethereum' ? 1 : chain === 'base' ? 8453 : chain === 'arbitrum' ? 42161 : 0;
-  if (!chainId) throw new Error('unsupported chain for etherscan');
+// Etherscan V2 scanner fallback.
+// Free tier: ethereum (chainid 1) + arbitrum (42161) [docs: supported-chains].
+// Base (8453) is PAID-tier only — surfaced as a clear error.
+// Free flow: tokentx discovers token contracts -> tokenbalance per contract -> CoinGecko price.
+// Pro flow (paid key): addresstokenbalance returns all balances in one call.
+const ETHERSCAN_CHAIN_IDS = { ethereum: 1, base: 8453, arbitrum: 42161 };
+const CG_PLATFORMS = { ethereum: 'ethereum', base: 'base', arbitrum: 'arbitrum-one' };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function etherscanFriendlyError(msg) {
+  const m = String(msg || '');
+  if (/Free API access is not supported for this chain/i.test(m)) {
+    return 'Etherscan free plan does not cover this chain (Base requires a Pro plan)';
+  }
+  if (/Pro endpoint|upgrade/i.test(m)) {
+    return 'Etherscan Pro endpoint — upgrade required';
+  }
+  if (/rate limit/i.test(m)) {
+    return 'Etherscan rate limit reached';
+  }
+  return m.slice(0, 140);
+}
+
+// Pro endpoint: one call, all balances with usd_price.
+async function etherscanProTokens(address, chainId) {
   const data = await fetchJson(`https://api.etherscan.io/v2/api?chainid=${chainId}&module=account&action=addresstokenbalance&address=${address}&page=1&offset=100&apikey=${ETHERSCAN_API_KEY}`, 15000);
   if (data.status !== '1' || !Array.isArray(data.result)) {
     const msg = typeof data.result === 'string' ? data.result : `status ${data.status}`;
-    throw new Error(etherscanFriendlyError(msg));
+    throw new Error(msg);
   }
   return data.result.map((t) => {
     const decimals = toNum(t.decimals);
     const amount = rawToAmount(t.balance, decimals);
-    const price = toNum(t.usd_price || t.tokenPriceUSD);
+    const price = toNum(t.usd_price);
     return {
       symbol: String(t.symbol || '').trim().toUpperCase() || String(t.contract || '').slice(0, 6).toUpperCase(),
       name: String(t.name || '').trim(),
@@ -115,22 +134,74 @@ async function fetchEtherscanTokens(address, chain) {
       price,
       value: amount * price,
     };
-  }).filter((t) => t.amount > 0 && t.value >= 1)
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 60);
+  });
 }
 
-function etherscanFriendlyError(msg) {
-  if (/Free API access is not supported for this chain/i.test(msg)) {
-    return 'Etherscan free plan does not cover this chain (Pro required)';
+// Free-tier flow: discover via tokentx, then per-contract tokenbalance.
+async function etherscanFreeTokens(address, chainId, chain) {
+  const tx = await fetchJson(`https://api.etherscan.io/v2/api?chainid=${chainId}&module=account&action=tokentx&address=${address}&page=1&offset=150&sort=desc&apikey=${ETHERSCAN_API_KEY}`, 18000);
+  if (tx.status !== '1' || !Array.isArray(tx.result)) {
+    throw new Error(typeof tx.result === 'string' ? tx.result : 'tokentx failed');
   }
-  if (/Pro endpoint/i.test(msg)) {
-    return 'Etherscan Pro endpoint — upgrade required';
+  const seen = new Map();
+  for (const row of tx.result) {
+    const contract = String(row.contractAddress || '').toLowerCase();
+    if (!contract || seen.has(contract)) continue;
+    seen.set(contract, {
+      symbol: String(row.tokenSymbol || '').trim().toUpperCase() || contract.slice(0, 6).toUpperCase(),
+      name: String(row.tokenName || '').trim(),
+      contract,
+      decimals: toNum(row.tokenDecimal) || 18,
+    });
   }
-  if (/rate limit/i.test(msg)) {
-    return 'Etherscan rate limit reached';
+  const contracts = [...seen.keys()].slice(0, 25);
+  const balances = await Promise.all(contracts.map(async (contract, idx) => {
+    await sleep(idx * 220); // stay under ~4-5 req/s free limit
+    try {
+      const r = await fetchJson(`https://api.etherscan.io/v2/api?chainid=${chainId}&module=account&action=tokenbalance&contractaddress=${contract}&address=${address}&apikey=${ETHERSCAN_API_KEY}`, 12000);
+      if (r.status !== '1') return null;
+      return { contract, raw: String(r.result || '0') };
+    } catch (e) { return null; }
+  }));
+  const priced = await Promise.all(balances.filter(Boolean).map(async (b) => {
+    if (!b || !/^\d+$/.test(b.raw)) return null;
+    const meta = seen.get(b.contract);
+    const amount = rawToAmount(b.raw, meta.decimals);
+    if (amount <= 0) return null;
+    const token = {
+      symbol: meta.symbol,
+      name: meta.name,
+      contract: b.contract,
+      decimals: meta.decimals,
+      amount,
+      price: 0,
+      value: 0,
+    };
+    try {
+      const cg = await fetchJson(`https://api.coingecko.com/api/v3/coins/${CG_PLATFORMS[chain]}/contract/${b.contract}`, 10000);
+      const usd = cg && cg.market_data && cg.market_data.current_price ? toNum(cg.market_data.current_price.usd) : 0;
+      token.price = usd;
+      token.value = amount * usd;
+    } catch (e) { /* priced fetch failed -> zero value */ }
+    return token;
+  }));
+  return priced.filter(Boolean).filter((t) => t.value >= 1).sort((a, b) => b.value - a.value);
+}
+
+async function fetchEtherscanTokens(address, chain) {
+  if (!ETHERSCAN_API_KEY) throw new Error('no ETHERSCAN_API_KEY configured');
+  const chainId = ETHERSCAN_CHAIN_IDS[chain];
+  if (!chainId) throw new Error('unsupported chain for etherscan');
+  try {
+    return await etherscanProTokens(address, chainId);
+  } catch (proErr) {
+    const msg = String(proErr && proErr.message || '');
+    // Free keys hit Pro-only listing endpoints; fall back to the free flow.
+    if (/Pro endpoint|upgrade|addresstokenbalance/i.test(msg) || /status -?\d+/.test(msg) || msg.startsWith('status ')) {
+      return await etherscanFreeTokens(address, chainId, chain);
+    }
+    throw proErr;
   }
-  return msg.slice(0, 140);
 }
 
 async function handler(req, res) {
@@ -160,7 +231,7 @@ async function handler(req, res) {
         res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
         return res.status(200).json({ address, chain, tokens, source: 'etherscan' });
       } catch (e) {
-        fallbacks.push('etherscan: ' + (e.message || 'failed'));
+        fallbacks.push('etherscan: ' + etherscanFriendlyError(e.message || 'failed'));
       }
       // 2) Ethplorer free API — Ethereum mainnet only
       if (chain === 'ethereum') {
@@ -172,7 +243,7 @@ async function handler(req, res) {
           fallbacks.push('ethplorer: ' + (e.message || 'failed'));
         }
       }
-      throw new Error(`Scanner blockscout failed (${reason || 'unreachable'}); ` + fallbacks.join(' | '));
+      throw new Error(`Scanner blockscout failed (${reason || 'unreachable'}); ` + fallbacks.join(' | ') + (chain === 'base' ? ' — note: Base needs a scanner with paid-tier coverage (Blockscout direct-from-browser should still work)' : ''));
     }
 
     const rows = Array.isArray(results[0].value) ? results[0].value : [];
