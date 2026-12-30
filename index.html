@@ -1243,212 +1243,164 @@ setTimeout(syncPortfolioToServer, 3000);
 setInterval(syncPortfolioToServer, 5 * 60 * 1000);
 </script>
 
-/* ── Dashboard panel drag & resize — single unified system ────────── */
+/* ── Dashboard: drag handle + resize handles (visible on hover) ───── */
 (function() {
-  const D = {
-    mode: null, el: null, ghost: null, col: null,
-    startX:0, startY:0, startW:0, startH:0, startCol:null,
-    edge: null, // 'n','s','e','w','ne','nw','se','sw' or null for drag
-    cols: null, panels: []
-  };
-  const clickBuf = [];
+  const tab = document.getElementById('overviewTab');
+  if (!tab) return;
+  const STATE = { drag: null, resize: null };
 
-  function collectPanels() {
-    const tab = document.getElementById('overviewTab');
-    if (!tab) return;
-    D.cols = tab.querySelectorAll('.dash-left-col, .dash-right-col');
-    D.panels = [];
-    D.cols.forEach(c => {
-      c.querySelectorAll(':scope > .dash-panel').forEach(p => D.panels.push({el:p,col:c}));
+  // ── Inject handles into any resizable element ──────────────────────
+  function initHandles() {
+    tab.querySelectorAll('.dash-panel, .market-ticker-strip').forEach(el => {
+      if (el.querySelector('.ds-handles')) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'ds-handles';
+
+      // Move handle (8 dots)
+      const mv = document.createElement('div');
+      mv.className = 'ds-move-handle';
+      mv.innerHTML = '<span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>';
+      wrap.appendChild(mv);
+
+      // Resize handles on all 4 edges + 4 corners
+      ['n','s','e','w','ne','nw','se','sw'].forEach(dir => {
+        const h = document.createElement('div');
+        h.className = 'ds-resize-handle ds-rh-' + dir;
+        wrap.appendChild(h);
+      });
+
+      // Make sure positions are relative
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      el.appendChild(wrap);
     });
   }
-  collectPanels();
 
-  // ── Edge detection ──────────────────────────────────────────────────
-  function detectEdge(el, mx, my) {
-    const r = el.getBoundingClientRect();
-    const edge = 10; // px from edge
-    const n = my - r.top < edge;
-    const s = r.bottom - my < edge;
-    const w = mx - r.left < edge;
-    const e = r.right - mx < edge;
-    if (n && w) return 'nw'; if (n && e) return 'ne';
-    if (s && w) return 'sw'; if (s && e) return 'se';
-    if (n) return 'n'; if (s) return 's';
-    if (w) return 'w'; if (e) return 'e';
-    return null;
-  }
+  // ── Drag setup ──────────────────────────────────────────────────────
+  tab.addEventListener('mousedown', function(e) {
+    const mv = e.target.closest('.ds-move-handle');
+    if (!mv) return;
+    e.preventDefault();
+    const panel = mv.closest('.dash-panel');
+    if (!panel) return;
 
-  function edgeCursor(edge) {
-    const map = { n:'ns-resize', s:'ns-resize', e:'ew-resize', w:'ew-resize',
-      ne:'nesw-resize', sw:'nesw-resize', nw:'nwse-resize', se:'nwse-resize' };
-    return map[edge] || 'grab';
-  }
-
-  // ── Mouse move preview (cursor) ──────────────────────────────────────
-  function onHover(e) {
-    const t = e.target.closest('.dash-panel, .market-ticker-strip');
-    if (t && D.mode !== 'active') {
-      const edge = detectEdge(t, e.clientX, e.clientY);
-      if (edge) { document.body.style.cursor = edgeCursor(edge); return; }
-    }
-    if (!D.mode) document.body.style.cursor = '';
-  }
-  document.addEventListener('mousemove', onHover);
-
-  // ── Click tracker ──────────────────────────────────────────────────
-  document.getElementById('overviewTab')?.addEventListener('mousedown', function(e) {
-    if (e.button !== 0 || D.mode === 'active' || e.target.closest('button, a, canvas, input, select, textarea, .alloc-pnl-btn, .dash-info-tab, .dash-chart-btn, .ev-filter, .dash-resize-handle')) return;
-    const now = Date.now();
-    clickBuf.push(now);
-    if (clickBuf.length > 3) clickBuf.shift();
-    // Triple-click → drag mode
-    if (clickBuf.length >= 3 && clickBuf[2] - clickBuf[0] < 500) {
-      clickBuf.length = 0;
-      const panel = e.target.closest('.dash-panel');
-      if (panel) startDrag(e, panel);
-    }
-  });
-
-  // ── Drag ────────────────────────────────────────────────────────────
-  function startDrag(e, panel) {
-    if (D.mode) return;
     const r = panel.getBoundingClientRect();
-    D.mode = 'active';
-    D.el = panel; D.col = panel.parentElement;
-    D.startX = e.clientX; D.startY = e.clientY;
-    D.edge = null;
+    const col = panel.parentElement;
+    STATE.drag = { panel, col, ghost:null, sx:e.clientX, sy:e.clientY, ox:e.clientX-r.left, oy:e.clientY-r.top };
 
     const ghost = panel.cloneNode(true);
     ghost.style.position = 'fixed'; ghost.style.zIndex = '9999';
     ghost.style.pointerEvents = 'none'; ghost.style.opacity = '0.85';
-    ghost.style.width = r.width + 'px';
-    ghost.style.transform = 'rotate(.8deg) scale(1.01)';
+    ghost.style.width = r.width + 'px'; ghost.style.left = r.left + 'px'; ghost.style.top = r.top + 'px';
     ghost.style.boxShadow = '0 20px 60px rgba(0,0,0,0.5)';
-    ghost.style.left = r.left + 'px'; ghost.style.top = r.top + 'px';
-    ghost.style.transition = 'none';
+    ghost.style.rotate = '.8deg'; ghost.style.transition = 'none';
+    ghost.querySelector('.ds-handles')?.remove();
     document.body.appendChild(ghost);
-    D.ghost = ghost;
+    STATE.drag.ghost = ghost;
     panel.style.opacity = '0.3';
-    panel.classList.add('dash-panel-dragging');
 
     document.addEventListener('mousemove', onDragMove);
     document.addEventListener('mouseup', onDragEnd);
+  });
+
+  function getTargetCol(cx, cy) {
+    const cols = tab.querySelectorAll('.dash-left-col, .dash-right-col');
+    let best = null, bestDist = Infinity;
+    cols.forEach(col => {
+      const r = col.getBoundingClientRect();
+      const d = Math.abs(cx - (r.left+r.width/2)) + Math.abs(cy - (r.top+r.height/2));
+      if (d < bestDist) { bestDist = d; best = col; }
+    });
+    return best;
+  }
+
+  function getInsertBefore(el, cy) {
+    const parent = el.parentElement;
+    const panels = [...parent.querySelectorAll(':scope > .dash-panel')];
+    for (const p of panels) {
+      if (p === STATE.drag.panel) continue;
+      const r = p.getBoundingClientRect();
+      if (cy < r.top + r.height/2) return p;
+    }
+    return null;
   }
 
   function onDragMove(e) {
-    const dx = e.clientX - D.startX, dy = e.clientY - D.startY;
-    D.ghost.style.left = (D.ghost.getBoundingClientRect().left + dx) + 'px';
-    D.ghost.style.top = (D.ghost.getBoundingClientRect().top + dy) + 'px';
-    D.startX = e.clientX; D.startY = e.clientY;
+    if (!STATE.drag) return;
+    const g = STATE.drag.ghost;
+    if (!g) return;
+    g.style.left = (e.clientX - STATE.drag.ox) + 'px';
+    g.style.top = (e.clientY - STATE.drag.oy) + 'px';
 
-    document.querySelectorAll('.drop-before, .drop-after').forEach(p => p.classList.remove('drop-before','drop-after'));
-    // Highlight drop zone
-    const target = getNearestPanel(e.clientX, e.clientY);
-    if (target) {
-      const tr = target.el.getBoundingClientRect();
-      const midY = tr.top + tr.height / 2;
-      target.el.classList.add(e.clientY < midY ? 'drop-before' : 'drop-after');
+    tab.querySelectorAll('.drop-before, .drop-after').forEach(p => p.classList.remove('drop-before','drop-after'));
+    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.dash-panel');
+    if (target && target !== STATE.drag.panel) {
+      const tr = target.getBoundingClientRect();
+      target.classList.add(e.clientY < tr.top + tr.height/2 ? 'drop-before' : 'drop-after');
     }
   }
 
   function onDragEnd(e) {
     document.removeEventListener('mousemove', onDragMove);
     document.removeEventListener('mouseup', onDragEnd);
-    document.body.style.cursor = '';
-    document.querySelectorAll('.drop-before, .drop-after').forEach(p => p.classList.remove('drop-before','drop-after'));
-    if (D.ghost) D.ghost.remove();
-    if (D.el) { D.el.style.opacity = ''; D.el.classList.remove('dash-panel-dragging'); }
+    tab.querySelectorAll('.drop-before, .drop-after').forEach(p => p.classList.remove('drop-before','drop-after'));
+    if (!STATE.drag) return;
+    if (STATE.drag.ghost) STATE.drag.ghost.remove();
+    if (STATE.drag.panel) STATE.drag.panel.style.opacity = '';
 
-    const target = getNearestPanel(e.clientX, e.clientY);
-    if (target) {
-      const tr = target.el.getBoundingClientRect();
-      const insertAfter = e.clientY >= tr.top + tr.height / 2;
-      const panel = D.el;
-      const fromCol = D.col;
-      const toCol = target.col;
-      if (insertAfter) {
-        if (target.el.nextSibling) toCol.insertBefore(panel, target.el.nextSibling);
-        else toCol.appendChild(panel);
-      } else {
-        toCol.insertBefore(panel, target.el);
-      }
-      if (fromCol !== toCol && fromCol.children.length === 0) {
-        // column empty — fine
+    const panel = STATE.drag.panel;
+    const col = getTargetCol(e.clientX, e.clientY);
+    if (col) {
+      const before = getInsertBefore(col, e.clientY);
+      if (before && before !== panel) {
+        col.insertBefore(panel, before);
+      } else if (!before) {
+        col.appendChild(panel);
       }
     }
-
-    D.mode = null; D.el = null; D.ghost = null;
-    setTimeout(() => { collectPanels(); }, 50);
+    STATE.drag = null;
+    setTimeout(() => initHandles(), 50);
   }
 
-  function getNearestPanel(cx, cy) {
-    const all = [];
-    D.cols.forEach(col => {
-      col.querySelectorAll(':scope > .dash-panel').forEach(p => {
-        if (p === D.el) return;
-        const r = p.getBoundingClientRect();
-        all.push({el:p, col, dist:Math.abs(cx-(r.left+r.width/2))+Math.abs(cy-(r.top+r.height/2))});
-      });
-    });
-    all.sort((a,b)=>a.dist-b.dist);
-    return all.length && all[0].dist < 400 ? all[0] : null;
-  }
-
-  // ── Resize via edge drag (always active, no click activation needed) ──
-  function onResizeStart(e) {
-    const panel = e.target.closest('.dash-panel, .market-ticker-strip');
-    if (!panel || e.button !== 0) return;
-    const edge = detectEdge(panel, e.clientX, e.clientY);
-    if (!edge) return;
+  // ── Resize setup ─────────────────────────────────────────────────────
+  tab.addEventListener('mousedown', function(e) {
+    const rh = e.target.closest('.ds-resize-handle');
+    if (!rh) return;
     e.preventDefault();
+    const panel = rh.closest('.dash-panel, .market-ticker-strip');
+    if (!panel) return;
     const r = panel.getBoundingClientRect();
-    D.mode = 'active'; D.el = panel; D.edge = edge;
-    D.startX = e.clientX; D.startY = e.clientY;
-    D.startW = r.width; D.startH = r.height;
-    D.rect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-    document.body.style.cursor = edgeCursor(edge);
+    STATE.resize = { panel, dir: rh.className.match(/ds-rh-(\w+)/)?.[1]||'se', sx:e.clientX, sy:e.clientY, r };
+    document.body.style.cursor = getComputedStyle(rh).cursor;
     document.body.style.userSelect = 'none';
     document.addEventListener('mousemove', onResizeMove);
     document.addEventListener('mouseup', onResizeEnd);
-  }
-  document.addEventListener('mousedown', onResizeStart);
+  });
 
   function onResizeMove(e) {
-    if (!D.el || !D.edge) return;
-    const dx = e.clientX - D.startX, dy = e.clientY - D.startY;
-    let top = D.rect.top, left = D.rect.left, bottom = D.rect.bottom, right = D.rect.right;
-    if (D.edge.includes('n')) top += dy;
-    if (D.edge.includes('s')) bottom += dy;
-    if (D.edge.includes('w')) left += dx;
-    if (D.edge.includes('e')) right += dx;
-    let w = Math.max(180, right - left);
-    let h = Math.max(80, bottom - top);
-    if (D.edge.includes('w')) left = D.rect.right - w;
-    if (D.edge.includes('n')) top = D.rect.bottom - h;
-    D.el.style.position = 'relative';
-    D.el.style.width = w + 'px';
-    D.el.style.minWidth = w + 'px';
-    D.el.style.height = h + 'px';
-    D.el.style.minHeight = h + 'px';
-    // Adjust internal scrollable areas
-    const chartWrap = D.el.querySelector('.dash-chart-wrap');
+    if (!STATE.resize) return;
+    const { panel, dir, sx, sy, r } = STATE.resize;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    let t = r.top, l = r.left, b = r.bottom, ri = r.right;
+    if (dir.includes('n')) t += dy; if (dir.includes('s')) b += dy;
+    if (dir.includes('w')) l += dx; if (dir.includes('e')) ri += dx;
+    let w = Math.max(200, ri - l), h = Math.max(100, b - t);
+    if (dir.includes('w')) l = ri - w; if (dir.includes('n')) t = b - h;
+    panel.style.width = w + 'px'; panel.style.minWidth = w + 'px';
+    panel.style.height = h + 'px'; panel.style.minHeight = h + 'px';
+    // Adjust internals
+    const chartWrap = panel.querySelector('.dash-chart-wrap');
     if (chartWrap) {
-      const head = D.el.querySelector('.dash-panel-head');
-      const stats = D.el.querySelector('.trend-stats');
-      const headH = head ? head.offsetHeight : 0;
-      const statsH = stats ? stats.offsetHeight : 0;
-      chartWrap.style.height = Math.max(80, h - headH - statsH - 20) + 'px';
+      const head = panel.querySelector('.dash-panel-head');
+      const stats = panel.querySelector('.trend-stats');
+      chartWrap.style.height = Math.max(80, h - (head?.offsetHeight||0) - (stats?.offsetHeight||0) - 20) + 'px';
     }
-    const evList = D.el.querySelector('.dash-event-list');
+    const evList = panel.querySelector('.dash-event-list');
     if (evList) {
-      const head = D.el.querySelector('.dash-panel-head');
-      const filters = D.el.querySelector('.dash-event-filters');
-      const headH = head ? head.offsetHeight : 0;
-      const filH = filters ? filters.offsetHeight : 0;
-      evList.style.maxHeight = Math.max(100, h - headH - filH - 20) + 'px';
+      const head = panel.querySelector('.dash-panel-head');
+      const filters = panel.querySelector('.dash-event-filters');
+      evList.style.maxHeight = Math.max(100, h - (head?.offsetHeight||0) - (filters?.offsetHeight||0) - 20) + 'px';
     }
-    const brief = D.el.querySelector('.daily-brief');
+    const brief = panel.querySelector('.daily-brief');
     if (brief) brief.style.maxHeight = Math.max(100, h - 50) + 'px';
   }
 
@@ -1456,14 +1408,12 @@ setInterval(syncPortfolioToServer, 5 * 60 * 1000);
     document.removeEventListener('mousemove', onResizeMove);
     document.removeEventListener('mouseup', onResizeEnd);
     document.body.style.cursor = ''; document.body.style.userSelect = '';
-    D.mode = null; D.edge = null; D.rect = null;
+    STATE.resize = null;
   }
 
-  // Init resize handles on new panels from drag-drop
-  const obs = new MutationObserver(() => setTimeout(() => {}, 100));
-  if (document.getElementById('overviewTab')) {
-    obs.observe(document.getElementById('overviewTab'), { childList: true, subtree: true });
-  }
+  // ── Init ─────────────────────────────────────────────────────────────
+  initHandles();
+  new MutationObserver(() => setTimeout(initHandles, 100)).observe(tab, { childList: true, subtree: true });
 })();
 
 /* ── Dashboard panel drag-and-drop with triple-click activation ───── */
@@ -1638,8 +1588,27 @@ setInterval(syncPortfolioToServer, 5 * 60 * 1000);
 .dash-panel-dragging { outline: 2px dashed rgba(0,212,170,0.5); outline-offset: -2px; }
 .drop-before { border-top: 3px solid var(--teal) !important; }
 .drop-after { border-bottom: 3px solid var(--teal) !important; }
-#overviewTab .dash-panel, #overviewTab .market-ticker-strip { position:relative; }
-#overviewTab .dash-panel:hover, #overviewTab .market-ticker-strip:hover { outline:1px solid rgba(0,212,170,0.12); outline-offset:-1px; }
+
+/* ── Drag & Resize handles ─────────────────────────────────────────── */
+.ds-handles { display:none; position:absolute; inset:0; z-index:5; pointer-events:none; }
+.dash-panel:hover > .ds-handles, .market-ticker-strip:hover > .ds-handles { display:block; }
+.ds-move-handle { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:grid; grid-template-columns:8px 8px 8px; gap:2px; padding:6px; pointer-events:auto; cursor:grab; background:rgba(0,212,170,0.1); border-radius:6px; border:1px solid rgba(0,212,170,0.2); opacity:0; transition:opacity 0.15s; }
+.dash-panel:hover .ds-move-handle, .market-ticker-strip:hover .ds-move-handle { opacity:1; }
+.ds-move-handle span { display:block; width:2px; height:2px; border-radius:50%; background:rgba(0,212,170,0.6); }
+.ds-move-handle:hover { background:rgba(0,212,170,0.2); border-color:rgba(0,212,170,0.4); }
+.ds-move-handle:active { cursor:grabbing; }
+
+.ds-resize-handle { position:absolute; z-index:6; pointer-events:auto; }
+.ds-rh-n { top:-3px; left:10px; right:10px; height:6px; cursor:ns-resize; }
+.ds-rh-s { bottom:-3px; left:10px; right:10px; height:6px; cursor:ns-resize; }
+.ds-rh-w { left:-3px; top:10px; bottom:10px; width:6px; cursor:ew-resize; }
+.ds-rh-e { right:-3px; top:10px; bottom:10px; width:6px; cursor:ew-resize; }
+.ds-rh-nw { top:-4px; left:-4px; width:10px; height:10px; cursor:nwse-resize; }
+.ds-rh-ne { top:-4px; right:-4px; width:10px; height:10px; cursor:nesw-resize; }
+.ds-rh-sw { bottom:-4px; left:-4px; width:10px; height:10px; cursor:nesw-resize; }
+.ds-rh-se { bottom:-4px; right:-4px; width:10px; height:10px; cursor:nwse-resize; }
+.ds-resize-handle::after { content:''; display:block; width:100%; height:100%; border-radius:2px; background:rgba(0,212,170,0.2); opacity:0; transition:opacity 0.15s; }
+.ds-resize-handle:hover::after { opacity:1; background:rgba(0,212,170,0.4); }
 </style>
 </body>
 </html>
