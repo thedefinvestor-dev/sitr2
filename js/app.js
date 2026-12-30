@@ -7712,11 +7712,13 @@ function _evCard(kind, iconKey, color, alphaBg, text, ts, hoverText='', meta = {
     const v = eventVisual(kind, iconKey, color, alphaBg);
     const titleText = hoverText || text;
     const evMeta = { marketUrl: meta.marketUrl || '', marketTitle: meta.marketTitle || '' };
+    const tags = _eventTags(kind, text);
     return `<div class="dash-event-card" style="border-left-color:${v.color}">` +
         `<div class="dash-event-icon" style="background:${v.alphaBg};color:${v.color}">${_EV_ICONS[v.iconKey] || _EV_ICONS.fill}</div>` +
         `<div class="dash-event-body">` +
             `<div class="dash-event-kind clickable" style="color:${v.color}" onclick="setDashboardEventFilter(decodeURIComponent('${dashUri(kind)}'))" title="Show only ${dashEsc(eventFilterLabel(kind))}">${dashEsc(kind)}</div>` +
             `<div class="dash-event-text" title="${dashEsc(titleText)}">${eventTextHtml(kind, text, evMeta)}</div>` +
+            (tags.length ? `<div class="dash-event-tags">${tags.map(t => `<span class="ev-tag">${dashEsc(t)}</span>`).join('')}</div>` : '') +
         `</div>` +
         `<div class="dash-event-age">${_evAbsTime(ts)}</div>` +
     `</div>`;
@@ -7726,6 +7728,24 @@ function _evCardFromItem(it) {
         marketUrl: it.marketUrl,
         marketTitle: it.marketTitle,
     });
+}
+
+// Category tag chips shown under each dashboard event card
+function _eventTags(kind, text) {
+    const s = `${text || ''}`;
+    const out = [];
+    const has = re => re.test(s);
+    if (/Iran|Ukraine|Russia|war|Cuba|strike|Russia/i.test(s)) out.push('GEOPOLITICS');
+    if (/oil|OPEC|crude/i.test(s)) out.push('OIL');
+    if (/gas|energy|heating oil/i.test(s)) out.push('NATURAL GAS');
+    if (/deficit|GDP|jobless|inflation|cpi|fed|rate/i.test(s)) out.push('MACRO');
+    if (/trade/i.test(s)) out.push('TRADE');
+    if (/\bUS\b|America|United States/i.test(s)) out.push('US');
+    if (/bitcoin|ethereum|crypto|token|BTC|ETH/i.test(s)) out.push('CRYPTO');
+    if (/stock|etf|S&P|Nasdaq|equit/i.test(s)) out.push('STOCKS');
+    if (/perm?it|issuance/i.test(s)) out.push('REGULATION');
+    if (!out.length) out.push('MARKET');
+    return [...new Set(out)].slice(0, 4);
 }
 
 function eventFilterLabel(kind) {

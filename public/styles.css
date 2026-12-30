@@ -8226,6 +8226,35 @@ body[data-active-tab="loops"] .page-content,
 #overviewTab .v5-pnl-bar { background:#202B44; }
 #overviewTab .v5-spark path[fill] { fill:rgba(111,168,255,0.14); }
 #overviewTab .v5-spark path:last-of-type { stroke:#6FA8FF; }
+
+/* ── Event Log / Daily Brief: bigger roomy cards (dashboard only) ───── */
+#overviewTab .dash-event-list { padding:0.3rem 0.85rem 0.9rem; }
+#overviewTab .dash-event-card {
+  margin-bottom:9px;
+  padding:0.75rem 0.85rem 0.7rem;
+  border:1px solid #1A2233;
+  border-left:2.5px solid transparent;
+  border-radius:10px;
+  gap:0.75rem;
+  background:rgba(255,255,255,0.012);
+  transition:background .15s, border-color .15s;
+}
+#overviewTab .dash-event-card:last-child { margin-bottom:0; }
+#overviewTab .dash-event-card:hover { background:rgba(148,163,184,0.06); border-color:#202B44; }
+#overviewTab .dash-event-icon { width:32px; height:32px; border-radius:9px; font-size:0.95rem; }
+#overviewTab .dash-event-kind { font-size:0.74rem; letter-spacing:0.09em; }
+#overviewTab .dash-event-body { flex:1; min-width:0; }
+#overviewTab .dash-event-body .dash-event-text { margin-top:0.25rem; }
+#overviewTab .dash-event-age { align-self:flex-start; margin-top:0; }
+#overviewTab .dash-event-text { font-size:0.85rem; line-height:1.45; -webkit-line-clamp:2; }
+#overviewTab .dash-event-tags { display:flex; gap:5px; flex-wrap:wrap; margin-top:0.55rem; }
+#overviewTab .ev-tag {
+  font:700 0.58rem var(--ff-mono); letter-spacing:0.08em; text-transform:uppercase;
+  color:var(--t3); border:1px solid #202B44; background:rgba(255,255,255,0.02);
+  border-radius:6px; padding:3px 8px; white-space:nowrap;
+}
+#overviewTab .dash-event-filters { padding:0.65rem 0.85rem 0.55rem; }
+#overviewTab .dash-event-filter { font-size:0.64rem; padding:4px 11px; border-radius:9px; }
 .sidebar { background:#04070D !important; border-color:#202B44 !important; }
 .topbar, .market-ticker-strip { background:#060B14 !important; border-color:#202B44 !important; }
 .dash-all-ok { background:rgba(63,217,140,0.08) !important; border-color:rgba(63,217,140,0.25) !important; color:#3FD98C !important; }
