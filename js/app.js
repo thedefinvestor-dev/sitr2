@@ -4313,6 +4313,7 @@ async function refreshEtfLivePrices() {
         const quote = await fetchYahoo(encodeURIComponent(sym));
         if (quote?.price) {
             e.currentPrice = quote.price;
+            if (Number.isFinite(quote.chgPct)) e.dayChangePct = quote.chgPct;
             e.longName = quote.longName || e.longName || '';
             e.shortName = quote.shortName || e.shortName || '';
             e.instrumentType = quote.instrumentType || e.instrumentType || '';
@@ -9339,6 +9340,158 @@ function renderDashboardPanels() {
     renderDashboardSmartMoney();
     renderDashboardProtocolPreview();
     try { renderDashboardPnlAttribution(); } catch (e) { console.warn('[Vault] PnL attribution render failed:', e); }
+    try { renderDashboardV5Kpis(); } catch (e) { console.warn('[Vault] kpi render failed:', e); }
+    try { renderHoldingsPills(); } catch (e) { console.warn('[Vault] holdings pills failed:', e); }
+    try { renderHoldingsTable(); } catch (e) { console.warn('[Vault] holdings render failed:', e); }
+}
+
+/* ── Vault v5 dashboard: KPI cards + Holdings table ─────────────────── */
+let holdingsFilter = 'all', holdingsQuery = '', holdingsSort = 'value';
+function setHoldingsFilter(f) { holdingsFilter = f; renderHoldingsTable(); }
+function setHoldingsSearch(q) { holdingsQuery = (q || '').toLowerCase(); renderHoldingsTable(); }
+function toggleHoldingsSort() { holdingsSort = holdingsSort === 'value' ? 'name' : 'value'; renderHoldingsTable(); }
+
+function v5CatPct30(key, current) {
+    try {
+        const snaps = dashboardCleanSnapshotRecords().sort((a,b)=>a.ts-b.ts);
+        if (!snaps.length) return null;
+        const target = Date.now() - 30 * 86400000;
+        const base = snaps.reduce((best, item) => Math.abs(item.ts - target) < Math.abs(best.ts - target) ? item : best, snaps[0]).snap;
+        const old = Number(base[key] || 0);
+        if (!(old > 0) || !Number.isFinite(current)) return null;
+        return ((current - old) / old) * 100;
+    } catch (e) { return null; }
+}
+
+function renderDashboardV5Kpis() {
+    const total = dashCurrentTotal();
+    const kt = document.getElementById('kpiTotalValue');
+    if (kt) kt.textContent = dashUsd(total);
+
+    const rows = v5HoldingsRows();
+    const kh = document.getElementById('kpiHoldings');
+    if (kh) kh.textContent = rows.length + ' holdings';
+
+    // 30d badge
+    const snaps = dashboardCleanSnapshotRecords().sort((a,b)=>a.ts-b.ts);
+    if (snaps.length) {
+        const target = Date.now() - 30 * 86400000;
+        const baseSnap = snaps.reduce((best, item) => Math.abs(item.ts - target) < Math.abs(best.ts - target) ? item : best, snaps[0]).snap;
+        const old = dashSnapshotTotal(baseSnap);
+        const pct = old > 0 ? ((total - old) / old) * 100 : null;
+        const badge = document.getElementById('kpiBadge');
+        const badgePct = document.getElementById('kpiBadgePct');
+        if (badgePct) badgePct.textContent = pct === null ? '—' : (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+        if (badge) badge.classList.toggle('down', pct !== null && pct < 0);
+    }
+
+    // Sparkline from chart points
+    const spark = document.getElementById('kpiSpark');
+    if (spark) {
+        const pts = dashboardChartPoints().slice(-24);
+        if (pts.length >= 2) {
+            const vals = pts.map(p => Number(p.value) || 0);
+            const min = Math.min(...vals), max = Math.max(...vals), rng = (max - min) || 1;
+            const W = 108, H = 30;
+            const coords = vals.map((v, i) => [(i / (vals.length - 1)) * W, H - 3 - ((v - min) / rng) * (H - 6)]);
+            const d = coords.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+            const last = coords[coords.length - 1];
+            spark.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+              <path d="${d} L ${W} ${H} L 0 ${H} Z" fill="rgba(46,240,208,0.13)"/>
+              <path d="${d}" fill="none" stroke="#2EF0D0" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.4" fill="#2EF0D0"/>
+            </svg>`;
+        } else spark.innerHTML = '';
+    }
+}
+
+function v5HoldingsRows() {
+    const rows = [];
+    const etfVal = (data.etfs || []).reduce((s, e) => s + (Number(e.shares || 0) * Number(e.currentPrice || 0)), 0);
+    (data.etfs || []).forEach((e, i) => {
+        const shares = Number(e.shares || 0);
+        const price = Number(e.currentPrice || 0);
+        const value = shares * price;
+        const cost = shares * Number(e.avgPrice || 0);
+        rows.push({
+            cat: 'stocks', idx: i, icon: makeLogo(etfLogoSymbolFor(e.ticker, e) || e.logoSymbol || e.ticker, false, 26),
+            symbol: e.ticker, label: dashEsc(e.shortName || e.longName || e.ticker) + ' · Stocks',
+            price, value, cost,
+            dayPct: Number.isFinite(Number(e.dayChangePct)) ? Number(e.dayChangePct) : null,
+            pct30: v5CatPct30('totalEtfs', etfVal),
+            pnl: value - cost,
+        });
+    });
+    const tokVal = (data.tokens || []).reduce((s, t) => s + Number(t.value || 0), 0);
+    (data.tokens || []).forEach((t, i) => {
+        const value = Number(t.value || 0);
+        const amount = Number(t.amount || 0);
+        const price = amount > 0 ? value / amount : Number(t.price || 0);
+        rows.push({
+            cat: 'crypto', idx: i, icon: makeLogo(t.symbol, false, 26),
+            symbol: String(t.symbol || '').toUpperCase(), label: dashEsc(t.name || t.chain || 'Token') + ' · Crypto',
+            price, value, cost: 0,
+            dayPct: null, pct30: v5CatPct30('totalTokens', tokVal), pnl: null,
+        });
+    });
+    const pmVal = [...(data.predictionMarkets || []), ...(data.opinionMarkets || [])].reduce((s, p) => s + Number(p.currentValue || 0), 0);
+    [...(data.predictionMarkets || []), ...(data.opinionMarkets || [])].forEach((p, i) => {
+        const question = String(p.question || p.title || p.market || p.slug || 'Market');
+        const shares = Number(p.size ?? p.shares ?? p.amount ?? 0);
+        const value = Number(p.currentValue || 0);
+        const avgPrice = Number(p.avgPrice ?? p.avgEntryPrice ?? 0);
+        const price = shares > 0 ? value / shares : avgPrice;
+        const cost = Number.isFinite(shares * avgPrice) ? shares * avgPrice : 0;
+        const short = question.length > 12 ? question.slice(0, 12).toUpperCase() + '—' : question.toUpperCase();
+        rows.push({
+            cat: 'prediction', idx: i, icon: makeLogo(short, false, 26),
+            symbol: short, label: dashEsc(question.length > 58 ? question.slice(0, 58) + '…' : question) + ' · Prediction Market',
+            price, value, cost, dayPct: null, pct30: null, pnl: cost > 0 ? value - cost : null,
+        });
+    });
+    return rows;
+}
+
+function renderHoldingsPills() {
+    const el = document.getElementById('holdingsPills');
+    if (!el) return;
+    const rows = v5HoldingsRows();
+    const counts = { all: rows.length, stocks: rows.filter(r => r.cat === 'stocks').length, crypto: rows.filter(r => r.cat === 'crypto').length, prediction: rows.filter(r => r.cat === 'prediction').length };
+    const pills = [['all','All'],['stocks','Stocks'],['crypto','Crypto'],['prediction','Prediction Markets']];
+    el.innerHTML = pills.map(([k, lab]) => `
+      <button class="holdings-pill ${holdingsFilter === k ? 'active' : ''}" onclick="setHoldingsFilter('${k}')">${lab} ${counts[k] ? '(' + counts[k] + ')' : ''}</button>`).join('');
+}
+
+function renderHoldingsTable() {
+    const el = document.getElementById('holdingsTable');
+    if (!el) return;
+    let rows = v5HoldingsRows();
+    if (holdingsFilter !== 'all') rows = rows.filter(r => r.cat === holdingsFilter);
+    if (holdingsQuery) rows = rows.filter(r => (r.symbol + ' ' + r.label).toLowerCase().includes(holdingsQuery));
+    const total = rows.reduce((s, r) => s + r.value, 0) || 1;
+    rows.sort((a, b) => holdingsSort === 'name' ? a.symbol.localeCompare(b.symbol) : b.value - a.value);
+    if (!rows.length) {
+        el.innerHTML = '<div class="holdings-empty">No holdings in this category yet.</div>';
+        return;
+    }
+    const fmtUsd = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    const fmtEdge = n => Number(n) >= 1000 ? fmtUsd(n) : '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pctTxt = (p, digits = 2) => p === null || !Number.isFinite(p) ? '<span class="h-dash">—</span>' :
+        `<span class="${p > 0 ? 'h-up' : p < 0 ? 'h-down' : 'h-flat'}">${(p > 0 ? '+' : '') + p.toFixed(digits)}%</span>`;
+    el.innerHTML = rows.map(r => {
+        const w = Math.max(2, (r.value / total) * 100);
+        const weightPct = (r.value / total * 100).toFixed(1);
+        return `
+        <div class="holdings-row">
+          <div class="h-pos">${r.icon}<div class="h-pos-text"><div class="h-sym">${dashEsc(r.symbol)}</div><div class="h-lab">${r.label}</div></div></div>
+          <div class="h-price">${r.price > 0 ? fmtEdge(r.price) : '<span class="h-dash">—</span>'}</div>
+          <div class="h-val"><b>${fmtUsd(r.value)}</b>${r.pnl !== null && r.cost > 0 ? `<i class="${r.pnl > 0 ? 'h-up' : 'h-down'}">+$${Math.abs(r.pnl).toLocaleString('en-US',{maximumFractionDigits:2})} (+${r.cost ? Math.abs(r.pnl/r.cost*100).toFixed(1) : 0}%)</i>` : '<i class="h-dash">&nbsp;</i>'}</div>
+          <div class="h-col">${pctTxt(r.dayPct)}</div>
+          <div class="h-col" title="${r.cat === 'stocks' ? 'Stocks' : r.cat === 'crypto' ? 'Crypto' : 'Category'} 30d change">${pctTxt(r.pct30)}</div>
+          <div class="h-weight"><span class="h-wbar"><i style="width:${w.toFixed(0)}%"></i></span><b>${weightPct}%</b></div>
+          <button class="h-kebab" title="Manage in its tab">⋮</button>
+        </div>`;
+    }).join('');
 }
 
 function renderTokensOverview() {
@@ -12866,7 +13019,7 @@ function updateTrendStats() {
 }
 function dashboardChartPoints() {
     const now = Date.now();
-    const rangeDays = { '7D': 7, '30D': 30, '90D': 90 }[dashboardChartState.range] || null;
+    const rangeDays = { '1D': 1, '7D': 7, '30D': 30, '90D': 90, '1Y': 365 }[dashboardChartState.range] || null;
     const cat = dashboardChartState.category || 'total';
     let snaps;
     if (cat === 'perps') {
@@ -12926,7 +13079,7 @@ function dashboardAllocationData() {
     return rows.filter(x => x.value > 0);
 }
 function dashboardAttributionBaseline() {
-    const targetDays = { '1D': 1, '7D': 7, '30D': 30 }[dashboardPnlRange] || null;
+    const targetDays = { '1D': 1, '7D': 7, '30D': 30, '90D': 90, '1Y': 365 }[dashboardPnlRange] || null;
     const dated = dashboardCleanSnapshotRecords();
     const now = Date.now();
     if (!dated.length) return null;
@@ -12937,13 +13090,13 @@ function dashboardAttributionBaseline() {
 function dashboardPredictionRangeKey(range) {
     if (range === '1D') return '1d';
     if (range === '30D') return '30d';
-    if (range === 'ALL') return 'all';
+    if (range === 'ALL' || range === '90D' || range === '1Y') return 'all';
     return '7d';
 }
 function dashboardEtfRangeKey(range) {
     if (range === '1D') return '1d';
     if (range === '30D') return '30d';
-    if (range === 'ALL') return 'all';
+    if (range === 'ALL' || range === '90D' || range === '1Y') return 'all';
     return '7d';
 }
 function dashboardPerpsRangeKey(range) {
@@ -13063,7 +13216,7 @@ function dashboardPnlAttributionData() {
     ];
 }
 function renderDashboardPnlAttribution(force=false, opts={}) {
-    const el = document.getElementById('dashboardPnlGrid');
+    const el = document.getElementById('dashboardPnlRows');
     if (!el) return;
     refreshPredictionAggregatePnl();
     document.querySelectorAll('.alloc-pnl-btn[data-pnl-range], .dash-info-tab[data-pnl-range]').forEach(btn => btn.classList.toggle('active', btn.dataset.pnlRange === dashboardPnlRange));
@@ -13072,29 +13225,32 @@ function renderDashboardPnlAttribution(force=false, opts={}) {
     _dashboardPnlLastRefresh = now;
     const data = dashboardPnlAttributionData();
     const maxAbs = Math.max(1, ...data.map(x => Math.abs(Number(x.pnl)||0)));
-    const pnlColors = { 'Prediction Markets': '#7C82FF', 'DeFi Positions': '#2EF0D0', 'Perpetual DEXs': '#60A5FA', 'Stocks / ETFs': '#FBBF24', 'Tokens': '#60A5FA' };
-    const labelShort = l => l === 'Stocks / ETFs' ? 'ETF / Stocks' : l === 'Prediction Markets' ? 'Prediction' : l === 'Perpetual DEXs' ? 'Perps' : l === 'DeFi Positions' ? 'DeFi' : l;
-    el.className = 'alloc-pnl-body';
+    const catVal = {
+        'Stocks / ETFs': (data.etfs||[]).reduce((s,e)=>s+(Number(e.shares||0)*Number(e.currentPrice||0)),0),
+        'Tokens': (data.tokens||[]).reduce((s,t)=>s+Number(t.value||0),0),
+        'Prediction Markets': [...(data.predictionMarkets||[]),...(data.opinionMarkets||[])].reduce((s,p)=>s+Number(p.currentValue||0),0),
+        'DeFi Positions': (data.protocols||[]).filter(p=>!/prediction/i.test(p.type||'')).reduce((s,p)=>s+protocolDisplayValue(p),0),
+        'Perpetual DEXs': dashboardPerpsEquityValue(),
+    };
+    const labelShort = l => l === 'Stocks / ETFs' ? 'Stocks' : l === 'Prediction Markets' ? 'Prediction Mkts' : l === 'Perpetual DEXs' ? 'Perps' : l === 'DeFi Positions' ? 'DeFi' : l === 'Tokens' ? 'Crypto' : l;
     el.innerHTML = data.map(x => {
         const finite = Number.isFinite(Number(x.pnl));
-        const cls = !finite ? 'neu' : x.pnl > 0 ? 'pos' : x.pnl < 0 ? 'neg' : 'neu';
-        const value = finite ? (x.pnl ? (x.pnl > 0 ? '+$' : '−$') + Math.abs(x.pnl).toLocaleString(undefined, {maximumFractionDigits:0}) : '$0') : '—';
-        const pct = Math.max(3, Math.abs(Number(x.pnl)||0) / maxAbs * 100).toFixed(0);
-        const col = pnlColors[x.label] || '#60A5FA';
-        return `<div class="alloc-pnl-row">
-          <div style="display:flex;align-items:center;gap:0.35rem;">
-            <span class="apn-dot" style="background:${col}"></span>
-            <span class="apn-lab">${dashEsc(labelShort(x.label))}</span>
-          </div>
-          <span class="apn-val ${cls}">${value}</span>
-          <span class="apn-bar"><i style="width:${pct}%;background:${col}"></i></span>
+        const base = Number(catVal[x.label] || 0);
+        const pct = finite && base > 0 ? (Number(x.pnl) / base) * 100 : null;
+        const cls = !finite ? 'neu' : Number(x.pnl) > 0 ? 'pos' : Number(x.pnl) < 0 ? 'neg' : 'neu';
+        const value = pct !== null ? (pct > 0 ? '+' : pct < 0 ? '−' : '+') + Math.abs(pct).toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:0}) + '%' : '—';
+        const w = Math.min(100, Math.max(4, Math.abs(Number(x.pnl)||0) / maxAbs * 100)).toFixed(0);
+        return `<div class="v5-pnl-row">
+          <span class="v5-pnl-lab">${dashEsc(labelShort(x.label))}</span>
+          <span class="v5-pnl-bar"><i style="width:${w}%;background:${x.pnl>0?'#22C55E':'#F43F5E'}"></i></span>
+          <span class="v5-pnl-val ${cls}">${value}</span>
         </div>`;
     }).join('');
     if (!opts.skipPredictionFetch) refreshDashboardPredictionPnlRange(dashboardPnlRange);
     if (!opts.skipEtfFetch) refreshDashboardEtfPnlRange(dashboardPnlRange);
 }
 function setDashboardPnlRange(range) {
-    dashboardPnlRange = range === '1D' ? '1D' : range === '30D' ? '30D' : range === 'ALL' ? 'ALL' : '7D';
+    dashboardPnlRange = ['1D','7D','30D','90D','1Y','ALL'].includes(range) ? range : '7D';
     renderDashboardPnlAttribution(true);
 }
 
