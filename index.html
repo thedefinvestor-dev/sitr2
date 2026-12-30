@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700,800,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="public/styles.css?v=2">
+<link rel="stylesheet" href="public/styles.css">
 </head>
 
 <body>
@@ -127,11 +127,11 @@
     </div>
 
     <div class="overview-top-chrome">
-            <header class="topbar" style="display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:nowrap;padding:0.72rem 1.35rem;">
-              <div style="display:flex;align-items:center;gap:0.6rem;">
-                <span style="font-family:var(--ff-mono);font-weight:800;font-size:1.1rem;color:#fff;letter-spacing:0.03em;">VAULT</span>
+        <header class="topbar" style="display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:nowrap;padding:0.72rem 1.35rem;">
+          <div style="display:flex;align-items:center;gap:0.6rem;">
+            <span style="font-family:var(--ff-mono);font-weight:800;font-size:1.1rem;color:#fff;letter-spacing:0.03em;">VAULT</span>
             <span style="font-family:var(--ff-mono);font-size:0.6rem;color:rgba(236,238,248,0.45);text-transform:uppercase;letter-spacing:0.12em;font-weight:600;">Portfolio</span>
-              </div>
+      </div>
       <div class="dash-hidden-legacy">
         <span id="totalWallet"></span><span id="walletChange"></span>
         <span id="totalProtocols"></span><span id="protocolsChange"></span>
@@ -201,7 +201,7 @@
           <div class="dash-left-col">
             <div class="dash-panel dash-chart-panel">
               <div class="dash-panel-head">
-                            <div class="dash-panel-title"><span class="dash-title-dot" style="background:var(--teal)"></span> Net Worth Trend <span id="dashboardDataLoading" class="dash-title-loading" style="display:none">(Loading)</span></div>
+                <div class="dash-panel-title"><span class="dash-title-dot" style="background:var(--teal)"></span> Net Worth Trend <span id="dashboardDataLoading" class="dash-title-loading" style="display:none">(Loading)</span></div>
                 <div class="dash-chart-controls">
                   <button class="dash-chart-btn" data-range="7D" onclick="setDashboardChartRange('7D')">7D</button>
                   <button class="dash-chart-btn active" data-range="30D" onclick="setDashboardChartRange('30D')">30D</button>
@@ -212,43 +212,43 @@
                   <button class="dash-chart-btn" data-log="1" onclick="toggleDashboardChartLog()">Log</button>
                 </div>
               </div>
-                          <div class="trend-stats" id="trendStats">
-                            <div class="tstat"><span>Now</span><b id="tsNow">$0</b></div>
-                            <div class="tstat"><span>30d Change</span><b class="up" id="ts30d">$0</b></div>
-                            <div class="tstat"><span>All-time High</span><b id="tsAth">$0</b></div>
-                            <div class="tstat"><span>Drawdown</span><b class="down" id="tsDrawdown">0%</b></div>
-                          </div>
+                              <div class="trend-stats" id="trendStats">
+                                <div class="tstat"><span>Now</span><b id="tsNow">$0</b></div>
+                                <div class="tstat"><span>30d Change</span><b class="up" id="ts30d">$0</b></div>
+                                <div class="tstat"><span>All-time High</span><b id="tsAth">$0</b></div>
+                                <div class="tstat"><span>Drawdown</span><b class="down" id="tsDrawdown">0%</b></div>
+                              </div>
               <div class="dash-chart-wrap"><canvas id="portfolioChart"></canvas></div>
               <div id="portfolioLegend" style="display:none"></div>
             </div>
 
             <div class="dash-panel dash-allocation-panel">
-                          <div class="dash-panel-head">
-                            <div class="dash-panel-title"><span class="dash-title-dot" style="background:var(--indigo)"></span> Allocation</div>
-                            <span class="dash-panel-link" style="font-size:0.62rem;">click categories to filter</span>
-                          </div>
-                          <div class="alloc-split">
-                            <div class="alloc-main">
-                              <div class="alloc-chart"><canvas id="allocationChart"></canvas><div class="alloc-center"><div><b id="allocTotal">$0</b><span>TOTAL</span></div></div></div>
-                              <div class="alloc-legend" id="allocLegend"></div>
-                            </div>
-                            <div class="alloc-pnl-divider"></div>
-                            <div class="alloc-pnl-pane">
-                              <div class="alloc-pnl-head">
-                                <span class="alloc-pnl-title">PnL Tracker</span>
-                                <span class="alloc-pnl-ranges">
-                                  <button class="alloc-pnl-btn" data-pnl-range="1D" onclick="setDashboardPnlRange('1D')">1D</button>
-                                  <button class="alloc-pnl-btn active" data-pnl-range="7D" onclick="setDashboardPnlRange('7D')">7D</button>
-                                  <button class="alloc-pnl-btn" data-pnl-range="30D" onclick="setDashboardPnlRange('30D')">30D</button>
-                                  <button class="alloc-pnl-btn" data-pnl-range="ALL" onclick="setDashboardPnlRange('ALL')">All</button>
-                                </span>
+              <div class="dash-panel-head">
+                              <div class="dash-panel-title"><span class="dash-title-dot" style="background:var(--indigo)"></span> Allocation</div>
+                              <span class="dash-panel-link" style="font-size:0.62rem;">click categories to filter</span>
+              </div>
+                            <div class="alloc-split">
+                              <div class="alloc-main">
+                                <div class="alloc-chart"><canvas id="allocationChart"></canvas><div class="alloc-center"><div><b id="allocTotal">$0</b><span>TOTAL</span></div></div></div>
+                                <div class="alloc-legend" id="allocLegend"></div>
                               </div>
-                              <div class="alloc-pnl-body" id="dashboardPnlGrid"></div>
-                            </div>
+                              <div class="alloc-pnl-divider"></div>
+                              <div class="alloc-pnl-pane">
+                                <div class="alloc-pnl-head">
+                                  <span class="alloc-pnl-title">PnL Tracker</span>
+                                  <span class="alloc-pnl-ranges">
+                                    <button class="alloc-pnl-btn" data-pnl-range="1D" onclick="setDashboardPnlRange('1D')">1D</button>
+                                    <button class="alloc-pnl-btn active" data-pnl-range="7D" onclick="setDashboardPnlRange('7D')">7D</button>
+                                    <button class="alloc-pnl-btn" data-pnl-range="30D" onclick="setDashboardPnlRange('30D')">30D</button>
+                                    <button class="alloc-pnl-btn" data-pnl-range="ALL" onclick="setDashboardPnlRange('ALL')">All</button>
+                                  </span>
+                                </div>
+                                <div class="alloc-pnl-body" id="dashboardPnlGrid"></div>
+                </div>
               </div>
             </div>
 
-                        <!-- old standalone dash-pnl-panel removed -- now embedded inside allocation panel -->
+            <!-- PnL Tracker moved inside allocation panel above -->
           </div>
 
           <div class="dash-right-col">
