@@ -9364,6 +9364,8 @@ function v5CatPct30(key, current) {
 }
 
 function renderDashboardV5Kpis() {
+    const clockEl = document.getElementById('v5UpdatedTime');
+    if (clockEl) clockEl.textContent = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     const total = dashCurrentTotal();
     const kt = document.getElementById('kpiTotalValue');
     if (kt) kt.textContent = dashUsd(total);

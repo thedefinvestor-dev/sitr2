@@ -127,7 +127,8 @@
     </div>
 
     <div class="overview-top-chrome">
-        <header class="topbar" style="display:flex;align-items:center;justify-content:flex-end;gap:0;flex-wrap:nowrap;padding:0.5rem 1rem;min-height:auto;">
+        <header class="topbar" style="display:flex;align-items:center;justify-content:flex-end;gap:0.55rem;flex-wrap:nowrap;padding:0.42rem 0.6rem;min-height:auto;border-bottom:0;">
+          <div style="display:flex;align-items:center;gap:0.4rem;font:600 0.62rem var(--ff-mono);color:var(--t3);"><span style="font-size:0.95rem;color:var(--t2);border:1px solid var(--border-mid);border-radius:6px;width:18px;height:18px;display:inline-grid;place-items:center;background:var(--surf-1);">＋</span>updated <span id="v5UpdatedTime">—</span></div>
           <div class="dash-all-ok" id="dashboardSystemStatus" data-status-tip="System status loading..." onmouseenter="refreshDashboardSystemStatus()"><span></span>All operational</div>
       <div class="dash-hidden-legacy">
         <span id="totalWallet"></span><span id="walletChange"></span>
@@ -199,13 +200,15 @@
 
                 <!-- KPI ROW -->
                 <div class="v5-kpi-row">
-                  <div class="v5-kpi">
-                    <div class="v5-kpi-head">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h13v10H2z"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>
-                      <span class="v5-kpi-label">Total Portfolio Value</span>
+                  <div class="v5-kpi v5-kpi-total">
+                    <div class="v5-kpi-main">
+                      <div class="v5-kpi-head">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h13v10H2z"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>
+                        <span class="v5-kpi-label">Total Portfolio Value</span>
+                      </div>
+                      <div class="v5-kpi-value" id="kpiTotalValue">$0</div>
+                      <div class="v5-kpi-sub"><span id="kpiHoldings">0 holdings</span><span class="v5-badge up" id="kpiBadge"><b id="kpiBadgePct">+0%</b> 30D</span></div>
                     </div>
-                    <div class="v5-kpi-value" id="kpiTotalValue">$0</div>
-                    <div class="v5-kpi-sub"><span id="kpiHoldings">0 holdings</span><span class="v5-badge up" id="kpiBadge"><b id="kpiBadgePct">+0%</b> 30D</span></div>
                     <div class="v5-spark" id="kpiSpark"></div>
                   </div>
 
@@ -226,7 +229,7 @@
                       <span class="v5-kpi-label">PNL Tracker</span>
                       <span class="v5-pnl-ranges">
                         <button class="dash-chart-btn alloc-pnl-btn" data-pnl-range="1D" onclick="setDashboardPnlRange('1D')">1D</button>
-                        <button class="dash-chart-btn alloc-pnl-btn active" data-pnl-range="7D" onclick="setDashboardPnlRange('7D')">7D</button>
+                        <button class="dash-chart-btn alloc-pnl-btn" data-pnl-range="7D" onclick="setDashboardPnlRange('7D')">7D</button>
                         <button class="dash-chart-btn alloc-pnl-btn" data-pnl-range="30D" onclick="setDashboardPnlRange('30D')">30D</button>
                         <button class="dash-chart-btn alloc-pnl-btn" data-pnl-range="90D" onclick="setDashboardPnlRange('90D')">90D</button>
                         <button class="dash-chart-btn alloc-pnl-btn" data-pnl-range="1Y" onclick="setDashboardPnlRange('1Y')">1Y</button>
@@ -248,17 +251,8 @@
                   <button class="dash-chart-btn" data-range="90D" onclick="setDashboardChartRange('90D')">90D</button>
                       <button class="dash-chart-btn" data-range="1Y" onclick="setDashboardChartRange('1Y')">1Y</button>
                   <button class="dash-chart-btn" data-range="ALL" onclick="setDashboardChartRange('ALL')">All</button>
-                  <button class="dash-chart-btn active" data-mode="usd" onclick="setDashboardChartMode('usd')">USD</button>
-                  <button class="dash-chart-btn" data-mode="pct" onclick="setDashboardChartMode('pct')">%</button>
-                  <button class="dash-chart-btn" data-log="1" onclick="toggleDashboardChartLog()">Log</button>
                 </div>
               </div>
-                  <div class="trend-stats" id="trendStats">
-                    <div class="tstat"><span>Now</span><b id="tsNow">$0</b></div>
-                    <div class="tstat"><span>30d Change</span><b class="up" id="ts30d">$0</b></div>
-                    <div class="tstat"><span>All-time High</span><b id="tsAth">$0</b></div>
-                    <div class="tstat"><span>Drawdown</span><b class="down" id="tsDrawdown">0%</b></div>
-                  </div>
               <div class="dash-chart-wrap"><canvas id="portfolioChart"></canvas></div>
               <div id="portfolioLegend" style="display:none"></div>
             </div>
