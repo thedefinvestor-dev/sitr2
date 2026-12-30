@@ -441,7 +441,7 @@ const LogoEngine = (() => {
         'INDEX_NASDAQ100': makeInlineSvgLogo(['NDX','100'], '#2563eb'),
         'INDEX_MSCI_WORLD': makeInlineSvgLogo(['MSCI','World'], '#7c3aed'),
         'INDEX_FTSE_ALL_WORLD': makeInlineSvgLogo(['FTSE','World'], '#0ea5e9'),
-        'INDEX_EURO_STOXX50': makeInlineSvgLogo(['STOXX','50'], '#F0BE55'),
+        'INDEX_EURO_STOXX50': makeInlineSvgLogo(['STOXX','50'], '#FBBF24'),
         'INDEX_DAX': makeInlineSvgLogo(['DAX'], '#1e293b'),
     };
 
@@ -864,7 +864,7 @@ function mergeEtfPositions(localEtfs = [], incomingEtfs = []) {
     return merged;
 }
 let charts = { portfolio: null, protocols: null, etf: null };
-const chartColors = ['#6FA8FF','#9B8AE8','#61A8F5','#9B8AE8','#F0BE55','#F0BE55','#F2637F','#F472F0','#3FD98C','#F0BE55','#9B8AE8','#2DD4BF'];
+const chartColors = ['#57C8FF','#A78BFA','#38BDF8','#C084FC','#FBBF24','#FBBF24','#FB7185','#E879F9','#34D399','#FBBF24','#A78BFA','#2DD4BF'];
 const OPPORTUNITY_MONITORS_KEY = 'vault-opportunity-monitors';
 const PERPS_CONFIG_KEY = 'vault-perps-config';
 const PERPS_CONFIG_BACKUP_KEY = 'vault-perps-config-backup';
@@ -3174,7 +3174,7 @@ function renderMovers(movers) {
         const sign = up ? '+' : '';
         const priceFmt = p => (p * 100).toFixed(1) + '¢';
         return `<div class="activity-card">
-            <div class="activity-card-icon" style="background:${up ? 'rgba(63,217,140,0.12)' : 'rgba(242,99,127,0.12)'}">
+            <div class="activity-card-icon" style="background:${up ? 'rgba(63,217,140,0.12)' : 'rgba(251,114,133,0.12)'}">
                 ${up ? '📈' : '📉'}
             </div>
             <div class="activity-card-body">
@@ -3470,7 +3470,7 @@ function renderOpinionMovers(movers) {
         const up = m.pctChange >= 0;
         const sign = up ? '+' : '';
         return `<div class="activity-card">
-            <div class="activity-card-icon" style="background:${up ? 'rgba(63,217,140,0.12)' : 'rgba(242,99,127,0.12)'}">
+            <div class="activity-card-icon" style="background:${up ? 'rgba(63,217,140,0.12)' : 'rgba(251,114,133,0.12)'}">
                 ${up ? '📈' : '📉'}
             </div>
             <div class="activity-card-body">
@@ -4020,10 +4020,10 @@ let _jupiterParsedPositions = [];
 function jupiterStatus(msg, type) {
     const el = document.getElementById('jupiterFetchStatus');
     el.style.display = '';
-    el.style.background = type === 'error'   ? 'rgba(242,99,127,0.12)'
+    el.style.background = type === 'error'   ? 'rgba(251,114,133,0.12)'
                         : type === 'success'  ? 'rgba(63,217,140,0.12)'
                         :                       'rgba(155,93,255,0.12)';
-    el.style.border     = type === 'error'   ? '1px solid rgba(242,99,127,0.3)'
+    el.style.border     = type === 'error'   ? '1px solid rgba(251,114,133,0.3)'
                         : type === 'success'  ? '1px solid rgba(63,217,140,0.3)'
                         :                       '1px solid rgba(155,93,255,0.3)';
     el.style.color      = type === 'error'   ? 'var(--red)'
@@ -7664,10 +7664,10 @@ const _EV_ICONS = {
 };
 
 function eventVisual(kind, iconKey, color, alphaBg) {
-    if (kind === 'DeFi Health Warning') return { iconKey, color:'var(--red)', alphaBg:'rgba(242,99,127,0.13)' };
+    if (kind === 'DeFi Health Warning') return { iconKey, color:'var(--red)', alphaBg:'rgba(251,114,133,0.13)' };
     if (String(color || '').includes('var(--red)')) {
-        if (/alert/i.test(kind)) return { iconKey, color:'var(--amber)', alphaBg:'rgba(233,185,79,0.13)' };
-        if (/price move|filled|order/i.test(kind)) return { iconKey, color:'#61A8F5', alphaBg:'rgba(97,168,245,0.12)' };
+        if (/alert/i.test(kind)) return { iconKey, color:'var(--amber)', alphaBg:'rgba(251,146,60,0.13)' };
+        if (/price move|filled|order/i.test(kind)) return { iconKey, color:'#38BDF8', alphaBg:'rgba(56,189,248,0.12)' };
         return { iconKey, color:'#91a4b8', alphaBg:'rgba(148,163,184,0.12)' };
     }
     return { iconKey, color, alphaBg };
@@ -7974,7 +7974,7 @@ async function renderDashboardEventLog() {
                 kind: ended ? 'Position Expired' : 'Alert Triggered',
                 icon: ended ? 'hourglass' : 'bell',
                 color: ended ? 'var(--amber)' : 'var(--red)',
-                alpha: ended ? 'rgba(233,185,79,0.13)' : 'rgba(242,99,127,0.13)',
+                alpha: ended ? 'rgba(251,146,60,0.13)' : 'rgba(251,114,133,0.13)',
                 text: r.label || r.symbol || 'Alert triggered',
                 ts: Number(r.at || now),
             });
@@ -7995,7 +7995,7 @@ async function renderDashboardEventLog() {
                 const marketTitle = g.title.slice(0, 55);
                 freshItems.push({ kind: 'Order Filled', icon: 'fill',
                     color: isBuy ? 'var(--green)' : 'var(--red)',
-                    alpha: isBuy ? 'rgba(63,217,140,0.12)' : 'rgba(242,99,127,0.12)',
+                    alpha: isBuy ? 'rgba(63,217,140,0.12)' : 'rgba(251,114,133,0.12)',
                     text: orderFilledEventText(g),
                     ts: g.latestTs,
                     hover: orderFillHoverText(g),
@@ -8024,7 +8024,7 @@ async function renderDashboardEventLog() {
             const marketTitle = (m.title || '').slice(0, 55);
             freshItems.push({ kind: 'PM Price Move', icon: up ? 'up' : 'down',
                 color: up ? 'var(--green)' : 'var(--red)',
-                alpha: up ? 'rgba(63,217,140,0.12)' : 'rgba(242,99,127,0.12)',
+                alpha: up ? 'rgba(63,217,140,0.12)' : 'rgba(251,114,133,0.12)',
                 text: dashPmPriceMoveText(m, 55),
                 ts: now - 15 * 60000,
                 marketTitle,
@@ -8057,7 +8057,7 @@ async function renderDashboardEventLog() {
         );
         if (!existingWarning) {
             freshItems.push({ kind: 'DeFi Health Warning', icon: 'shield',
-                color: 'var(--red)', alpha: 'rgba(242,99,127,0.13)',
+                color: 'var(--red)', alpha: 'rgba(251,114,133,0.13)',
                 text: name + ' health ' + h.toFixed(2) + ' — liquidation risk', ts: now });
         }
     }
@@ -8075,7 +8075,7 @@ async function renderDashboardEventLog() {
                 seen5.add(poolName);
                 const lbl = d < 0 ? 'EXPIRED' : d === 0 ? 'expires TODAY' : 'expires TOMORROW';
                 freshItems.push({ kind: 'Position Expiring', icon: 'hourglass',
-                    color: 'var(--amber)', alpha: 'rgba(233,185,79,0.13)',
+                    color: 'var(--amber)', alpha: 'rgba(251,146,60,0.13)',
                     text: poolName + ' — ' + lbl, ts: now - 10 * 60000 });
             }
         };
@@ -8090,7 +8090,7 @@ async function renderDashboardEventLog() {
     const domKobeissi = document.querySelector('#kobeissiCard .brief-news-card-title')?.textContent?.trim();
     if (domKobeissi) {
         freshItems.push({ kind: 'Kobeissi BREAKING', icon: 'lightning',
-            color: 'var(--amber)', alpha: 'rgba(233,185,79,0.14)',
+            color: 'var(--amber)', alpha: 'rgba(251,146,60,0.14)',
             text: domKobeissi, ts: now - 20 * 60000 });
     } else {
         // async fetch — fire and forget, update on result
@@ -8103,7 +8103,7 @@ async function renderDashboardEventLog() {
                 if (hit) {
                     const headline = hit.text.split(/(?<=[.!?])\s+/)[0].trim();
                     const ts = Date.parse(hit.publishedAt || '') || (now - 20 * 60000);
-                    await _evHistSave([{ kind: 'Kobeissi BREAKING', icon: 'lightning', color: 'var(--amber)', alpha: 'rgba(233,185,79,0.14)', text: headline, ts }]);
+                    await _evHistSave([{ kind: 'Kobeissi BREAKING', icon: 'lightning', color: 'var(--amber)', alpha: 'rgba(251,146,60,0.14)', text: headline, ts }]);
                     renderDashboardEventLog();
                 }
             } catch(e) {}
@@ -9421,9 +9421,9 @@ function renderDashboardV5Kpis() {
             const d = coords.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
             const last = coords[coords.length - 1];
             spark.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-              <path d="${d} L ${W} ${H} L 0 ${H} Z" fill="rgba(111,168,255,0.13)"/>
-              <path d="${d}" fill="none" stroke="#6FA8FF" stroke-width="1.6" stroke-linecap="round"/>
-              <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.4" fill="#6FA8FF"/>
+              <path d="${d} L ${W} ${H} L 0 ${H} Z" fill="rgba(87,200,255,0.13)"/>
+              <path d="${d}" fill="none" stroke="#57C8FF" stroke-width="1.6" stroke-linecap="round"/>
+                            <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.4" fill="#57C8FF"/>
             </svg>`;
         } else spark.innerHTML = '';
     }
@@ -9952,8 +9952,8 @@ function updateTotalDefiApr() {
     const avg  = weightedSum / totalWeight;
     const sign = avg > 0 ? '+' : '';
     const col  = avg > 0 ? 'var(--green)' : avg < 0 ? 'var(--red)' : 'var(--t3)';
-    const bg   = avg > 0 ? 'rgba(63,217,140,0.10)' : avg < 0 ? 'rgba(242,99,127,0.10)' : 'var(--surf-3)';
-    const bdr  = avg > 0 ? 'rgba(63,217,140,0.22)' : avg < 0 ? 'rgba(242,99,127,0.22)' : 'var(--border)';
+    const bg   = avg > 0 ? 'rgba(63,217,140,0.10)' : avg < 0 ? 'rgba(251,114,133,0.10)' : 'var(--surf-3)';
+    const bdr  = avg > 0 ? 'rgba(63,217,140,0.22)' : avg < 0 ? 'rgba(251,114,133,0.22)' : 'var(--border)';
 
     el.style.display      = 'inline-flex';
     el.style.alignItems   = 'center';
@@ -10920,7 +10920,7 @@ function switchProtocolView(view) {
             btnS.style.background = 'transparent';
             btnS.style.color      = 'var(--t3)';
         } else {
-            btnS.style.background = 'rgba(233,185,79,0.12)';
+            btnS.style.background = 'rgba(251,146,60,0.12)';
             btnS.style.color      = 'var(--amber)';
             btnC.style.background = 'transparent';
             btnC.style.color      = 'var(--t3)';
@@ -11046,7 +11046,7 @@ function renderProtocolsSnapshot() {
     }).join('');
 
     table.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.55rem 1.5rem 0.6rem;font-size:0.72rem;color:var(--amber);font-family:var(--ff-mono);background:rgba(233,185,79,0.06);border-bottom:1px solid rgba(233,185,79,0.15);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.55rem 1.5rem 0.6rem;font-size:0.72rem;color:var(--amber);font-family:var(--ff-mono);background:rgba(251,146,60,0.06);border-bottom:1px solid rgba(251,146,60,0.15);">
             <span>📸 Snapshot · ${snapDateTime}<small style="display:block;color:var(--t3);font-size:0.66rem;margin-top:0.15rem;">${yieldNote}</small></span>
             <span style="font-weight:700;">${fmtV(grandTotal)}</span>
         </div>
@@ -11432,8 +11432,8 @@ function renderPredSubtabs() {
                 <svg class="pred-pnl-chart" id="predictionPnlChart" viewBox="0 0 920 110" preserveAspectRatio="none" role="img" aria-label="Polymarket PNL chart" onmousemove="predictionPnlHover(event)" onmouseleave="predictionPnlHoverEnd()">
                   <defs>
                     <linearGradient id="predPnlFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#3FD98C" stop-opacity="0.32"/>
-                      <stop offset="100%" stop-color="#3FD98C" stop-opacity="0"/>
+                      <stop offset="0%" stop-color="#34D399" stop-opacity="0.32"/>
+                                            <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
                     </linearGradient>
                   </defs>
                   <line class="pred-pnl-axis" x1="0" y1="82" x2="920" y2="82"/>
@@ -11977,7 +11977,7 @@ function predictionRenderTicker() {
 
 function predictionIntelCard(kind, text, opts={}) {
     const color = opts.color || 'var(--teal)';
-    const alpha = opts.alpha || 'rgba(111,168,255,0.10)';
+    const alpha = opts.alpha || 'rgba(87,200,255,0.10)';
     const iconKey = opts.icon || 'fill';
     const icons = typeof _EV_ICONS !== 'undefined' ? _EV_ICONS : {};
     const icon = icons[iconKey] || icons.fill || '';
@@ -12022,7 +12022,7 @@ function orderFilledPulseItem(g) {
     const marketTitle = predictionShortTitle(g.title, 55);
     return predictionPulseItem('Order Filled', orderFilledEventText(g), {
         color: isBuy ? 'var(--green)' : 'var(--red)',
-        alpha: isBuy ? 'rgba(63,217,140,0.12)' : 'rgba(242,99,127,0.12)',
+        alpha: isBuy ? 'rgba(63,217,140,0.12)' : 'rgba(251,114,133,0.12)',
         icon: 'fill',
         ts: g.latestTs,
         hover: orderFillHoverText(g),
@@ -12036,7 +12036,7 @@ function pmPriceMovePulseItem(m) {
     const marketTitle = (m.title || '').slice(0, 55);
     return predictionPulseItem('PM Price Move', dashPmPriceMoveText(m, 55), {
         color: up ? 'var(--green)' : 'var(--red)',
-        alpha: up ? 'rgba(63,217,140,0.12)' : 'rgba(242,99,127,0.12)',
+        alpha: up ? 'rgba(63,217,140,0.12)' : 'rgba(251,114,133,0.12)',
         icon: up ? 'up' : 'down',
         ts: Date.now() - 15 * 60000,
         marketTitle,
@@ -12085,7 +12085,7 @@ function predictionRenderPulse() {
             const pnl = predictionPositionPnl(p);
             rows.push(predictionPulseItem(pnl >= 0 ? 'Position Gain' : 'Position Drawdown', p.title || 'Prediction market', {
                 color: pnl >= 0 ? 'var(--green)' : 'var(--red)',
-                alpha: pnl >= 0 ? 'rgba(63,217,140,0.12)' : 'rgba(242,99,127,0.12)',
+                alpha: pnl >= 0 ? 'rgba(63,217,140,0.12)' : 'rgba(251,114,133,0.12)',
                 icon: pnl >= 0 ? 'up' : 'down',
                 meta: `${dashEsc(p.outcome || '-')} - ${dashSignedUsd(pnl)} unrealized`,
                 ts: Date.now() - (i * 60000),
@@ -12124,7 +12124,7 @@ async function predictionRenderCarry(seq) {
         if (seq !== _predictionIntelSeq) return;
         _predictionCarryCards = [predictionPulseItem('Carry Unavailable', 'Could not scan carry opportunities.', {
             color: 'var(--amber)',
-            alpha: 'rgba(233,185,79,0.12)',
+            alpha: 'rgba(251,146,60,0.12)',
             icon: 'hourglass',
             ts: Date.now()
         })];
@@ -12174,7 +12174,7 @@ async function predictionRefreshMarketMoves(opts={}) {
             _predictionPulseCards = [
                 predictionPulseItem('Market Moves Timeout', 'Market move refresh timed out. Market Pulse will retry every 5 minutes.', {
                     color: 'var(--amber)',
-                    alpha: 'rgba(233,185,79,0.12)',
+                    alpha: 'rgba(251,146,60,0.12)',
                     icon: 'hourglass',
                     ts: Date.now()
                 }),
@@ -13094,11 +13094,11 @@ function dashboardAllocationData() {
     const tokens = (data.tokens || []).reduce((s,t)=>s+Number(t.value||0),0);
     const etfs = (data.etfs || []).reduce((s,e)=>s+(Number(e.shares||0)*Number(e.currentPrice||0)),0);
     const rows = [
-        { label:'DeFi Positions', value:defi, color:'#6FA8FF', chartCategory:'defi' },
-        { label:'Prediction Markets', value:pm, color:'#9B8AE8', chartCategory:'prediction' },
-        ...(perps > 0 ? [{ label:'Perpetual DEXs', value:perps, color:'#9B8AE8', chartCategory:'perps', child:true }] : []),
-        { label:'Liquid Tokens', value:tokens, color:'#61A8F5', chartCategory:'tokens' },
-        { label:'ETF / Stocks', value:etfs, color:'#F0BE55', chartCategory:'etf' },
+        { label:'DeFi Positions', value:defi, color:'#57C8FF', chartCategory:'defi' },
+                { label:'Prediction Markets', value:pm, color:'#A78BFA', chartCategory:'prediction' },
+                ...(perps > 0 ? [{ label:'Perpetual DEXs', value:perps, color:'#A78BFA', chartCategory:'perps', child:true }] : []),
+                { label:'Liquid Tokens', value:tokens, color:'#38BDF8', chartCategory:'tokens' },
+                { label:'ETF / Stocks', value:etfs, color:'#FBBF24', chartCategory:'etf' },
     ];
     return rows.filter(x => x.value > 0);
 }
@@ -13267,7 +13267,7 @@ function renderDashboardPnlAttribution(force=false, opts={}) {
         const w = Math.min(100, Math.max(4, Math.abs(Number(x.pnl)||0) / maxAbs * 100)).toFixed(0);
         return `<div class="v5-pnl-row">
           <span class="v5-pnl-lab">${dashEsc(labelShort(x.label))}</span>
-          <span class="v5-pnl-bar"><i style="width:${w}%;background:${x.pnl>0?'#3FD98C':'#F2637F'}"></i></span>
+          <span class="v5-pnl-bar"><i style="width:${w}%;background:${x.pnl>0?'#34D399':'#FB7185'}"></i></span>
               <span class="v5-pnl-val ${cls}">${usdStr}</span>
               <span class="v5-pnl-pct ${cls}">${pctStr}</span>
         </div>`;
@@ -13312,7 +13312,7 @@ function updateCharts(force=false) {
             if (charts.portfolio) charts.portfolio.destroy();
             charts.portfolio = new Chart(chartEl, {
                 type: 'line',
-                data: { labels, datasets: [{ data: values, borderColor: '#6FA8FF', backgroundColor: 'rgba(111,168,255,0.16)', fill: true, pointRadius: 0, tension: 0.4, borderWidth: 2.5 }] },
+                data: { labels, datasets: [{ data: values, borderColor: '#57C8FF', backgroundColor: 'rgba(87,200,255,0.16)', fill: true, pointRadius: 0, tension: 0.4, borderWidth: 2.5 }] },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -14140,8 +14140,8 @@ function renderWatcherWalletSection(category, gridId, countId) {
     }
 
     const accentColor = category === 'yield' ? 'var(--teal)' : 'var(--fuchsia)';
-    const accentBg    = category === 'yield' ? 'rgba(111,168,255,0.1)' : 'rgba(155,138,232,0.1)';
-    const accentBdr   = category === 'yield' ? 'rgba(111,168,255,0.25)' : 'rgba(155,138,232,0.25)';
+    const accentBg    = category === 'yield' ? 'rgba(87,200,255,0.1)' : 'rgba(167,139,250,0.1)';
+    const accentBdr   = category === 'yield' ? 'rgba(87,200,255,0.25)' : 'rgba(167,139,250,0.25)';
     const debankLabel = category === 'yield' ? 'DeBank' : category === 'pm' ? 'Polymarket' : 'DeBank';
 
     grid.innerHTML = wallets.map(w => {
@@ -14578,9 +14578,9 @@ async function addOpinionWatchlistMarket(url) {
             const listEl = document.getElementById('opinionOutcomeList');
             listEl.innerHTML = result.multi.map((m, idx) => {
                 const isYes = (m.outcome || '').toLowerCase() === 'yes';
-                const pillColor = isYes ? 'rgba(63,217,140,0.15)' : 'rgba(242,99,127,0.15)';
+                const pillColor = isYes ? 'rgba(63,217,140,0.15)' : 'rgba(251,114,133,0.15)';
                 const pillText  = isYes ? 'var(--green)' : 'var(--red)';
-                const pillBorder= isYes ? 'rgba(63,217,140,0.3)' : 'rgba(242,99,127,0.3)';
+                const pillBorder= isYes ? 'rgba(63,217,140,0.3)' : 'rgba(251,114,133,0.3)';
                 const label     = m.outcomeLabel || m.outcome; // e.g. ">$2B" or "Yes"
                 const sublabel  = m.outcomeLabel ? m.outcome : ''; // "Yes"/"No" only when bucket exists
                 return `
@@ -15014,7 +15014,7 @@ function wlShowToast(title, msg, cardId) {
         const card = document.getElementById(`wl-card-${cardId}`);
         if (card) {
             card.style.borderColor = 'var(--amber)';
-            card.style.boxShadow   = '0 0 16px rgba(233,185,79,0.3)';
+            card.style.boxShadow   = '0 0 16px rgba(251,146,60,0.3)';
             setTimeout(() => { card.style.borderColor = ''; card.style.boxShadow = ''; }, 5000);
         }
     }
@@ -15084,7 +15084,7 @@ function wlShowFileServeInstructions() {
     const div = document.createElement('div');
     div.id = 'wl-serve-instructions';
     div.className = 'wl-toast';
-    div.style.cssText = 'max-width:380px;flex-direction:column;gap:0.5rem;border-color:var(--indigo);box-shadow:0 0 24px rgba(155,138,232,0.2),0 4px 20px rgba(0,0,0,0.5);';
+    div.style.cssText = 'max-width:380px;flex-direction:column;gap:0.5rem;border-color:var(--indigo);box-shadow:0 0 24px rgba(167,139,250,0.2),0 4px 20px rgba(0,0,0,0.5);';
     div.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
             <span style="font-size:0.8rem;font-weight:700;color:var(--indigo);">🖥️ Enable Browser Notifications</span>
@@ -15291,17 +15291,17 @@ function wlDrawChart(entry, canvasId) {
     const vals   = series.map(p => p.p);
     const isUp   = vals[vals.length - 1] >= vals[0];
     const color  = isNo
-        ? (isUp ? '#3FD98C' : '#F2637F')
-        : (isUp ? '#3FD98C' : '#F2637F');
+        ? (isUp ? '#34D399' : '#FB7185')
+                : (isUp ? '#34D399' : '#FB7185');
 
     _wlCharts[entry.id] = new Chart(canvas, {
         type: 'line',
         data: {
             labels,
             datasets: [{
-                data: vals, borderColor: '#61A8F5', borderWidth: 2,
+                data: vals, borderColor: '#38BDF8', borderWidth: 2,
                 pointRadius: 0, pointHoverRadius: 4,
-                pointHoverBackgroundColor: '#61A8F5',
+                                pointHoverBackgroundColor: '#38BDF8',
                 tension: 0.1, fill: false,
             }]
         },
@@ -15360,7 +15360,7 @@ function wlRedrawChart(entry) {
     const vals  = series.map(p => p.p);
     chart.data.labels                       = series.map(p => p.t);
     chart.data.datasets[0].data            = vals;
-    chart.data.datasets[0].borderColor     = '#61A8F5';
+    chart.data.datasets[0].borderColor     = '#38BDF8';
     chart.options.scales.y.min = Math.max(0, Math.min(...vals) - 0.02);
     chart.options.scales.y.max = Math.min(1, Math.max(...vals) + 0.02);
     chart.update('none');
@@ -15560,7 +15560,7 @@ function wlCardHTML(entry) {
         }).join('');
 
         return `
-        <div class="wl-card" id="wl-card-${entry.id}" style="border-color:rgba(233,185,79,0.15);">
+        <div class="wl-card" id="wl-card-${entry.id}" style="border-color:rgba(251,146,60,0.15);">
             <div class="wl-card-top">
                 <div class="wl-card-body">
                     <div class="wl-card-title">
@@ -15569,14 +15569,14 @@ function wlCardHTML(entry) {
                     </div>
                     <div class="wl-card-meta">
                         ${hasNo ? `
-                        <span style="display:inline-flex;border:1px solid rgba(233,185,79,0.3);border-radius:100px;overflow:hidden;font-size:0.7rem;">
+                        <span style="display:inline-flex;border:1px solid rgba(251,146,60,0.3);border-radius:100px;overflow:hidden;font-size:0.7rem;">
                             <button onclick="wlToggleSide('${entry.id}')"
-                                style="padding:2px 10px;background:${!isNo ? 'rgba(233,185,79,0.15)' : 'transparent'};color:${!isNo ? 'var(--orange)' : 'var(--t3)'};border:none;cursor:pointer;font-weight:700;font-size:0.7rem;transition:all 0.15s;">
+                                style="padding:2px 10px;background:${!isNo ? 'rgba(251,146,60,0.15)' : 'transparent'};color:${!isNo ? 'var(--orange)' : 'var(--t3)'};border:none;cursor:pointer;font-weight:700;font-size:0.7rem;transition:all 0.15s;">
                                 ${labelYes}</button>
                             <button onclick="wlToggleSide('${entry.id}')"
-                                style="padding:2px 10px;background:${isNo ? 'rgba(242,99,127,0.12)' : 'transparent'};color:${isNo ? 'var(--red)' : 'var(--t3)'};border:none;cursor:pointer;font-weight:700;font-size:0.7rem;transition:all 0.15s;">
+                                style="padding:2px 10px;background:${isNo ? 'rgba(251,114,133,0.12)' : 'transparent'};color:${isNo ? 'var(--red)' : 'var(--t3)'};border:none;cursor:pointer;font-weight:700;font-size:0.7rem;transition:all 0.15s;">
                                 ${labelNo}</button>
-                        </span>` : `<span class="wl-outcome-pill" style="background:rgba(233,185,79,0.12);color:var(--orange);border-color:rgba(233,185,79,0.25);">${entry.outcome}</span>`}
+                        </span>` : `<span class="wl-outcome-pill" style="background:rgba(251,146,60,0.12);color:var(--orange);border-color:rgba(251,146,60,0.25);">${entry.outcome}</span>`}
                         <span id="wl-no-price-${entry.id}" style="font-size:0.72rem;color:var(--t3);font-family:var(--ff-mono);">${otherPriceStr}</span>
                         <span style="font-size:0.68rem;color:var(--orange);font-weight:700;letter-spacing:0.05em;">OPINION</span>
                         <span>Added ${new Date(entry.addedAt).toLocaleDateString()}</span>
@@ -15610,7 +15610,7 @@ function wlCardHTML(entry) {
                     <input type="number" class="wl-alert-input" id="wl-alert-val-${entry.id}"
                         min="0.01" max="0.99" step="0.01" placeholder="0.75"
                         onkeydown="if(event.key==='Enter') wlAddAlert('${entry.id}')">
-                    <button class="wl-btn" onclick="wlAddAlert('${entry.id}')" style="border-color:rgba(233,185,79,0.3);color:var(--orange);">
+                    <button class="wl-btn" onclick="wlAddAlert('${entry.id}')" style="border-color:rgba(251,146,60,0.3);color:var(--orange);">
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                         Set Alert
                     </button>
@@ -15622,7 +15622,7 @@ function wlCardHTML(entry) {
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
                     Remove
                 </button>
-                <a href="${entry.url}" target="_blank" class="wl-btn" style="text-decoration:none;color:var(--orange);border-color:rgba(233,185,79,0.25);">
+                <a href="${entry.url}" target="_blank" class="wl-btn" style="text-decoration:none;color:var(--orange);border-color:rgba(251,146,60,0.25);">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                     Open on Opinion
                 </a>
@@ -15682,7 +15682,7 @@ function wlCardHTML(entry) {
                             class="${!isNo ? 'active' : ''}">${labelYes}</button>
                         <button id="wl-side-no-${entry.id}"
                             onclick="wlToggleSide('${entry.id}')"
-                            style="padding:2px 10px;background:${isNo ? 'rgba(242,99,127,0.12)' : 'transparent'};color:${isNo ? 'var(--red)' : 'var(--t3)'};border:none;cursor:pointer;font-weight:700;font-size:0.7rem;transition:all 0.15s;"
+                            style="padding:2px 10px;background:${isNo ? 'rgba(251,114,133,0.12)' : 'transparent'};color:${isNo ? 'var(--red)' : 'var(--t3)'};border:none;cursor:pointer;font-weight:700;font-size:0.7rem;transition:all 0.15s;"
                             class="${isNo ? 'active' : ''}">${labelNo}</button>
                     </span>` : `<span class="wl-outcome-pill">${entry.outcome}</span>`}
                     <span id="wl-no-price-${entry.id}" style="font-size:0.72rem;color:var(--t3);font-family:var(--ff-mono);">${otherPriceStr}</span>
@@ -19667,7 +19667,7 @@ async function fetchDailyNews(force = false) {
         if (!item) { target.style.display = 'none'; target.innerHTML = ''; return; }
         target.style.display = 'block';
         target.innerHTML = `
-            <a class="brief-news-card" href="${item.url}" target="_blank" rel="noopener" style="border-color:rgba(233,185,79,0.2)">
+            <a class="brief-news-card" href="${item.url}" target="_blank" rel="noopener" style="border-color:rgba(251,146,60,0.2)">
                 <span class="brief-news-card-tag kobeissi">⚡ Kobeissi</span>
                 <div class="brief-news-card-body">
                     <div class="brief-news-card-title">${dashNewsText(item.title)}</div>
@@ -19926,11 +19926,11 @@ function opinionAddWalletRow(value = '') {
             placeholder="0x…" value="${value}"
             style="flex:1;font-family:var(--ff-mono);font-size:0.82rem;">
         <button onclick="this.closest('div').remove()"
-            style="background:none;border:1px solid rgba(242,99,127,0.2);color:var(--t3);
+            style="background:none;border:1px solid rgba(251,114,133,0.2);color:var(--t3);
                    border-radius:var(--r-xs);padding:6px 9px;cursor:pointer;font-size:0.8rem;
                    flex-shrink:0;transition:all 0.14s;"
-            onmouseover="this.style.color='var(--red)';this.style.borderColor='rgba(242,99,127,0.5)'"
-            onmouseout="this.style.color='var(--t3)';this.style.borderColor='rgba(242,99,127,0.2)'"
+            onmouseover="this.style.color='var(--red)';this.style.borderColor='rgba(251,114,133,0.5)'"
+            onmouseout="this.style.color='var(--t3)';this.style.borderColor='rgba(251,114,133,0.2)'"
             title="Remove wallet">✕</button>`;
     container.appendChild(row);
     row.querySelector('input').focus();
@@ -26692,7 +26692,7 @@ function perpsBindEquityChartHover() {
             ? 'Exchange equity'
             : (_perpsEquityValueMode === 'pnl' ? 'PnL (hedge-neutral Δ)' : 'Hedge-neutral equity');
         let body = `<div style="color:#9dacbb;margin-bottom:0.15rem;">${dashEsc(bucketLabel)}</div>` +
-            `<div style="font-weight:800;color:#c4b5fd;">${perpsFmtUsd(hit.val)}</div>` +
+            `<div style="font-weight:800;color:#A78BFA;">${perpsFmtUsd(hit.val)}</div>` +
             `<div style="color:#9dacbb;font-size:0.68rem;margin-top:0.2rem;">${dashEsc(modeLabel)}</div>`;
         if (_perpsEquityValueMode === 'neutral' && Number.isFinite(rawEquity) && Math.abs(rawEquity - hit.val) > 0.005) {
             body += `<div style="color:#9dacbb;font-size:0.68rem;margin-top:0.15rem;">Exchange: ${perpsFmtUsd(rawEquity)} · adj ${perpsFmtUsd(adjust ?? (hit.val - rawEquity))}</div>`;
@@ -28347,7 +28347,7 @@ function perpsRenderPositionPerformanceChart(canvas, series, showFees = false) {
                     label: cumulativeLabel,
                     data: cumValues,
                     borderColor: '#a78bfa',
-                    backgroundColor: 'rgba(155,138,232,0.08)',
+                    backgroundColor: 'rgba(167,139,250,0.08)',
                     borderWidth: 2,
                     pointRadius: 0,
                     pointHitRadius: 8,
@@ -28366,7 +28366,7 @@ function perpsRenderPositionPerformanceChart(canvas, series, showFees = false) {
                 legend: { display: false },
                 tooltip: {
                     backgroundColor: 'rgba(8,16,22,0.98)',
-                    borderColor: 'rgba(155,138,232,0.28)',
+                    borderColor: 'rgba(167,139,250,0.28)',
                     borderWidth: 1,
                     titleFont: { family: 'monospace', size: 11 },
                     bodyFont: { family: 'monospace', size: 11 },
