@@ -20,6 +20,11 @@ const CHAINS = {
   arbitrum: { label: 'Arbitrum', host: 'https://arbitrum.blockscout.com', coinSymbol: 'ETH' },
 };
 
+const BROWSER_HEADERS = {
+  accept: 'application/json',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+};
+
 function first(value) {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -28,7 +33,7 @@ async function fetchJson(url, timeoutMs) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { headers: { accept: 'application/json' }, signal: ctl.signal });
+    const res = await fetch(url, { headers: BROWSER_HEADERS, signal: ctl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   } finally {
@@ -47,6 +52,37 @@ function rawToAmount(raw, decimals) {
 function toNum(v) {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
+}
+
+// Ethplorer free-API fallback for Ethereum mainnet (free key "freekey", rate-limited).
+// Used when Blockscout rejects the request (e.g. datacenter IP blocks -> HTTP 403).
+async function fetchEthplorerTokens(address) {
+  const url = `https://api.ethplorer.io/getAddressInfo/${address}?apiKey=freekey`;
+  const data = await fetchJson(url, 15000);
+  const out = [];
+  const ethPrice = toNum(data && data.ethPrice ? data.ethPrice.current : 0);
+  const ethAmount = toNum(data && data.ETH ? data.ETH.balance : 0);
+  if (ethAmount > 0 && ethPrice * ethAmount >= 1) {
+    out.push({ symbol: 'ETH', name: 'Ethereum native', contract: '', decimals: 18, amount: ethAmount, price: ethPrice, value: ethAmount * ethPrice });
+  }
+  for (const t of ((data && data.tokens) || [])) {
+    const token = t.token || {};
+    const decimals = toNum(token.decimals);
+    const amount = toNum(t.balance) / Math.pow(10, decimals || 18);
+    const price = toNum(t.tokenInfo ? t.tokenInfo.price : 0) || toNum(token.price);
+    const value = amount * price;
+    if (amount <= 0 || value < 1) continue;
+    out.push({
+      symbol: String(token.symbol || '').trim().toUpperCase() || String(token.address).slice(0, 6).toUpperCase(),
+      name: String(token.name || '').trim(),
+      contract: String(token.address || ''),
+      decimals,
+      amount,
+      price,
+      value,
+    });
+  }
+  return out.slice(0, 60);
 }
 
 async function handler(req, res) {
@@ -68,7 +104,18 @@ async function handler(req, res) {
     ]);
     if (results[0].status === 'rejected') {
       const err = results[0].reason || {};
-      throw new Error(`Scanner unreachable: ${err.message || 'token balances request failed'}`);
+      const reason = String(err.message || err || '');
+      if (chain === 'ethereum' && /403|401|429/.test(reason)) {
+        // Blockscout refusing datacenter IPs -> Ethplorer free fallback
+        try {
+          const tokens = await fetchEthplorerTokens(address);
+          res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
+          return res.status(200).json({ address, chain, tokens, source: 'ethplorer' });
+        } catch (e) {
+          throw new Error(`Scanner blockscout (${reason}) and ethplorer (${e.message}) both failed`);
+        }
+      }
+      throw new Error(`Scanner unreachable: ${reason || 'token balances request failed'}`);
     }
 
     const rows = Array.isArray(results[0].value) ? results[0].value : [];
