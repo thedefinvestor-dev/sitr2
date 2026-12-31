@@ -999,6 +999,71 @@ async function handleCronStatus(req, res) {
   }
 }
 
+// ── Wallet auto-scan (triggered by cron at 08:00) ──────────────────────────
+const WALLET_SCAN_MIN_VALUE = 10;
+const WALLET_GATEWAY_CHAIN_IDS = { ethereum: 1, base: 8453, arbitrum: 42161, polygon: 137, arc: 5042, bsc: 56 };
+const WALLET_GATEWAY_API_KEY = process.env.BLOCKSCOUT_API_KEY || '';
+
+async function scanWalletChain(addr, chainId) {
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 25000);
+    const r = await fetch(`https://api.blockscout.com/${chainId}/api/v2/addresses/${addr}/token-balances?apikey=${encodeURIComponent(WALLET_GATEWAY_API_KEY)}`, {
+      headers: { accept: 'application/json' }, signal: ctl.signal,
+    });
+    clearTimeout(timer);
+    if (!r.ok) return [];
+    const data = await r.json();
+    const rows = Array.isArray(data) ? data : [];
+    const tokens = [];
+    for (const t of rows) {
+      if (!t || !t.token || t.token.type !== 'ERC-20' || !(t.token.address_hash || t.token.address)) continue;
+      const sym = String(t.token.symbol || '').trim().toUpperCase();
+      if (!sym) continue;
+      const decimals = Number(t.token.decimals) || 18;
+      let amount = 0;
+      try { amount = Number(BigInt(String(t.value || '0'))) / Math.pow(10, decimals); } catch (e) { continue; }
+      const price = Number(t.token.exchange_rate) || 0;
+      const value = amount * price;
+      if (value >= WALLET_SCAN_MIN_VALUE) tokens.push({ symbol: sym, amount, price, value });
+    }
+    return tokens;
+  } catch (e) { return []; }
+}
+
+async function handleWalletScanCron(req, res) {
+  if (!WALLET_GATEWAY_API_KEY) {
+    return res.status(200).json({ ok: false, error: 'BLOCKSCOUT_API_KEY not configured' });
+  }
+  try {
+    const trackedRaw = await kvGet('vault:tracked_wallets');
+    let tracked = typeof trackedRaw === 'string' ? JSON.parse(trackedRaw) : trackedRaw;
+    if (!Array.isArray(tracked)) tracked = [];
+    if (!tracked.length) return res.status(200).json({ ok: true, scanned: 0, note: 'no tracked wallets' });
+    const results = [];
+    for (const addr of tracked.slice(0, 20)) {
+      if (!/^0x[a-fA-F0-9]{40}$/.test(String(addr || '').trim())) continue;
+      const merged = new Map();
+      for (const [ckey, cid] of Object.entries(WALLET_GATEWAY_CHAIN_IDS)) {
+        const tokens = await scanWalletChain(addr, cid);
+        for (const t of tokens) {
+          const prev = merged.get(t.symbol);
+          if (prev) { prev.amount += t.amount; prev.value += t.value; }
+          else merged.set(t.symbol, { ...t });
+        }
+      }
+      if (merged.size) {
+        await kvSet(`vault:wallet_tokens:${addr.toLowerCase()}`, JSON.stringify([...merged.values()]));
+      }
+      results.push({ address: addr.slice(0, 10) + '…', tokens: merged.size });
+    }
+    await kvSet('vault:last_wallet_scan_cron', String(Date.now()));
+    return res.status(200).json({ ok: true, scanned: tracked.length, wallets: results });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: (e && e.message) || 'wallet scan cron failed' });
+  }
+}
+
 module.exports = async function handler(req, res) {
   // CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -1016,6 +1081,9 @@ module.exports = async function handler(req, res) {
   if (req.query?.cronStatus === '1') {
     return handleCronStatus(req, res);
   }
+    if (req.query?.walletScanCron === '1') {
+      return handleWalletScanCron(req, res);
+    }
 
   // ── GET — load all vault data back to the browser ─────────────────────────
   if (req.method === 'GET') {
@@ -1348,6 +1416,10 @@ module.exports = async function handler(req, res) {
       await kvSet('vault:opportunitymonitors', JSON.stringify(body.opportunityMonitors));
       saved.opportunityMonitors = true;
     }
+        if (body.trackedWallets) {
+          await kvSet('vault:tracked_wallets', JSON.stringify(body.trackedWallets));
+          saved.trackedWallets = true;
+        }
 
     if (body.eventHistory) {
       // Keep only last 48h. Event-log dedupe happens server-side in lib/event-log.
