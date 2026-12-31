@@ -821,6 +821,10 @@ function normalizePortfolioData() {
     if (!Array.isArray(data.defiPanelNotes)) data.defiPanelNotes = [];
     if (!Array.isArray(data.stablecoinMonitors)) data.stablecoinMonitors = [];
     if (!Number.isFinite(Number(data.etfRealizedPnl))) data.etfRealizedPnl = 0;
+    // Ensure every ETF has a unique _id for permanent deletion tracking
+    for (const e of data.etfs) {
+        if (!e._id) e._id = crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+    }
     for (const protocol of data.protocols) {
         for (const sec of protocol.sections || []) {
             for (const pos of sec.positions || []) {
@@ -840,12 +844,15 @@ function mergeEtfPositions(localEtfs = [], incomingEtfs = []) {
         const key = etfMergeKey(incoming);
         if (key && !incomingByKey.has(key)) incomingByKey.set(key, incoming);
     }
+    const deletedIds = new Set(data.deletedEtfs || []);
     const merged = [];
     const seen = new Set();
     for (const local of Array.isArray(localEtfs) ? localEtfs : []) {
         const key = etfMergeKey(local);
         const incoming = key ? incomingByKey.get(key) : null;
         if (key) seen.add(key);
+        // Skip ETFs that were explicitly deleted (permanent — never reappear)
+        if (local._id && deletedIds.has(local._id)) continue;
         if (!incoming) {
             merged.push(local);
             continue;
@@ -874,15 +881,25 @@ function mergeEtfPositions(localEtfs = [], incomingEtfs = []) {
     }
     for (const incoming of Array.isArray(incomingEtfs) ? incomingEtfs : []) {
         const key = etfMergeKey(incoming);
-        if (key && !seen.has(key)) {
-                // Skip if user explicitly deleted this position
-                const deleted = (data.deletedEtfs || []).includes(key);
-                if (!deleted) {
-                    merged.push({
-                        ...incoming,
-                        logoSymbol: etfLogoSymbolFor(incoming.ticker, incoming) || incoming.logoSymbol || incoming.ticker
-                    });
-                }
+        if (key && !seen.has(key) && !(incoming._id && deletedIds.has(incoming._id))) {
+            merged.push({
+                ...incoming,
+                logoSymbol: etfLogoSymbolFor(incoming.ticker, incoming) || incoming.logoSymbol || incoming.ticker
+            });
+        }
+    }
+    // Garbage-collect deletion markers whose ETF no longer exists in local or incoming data.
+    // Once an ETF is absent from both sources it can never reappear, so the marker is safe to drop.
+    if (data.deletedEtfs?.length) {
+        const activeIds = new Set();
+        for (const e of localEtfs) if (e._id) activeIds.add(e._id);
+        for (const e of incomingEtfs) if (e._id) activeIds.add(e._id);
+        const before = data.deletedEtfs.length;
+        data.deletedEtfs = data.deletedEtfs.filter(id => activeIds.has(id));
+        if (data.deletedEtfs.length < before) {
+            // If we cleaned up markers, ensure the server gets the updated list.
+            // (saveData will be called by the caller after merge, but we persist locally now.)
+            try { localStorage.setItem('portfolio-data-pro', JSON.stringify(data)); } catch (e) {}
         }
     }
     return merged;
@@ -1422,6 +1439,12 @@ function applyCloudPortfolioAux(parsed) {
 function mergeCloudPortfolio(parsed) {
     if (!parsed || !portfolioHasEntries(parsed)) return false;
     parsed.polymarketWallets = mergeWalletAddresses(data.polymarketWallets, parsed.polymarketWallets);
+    // Merge deleted ETF markers so deletions made on other devices survive the cloud merge
+    const localDeleted = Array.isArray(data.deletedEtfs) ? data.deletedEtfs : [];
+    const serverDeleted = Array.isArray(parsed.deletedEtfs) ? parsed.deletedEtfs : [];
+    const mergedDeleted = [...new Set([...localDeleted, ...serverDeleted])];
+    data.deletedEtfs = mergedDeleted;
+    parsed.deletedEtfs = mergedDeleted;
     parsed.etfs = mergeEtfPositions(data.etfs, parsed.etfs);
     const walletSnap = perpsSnapshotLocalWallet();
     const perpsConfig = parsed._perpsConfig && typeof parsed._perpsConfig === 'object' ? parsed._perpsConfig : null;
@@ -4734,6 +4757,7 @@ async function addETF() {
             match.updatedAt = Date.now();
         } else {
             data.etfs.push({
+                _id: crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)),
                 ticker,
                 shares,
                 avgPrice: newAvgPrice,
@@ -4884,9 +4908,10 @@ function closeEtfCloseMenu() {
 function finalizeEtfPositionClose(index, realize) {
     const position = data.etfs?.[index];
     if (!position) return;
-    const key = etfMergeKey(position);
-    if (!Array.isArray(data.deletedEtfs)) data.deletedEtfs = [];
-    if (key) data.deletedEtfs.push(key);
+    if (position._id) {
+        if (!Array.isArray(data.deletedEtfs)) data.deletedEtfs = [];
+        if (!data.deletedEtfs.includes(position._id)) data.deletedEtfs.push(position._id);
+    }
     if (realize) {
         const shares = Number(position.shares || 0);
         const currentPrice = Number(position.currentPrice || 0);
@@ -30910,6 +30935,10 @@ function holdingsMenuDelete(cat, idx) {
     } else if (cat === 'stocks') {
         const etf = data.etfs[idx];
         if (!etf || !confirm('Delete ' + (etf.ticker || 'this stock') + '?')) return;
+        if (etf._id) {
+            if (!Array.isArray(data.deletedEtfs)) data.deletedEtfs = [];
+            if (!data.deletedEtfs.includes(etf._id)) data.deletedEtfs.push(etf._id);
+        }
         data.etfs.splice(idx, 1);
         saveData(); updateUI();
     }
