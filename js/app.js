@@ -2894,8 +2894,8 @@ async function fetchPolymarketPositions(options = {}) {
         return;
     }
 
-    const posUrl = "https://data-api.polymarket.com/positions";
-            const posUrlV2 = "https://data-api.polymarket.com/v2/positions";
+    const posUrl = "https://data-api.polymarket.com/v2/positions";
+            const posUrlV1 = "https://data-api.polymarket.com/positions";
 
     let aggregatedPositions = [];
     let errors = 0;
@@ -2928,26 +2928,6 @@ async function fetchPolymarketPositions(options = {}) {
                 console.warn(`Fetch attempt failed (proxy: ${proxy(url).slice(0,60)}…):`, e.message);
             }
         }
-            // If v1 URL failed (410 Gone), try v2
-            if (url.startsWith(posUrl) && !url.startsWith(posUrlV2)) {
-                const v2Url = url.replace(posUrl, posUrlV2);
-                for (const proxy of PROXIES) {
-                    try {
-                        const res = await fetch(proxy(v2Url), { signal: AbortSignal.timeout(12000) });
-                        if (!res.ok) continue;
-                        const raw = await res.json();
-                        if (raw && typeof raw === 'object' && 'contents' in raw && typeof raw.contents === 'string') {
-                            return JSON.parse(raw.contents);
-                        }
-                        if (raw && typeof raw === 'object' && raw.error && !Array.isArray(raw) && Object.keys(raw).length <= 2) {
-                            continue;
-                        }
-                        return raw;
-                    } catch (e) {
-                        console.warn(`v2 fetch attempt failed (proxy: ${proxy(v2Url).slice(0,60)}…):`, e.message);
-                    }
-                }
-            }
         throw new Error(`All proxy attempts failed for: ${url}`);
     }
 
@@ -2971,16 +2951,20 @@ async function fetchPolymarketPositions(options = {}) {
             for (let i = 0; i < wallets.length; i++) {
                 const wallet = wallets[i];
                 if (loadingStatus) loadingStatus.textContent = `Syncing positions ${i + 1}/${wallets.length}...`;
-                let limit = 100, offset = 0;
 
                 try {
+                            let cursor = null;
                     while (true) {
-                        const params = new URLSearchParams({ user: wallet, limit: limit, offset: offset, sortBy: 'TOKENS', sortDirection: 'DESC' });
+                                        const params = new URLSearchParams({ user: wallet, status: 'OPEN', limit: '200' });
+                                        if (cursor) params.set('cursor', cursor);
                         const responseData = await smartFetch(`${posUrl}?${params.toString()}`);
-                        if (!responseData || responseData.length === 0) break;
-                        aggregatedPositions.push(...responseData.map(p => ({...p, _wallet: wallet})));
-                        if (responseData.length < limit) break;
-                        offset += limit;
+                                        if (!responseData) break;
+                                        // v2 shared envelope: { data: [...] }
+                                        const items = Array.isArray(responseData) ? responseData : (Array.isArray(responseData?.data) ? responseData.data : []);
+                                        if (!items.length) break;
+                                        aggregatedPositions.push(...items.map(p => ({...p, _wallet: wallet})));
+                                        cursor = responseData?.cursor || null;
+                                        if (!cursor) break;
                     }
                 } catch (err) { console.error(`Pos sync error ${wallet}:`, err); errors++; }
             }
@@ -2989,25 +2973,25 @@ async function fetchPolymarketPositions(options = {}) {
         // Process Positions Data
         data.predictionMarkets = aggregatedPositions.map(pos => {
             const size = parseFloat(pos.size || 0);
-            const avgPrice = parseFloat(pos.avgPrice || 0);
-            const currentValue = parseFloat(pos.currentValue || 0);
+                    const avgPrice = parseFloat(pos.avg_price || pos.avgPrice || 0);
+                    const currentValue = parseFloat(pos.current_value || pos.currentValue || 0);
             return {
                 title: pos.title || "Unknown Market",
                 outcome: pos.outcome || "N/A",
                 size: size,
                 avgPrice: avgPrice,
                 currentValue: currentValue,
-                currentPrice: size > 0 ? currentValue / size : 0,
-                unrealizedPnl: currentValue - (size * avgPrice),
-                realizedPnl: 0,
+                        currentPrice: size > 0 ? currentValue / size : parseFloat(pos.current_price || pos.currentPrice || 0),
+                        unrealizedPnl: parseFloat(pos.unrealized_pnl || pos.unrealizedPnl || 0) || (currentValue - (size * avgPrice)),
+                        realizedPnl: parseFloat(pos.realized_pnl || pos.realizedPnl || 0),
                 wallet: pos._wallet,
-                asset: pos.asset || pos.tokenId || pos.token_id || pos.clobTokenId || '',
-                marketId: pos.marketId || pos.conditionId || pos.condition_id || '',
-                slug: pos.slug || pos.marketSlug || pos.market_slug || '',
-                marketSlug: pos.marketSlug || pos.market_slug || pos.slug || '',
-                eventSlug: pos.eventSlug || pos.event_slug || '',
-                marketUrl: pos.marketUrl || pos.url || '',
-                marketIcon: pos.marketIcon || pos.icon || pos.image || pos.eventIcon || pos.thumbnail || pos.logo || ''
+                        asset: pos.asset || pos.token_id || pos.tokenId || pos.clobTokenId || '',
+                        marketId: pos.condition_id || pos.conditionId || pos.market_id || pos.marketId || '',
+                        slug: pos.slug || pos.market_slug || pos.marketSlug || '',
+                        marketSlug: pos.market_slug || pos.marketSlug || pos.slug || '',
+                        eventSlug: pos.event_slug || pos.eventSlug || '',
+                        marketUrl: pos.market_url || pos.marketUrl || pos.url || '',
+                        marketIcon: pos.market_icon || pos.marketIcon || pos.icon || pos.image || pos.event_icon || pos.eventIcon || pos.thumbnail || pos.logo || ''
             };
         });
 

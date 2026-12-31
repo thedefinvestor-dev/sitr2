@@ -515,16 +515,6 @@ async function fetchPolymarketJson(url, timeoutMs=12000) {
               headers: { ...PM_AUTH_HEADERS, accept: 'application/json' },
         signal: controller.signal
       });
-      // If v1 endpoint returns 410 (Gone), retry with v2 URL
-      if (response.status === 410) {
-        const v2Url = new URL(url.toString().replace('/positions', '/v2/positions'));
-        const v2Response = await fetch(v2Url, {
-          headers: { ...PM_AUTH_HEADERS, accept: 'application/json' },
-          signal: controller.signal
-        });
-        if (!v2Response.ok) throw new Error(`Polymarket v2 returned HTTP ${v2Response.status}`);
-        return await v2Response.json();
-      }
       if (!response.ok) throw new Error(`Polymarket returned HTTP ${response.status}`);
       return await response.json();
     } catch(e) {
@@ -551,19 +541,28 @@ async function mapLimit(items, limit, worker) {
 async function fetchMarketMovePositions(wallets) {
   const allPositions = [];
   for (const wallet of wallets) {
-    let offset = 0;
+    let cursor = null;
     let pages = 0;
-    while (pages < 8) {
-      const url = new URL('https://data-api.polymarket.com/positions');
+    const MAX_PAGES = 8;
+    while (pages < MAX_PAGES) {
+      const url = new URL('https://data-api.polymarket.com/v2/positions');
       url.searchParams.set('user', wallet);
-      url.searchParams.set('limit', '100');
-      url.searchParams.set('offset', String(offset));
-      url.searchParams.set('sizeThreshold', '0.01');
-      const page = await fetchPolymarketJson(url, 12000);
-      if (!Array.isArray(page) || !page.length) break;
-      allPositions.push(...page.map(p => ({ ...p, _wallet: wallet })));
-      if (page.length < 100) break;
-      offset += 100;
+      url.searchParams.set('status', 'OPEN');
+      url.searchParams.set('limit', '200');
+      if (cursor) url.searchParams.set('cursor', cursor);
+      let page;
+      try {
+        page = await fetchPolymarketJson(url, 15000);
+      } catch (e) {
+        break;
+      }
+      if (!page) break;
+      // v2 shared response envelope: { data: [...] } or bare array
+      const items = Array.isArray(page) ? page : (Array.isArray(page?.data) ? page.data : []);
+      if (!items.length) break;
+      allPositions.push(...items.map(p => ({ ...p, _wallet: wallet })));
+      cursor = page?.cursor || null;
+      if (!cursor) break;
       pages++;
     }
   }
