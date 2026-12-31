@@ -1091,6 +1091,11 @@ module.exports = async function handler(req, res) {
       const tokens = typeof raw === 'string' ? JSON.parse(raw) : (Array.isArray(raw) ? raw : []);
       return res.status(200).json(tokens);
     }
+    if (req.query?.getTrackedWallets === '1') {
+      const raw = await kvGet('vault:tracked_wallets');
+      const list = typeof raw === 'string' ? JSON.parse(raw) : (Array.isArray(raw) ? raw : []);
+      return res.status(200).json(list);
+    }
 
   // ── GET — load all vault data back to the browser ─────────────────────────
   if (req.method === 'GET') {
