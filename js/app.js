@@ -697,26 +697,31 @@ function updateLogoStatus(state, text) {
 // LOGO BUILDER
 // =============================================================================
 function setCustomLogo(symbol) {
-    const url = prompt('Enter a logo image URL for ' + symbol.toUpperCase() + '\n(Paste a direct image URL, e.g. from a website)', '');
-    if (!url) return;
-    if (!Array.isArray(data.customLogos)) {
-        if (data.customLogos && typeof data.customLogos === 'object') {} 
-        else data.customLogos = {};
+    const upper = String(symbol || '').toUpperCase();
+    const url = prompt('Enter a logo image URL for ' + upper + '\n(Paste a direct image URL, e.g. from a website)', '');
+    if (!url || !url.trim()) return;
+    if (!data.customLogos || typeof data.customLogos !== 'object' || Array.isArray(data.customLogos)) {
+        data.customLogos = {};
     }
-    data.customLogos[symbol.toUpperCase()] = url;
-    LogoEngine.setLogoCache('token:' + symbol.toUpperCase(), url);
+    data.customLogos[upper] = url.trim();
+    LogoEngine.setLogoCache('token:' + upper, url.trim());
     saveData();
-    updateUI();
+    // Force immediate re-render of logos
+    renderHoldingsTable();
 }
 
 function makeLogo(symbol, isProtocol = false, size = 40) {
     const upper = String(symbol || '').toUpperCase();
+    // Check custom logos first (user-set via logo picker)
     const customLogo = data?.customLogos?.[upper];
-    const fallback = customLogo || LogoEngine.makeSvgFallback(
+    // Fall back to auto-resolved logo cache, then SVG
+    const cached = customLogo || LogoEngine._peekTokenImage(upper);
+    const fallback = cached || LogoEngine.makeSvgFallback(
         isProtocol ? symbol.charAt(0).toUpperCase() : symbol.substring(0, 4).toUpperCase(),
         symbol
     );
-    return `<div class="token-logo" style="width:${size}px;height:${size}px;flex-shrink:0;overflow:hidden;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="setCustomLogo('${dashEsc(upper)}')" title="Click to set custom logo">
+    // Use onclick instead of onerror so user can manually set any URL
+    return `<div class="token-logo" style="width:${size}px;height:${size}px;flex-shrink:0;overflow:hidden;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="setCustomLogo('${dashEsc(upper)}')" title="Click to set custom logo for ${upper}">
         <img data-logo-symbol="${symbol}" data-logo-type="${isProtocol ? 'protocol' : 'token'}"
              src="${fallback}" alt="${symbol}"
              style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
