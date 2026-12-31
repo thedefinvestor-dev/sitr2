@@ -696,12 +696,27 @@ function updateLogoStatus(state, text) {
 // =============================================================================
 // LOGO BUILDER
 // =============================================================================
+function setCustomLogo(symbol) {
+    const url = prompt('Enter a logo image URL for ' + symbol.toUpperCase() + '\n(Paste a direct image URL, e.g. from a website)', '');
+    if (!url) return;
+    if (!Array.isArray(data.customLogos)) {
+        if (data.customLogos && typeof data.customLogos === 'object') {} 
+        else data.customLogos = {};
+    }
+    data.customLogos[symbol.toUpperCase()] = url;
+    LogoEngine.setLogoCache('token:' + symbol.toUpperCase(), url);
+    saveData();
+    updateUI();
+}
+
 function makeLogo(symbol, isProtocol = false, size = 40) {
-    const fallback = LogoEngine.makeSvgFallback(
+    const upper = String(symbol || '').toUpperCase();
+    const customLogo = data?.customLogos?.[upper];
+    const fallback = customLogo || LogoEngine.makeSvgFallback(
         isProtocol ? symbol.charAt(0).toUpperCase() : symbol.substring(0, 4).toUpperCase(),
         symbol
     );
-    return `<div class="token-logo" style="width:${size}px;height:${size}px;flex-shrink:0;overflow:hidden;border-radius:50%;display:flex;align-items:center;justify-content:center;">
+    return `<div class="token-logo" style="width:${size}px;height:${size}px;flex-shrink:0;overflow:hidden;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="setCustomLogo('${dashEsc(upper)}')" title="Click to set custom logo">
         <img data-logo-symbol="${symbol}" data-logo-type="${isProtocol ? 'protocol' : 'token'}"
              src="${fallback}" alt="${symbol}"
              style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
@@ -855,10 +870,14 @@ function mergeEtfPositions(localEtfs = [], incomingEtfs = []) {
     for (const incoming of Array.isArray(incomingEtfs) ? incomingEtfs : []) {
         const key = etfMergeKey(incoming);
         if (key && !seen.has(key)) {
-            merged.push({
-                ...incoming,
-                logoSymbol: etfLogoSymbolFor(incoming.ticker, incoming) || incoming.logoSymbol || incoming.ticker
-            });
+                // Skip if user explicitly deleted this position
+                const deleted = (data.deletedEtfs || []).includes(key);
+                if (!deleted) {
+                    merged.push({
+                        ...incoming,
+                        logoSymbol: etfLogoSymbolFor(incoming.ticker, incoming) || incoming.logoSymbol || incoming.ticker
+                    });
+                }
         }
     }
     return merged;
@@ -4860,6 +4879,9 @@ function closeEtfCloseMenu() {
 function finalizeEtfPositionClose(index, realize) {
     const position = data.etfs?.[index];
     if (!position) return;
+    const key = etfMergeKey(position);
+    if (!Array.isArray(data.deletedEtfs)) data.deletedEtfs = [];
+    if (key) data.deletedEtfs.push(key);
     if (realize) {
         const shares = Number(position.shares || 0);
         const currentPrice = Number(position.currentPrice || 0);
@@ -13019,7 +13041,10 @@ async function fetchEtfQuoteSeries(row, cfg) {
             signal:AbortSignal.timeout(20000)
         });
         const payload = await res.json().catch(() => ({}));
-        if (!res.ok) return []; // skip failed tickers instead of throwing
+        if (!res.ok) {
+            console.warn('[etf-pnl] Yahoo 404 for', ticker, payload.error || `HTTP ${res.status}`);
+            return []; // skip failed tickers instead of crashing the chart
+        }
         const result = payload?.chart?.result?.[0];
         const timestamps = Array.isArray(result?.timestamp) ? result.timestamp : [];
         const closes = result?.indicators?.quote?.[0]?.close || [];
@@ -13029,13 +13054,17 @@ async function fetchEtfQuoteSeries(row, cfg) {
             if (!Number.isFinite(ts) || !Number.isFinite(close) || close <= 0) return null;
             return { ts, pnl:(row.shares * close) - row.cost };
         }).filter(Boolean);
-        if (!points.length) return [];
+        if (!points.length) {
+            console.warn('[etf-pnl] Yahoo returned no valid price points for', ticker);
+            return [];
+        }
         if (cfg.startMs) points = points.filter(point => point.ts >= cfg.startMs);
         if (row.currentPrice > 0) points.push({ ts:Date.now(), pnl:(row.shares * row.currentPrice) - row.cost });
         points.sort((a,b) => a.ts - b.ts);
         return points;
     } catch(e) {
-        return []; // network error — skip this ticker
+        console.warn('[etf-pnl] fetch failed for', ticker, e.message);
+        return [];
     }
 }
 

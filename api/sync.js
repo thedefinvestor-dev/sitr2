@@ -498,12 +498,12 @@ async function fetchWalletPnl(wallet, interval, fidelity) {
     }
     if (!rows) throw new Error('Polymarket PNL returned empty response');
     if (!Array.isArray(rows)) {
-          // v2 response shape: { data: { points: [{ timestamp, realized_market_pnl, unrealized_pnl, ... }] } }
-          // Older v2 shape: rows array directly, or rows.data array
+          // v2 response shape: { data: { points: [{ timestamp, trade_pnl, position_pnl, realized_market_pnl, unrealized_pnl, ... }] } }
           if (rows?.data?.points && Array.isArray(rows.data.points)) {
             rows = rows.data.points.map(pt => ({
               t: pt.timestamp,
-              p: Number(pt.realized_market_pnl || 0) + Number(pt.realized_lp_pnl || 0) + Number(pt.realized_combo_pnl || 0) + Number(pt.unrealized_pnl || 0) + Number(pt.fees_refunded || 0) + Number(pt.maker_rebate || 0) + Number(pt.realized_pnl || 0)
+              // Use trade_pnl (matches Polymarket website total PNL). Fall back to position_pnl, then realized+unrealized.
+              p: Number(pt.trade_pnl ?? pt.position_pnl ?? (Number(pt.realized_pnl || 0) + Number(pt.unrealized_pnl || 0)))
             }));
           } else if (rows?.data && Array.isArray(rows.data)) rows = rows.data;
       else if (rows?.points && Array.isArray(rows.points)) rows = rows.points;
@@ -917,8 +917,16 @@ async function getPolymarketMarketMoves(query) {
             url.searchParams.set('fidelity', '1h');
         const hist = await fetchPolymarketJson(url, 10000);
             const history = (hist?.data || hist?.history || []);
-            const first = history.length ? history[0] : null;
-            const price24hAgo = Number(first?.c ?? first?.p ?? first?.price ?? 0);
+            // Find price point closest to 24h ago
+            const target = (Date.now() / 1000) - 86400;
+            let closest = null;
+            let closestDist = Infinity;
+            for (const h of history) {
+              const ts = Number(h.t || h.timestamp || 0);
+              const dist = Math.abs(ts - target);
+              if (dist < closestDist) { closestDist = dist; closest = h; }
+            }
+            const price24hAgo = Number(closest?.c ?? closest?.p ?? closest?.price ?? 0);
         const curPrice = pos.size > 0 ? pos.currentValue / pos.size : 0;
         if (!price24hAgo || !curPrice) return null;
         const pctChange = ((curPrice - price24hAgo) / price24hAgo) * 100;
