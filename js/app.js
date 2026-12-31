@@ -1507,6 +1507,34 @@ async function loadData() {
 
     // 2. Paint cached portfolio BEFORE tab/watcher/perps setup (refresh must not blank on throw)
     paintPortfolioFromLocal();
+
+        // 2b. Fetch KV-stored wallet scan tokens for any tracked addresses and merge into holdings
+        try {
+            const tracked = loadTrackedWallets();
+            if (tracked.length && location.protocol !== 'file:') {
+                fetch('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trackedWallets: tracked }), keepalive: true }).catch(() => {});
+                // Parallel fetch each tracked wallet's KV tokens
+                const kvResults = await Promise.all(tracked.map(async (addr) => {
+                    try {
+                        const r = await fetch('/api/sync?walletTokens=' + encodeURIComponent(addr), { signal: AbortSignal.timeout(15000) });
+                        if (!r.ok) return null;
+                        return await r.json();
+                    } catch(e) { return null; }
+                }));
+                let changed = false;
+                kvResults.forEach(rows => {
+                    if (!Array.isArray(rows) || !rows.length) return;
+                    rows.forEach(t => {
+                        if (t.symbol && Number(t.value) > 0) {
+                            mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0,
+                                { source: { type: 'wallet', address: addr, chain: 'cron' } });
+                            changed = true;
+                        }
+                    });
+                });
+                if (changed) { saveData(); normalizePortfolioData(); paintPortfolioFromLocal(); }
+            }
+        } catch (e) { console.warn('[Vault] tracked wallet tokens load failed:', e); }
     updateLogoStatus('ready', '');
     if (location.protocol !== 'file:') hydrateLogoCacheFromCloud().catch(() => {});
 

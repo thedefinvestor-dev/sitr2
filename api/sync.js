@@ -1084,6 +1084,13 @@ module.exports = async function handler(req, res) {
     if (req.query?.walletScanCron === '1') {
       return handleWalletScanCron(req, res);
     }
+    if (req.query?.walletTokens) {
+      const walletAddr = String(req.query.walletTokens).trim().toLowerCase();
+      if (!/^0x[a-f0-9]{40}$/.test(walletAddr)) return res.status(400).json({ error: 'invalid address' });
+      const raw = await kvGet('vault:wallet_tokens:' + walletAddr);
+      const tokens = typeof raw === 'string' ? JSON.parse(raw) : (Array.isArray(raw) ? raw : []);
+      return res.status(200).json(tokens);
+    }
 
   // ── GET — load all vault data back to the browser ─────────────────────────
   if (req.method === 'GET') {
