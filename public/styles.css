@@ -8116,8 +8116,8 @@ body[data-active-tab="loops"] .page-content,
   #overviewTab .alloc-pnl-body .apn-val.neu { color:rgba(236,238,248,0.5); }
   #overviewTab .alloc-pnl-body .apn-bar { height:2px; border-radius:99px; background:rgba(255,255,255,0.018); overflow:hidden; grid-column:1 / -1; margin-top:1px; }
   #overviewTab .alloc-pnl-body .apn-bar i { display:block; height:100%; border-radius:99px; }
-  #overviewTab .dash-event-panel .dash-event-list { max-height:340px; overflow:auto; }
-      #overviewTab .dash-event-panel .daily-brief { padding:0.3rem 0.85rem 0.5rem; max-height:340px; overflow:auto; }
+  #overviewTab .dash-event-panel .dash-event-list { max-height:520px; overflow:auto; }
+        #overviewTab .dash-event-panel .daily-brief { padding:0.3rem 0.85rem 0.45rem; max-height:520px; overflow:auto; }
     #overviewTab .dash-daily .brief-news-section { padding:0; margin:0; }
     #overviewTab .dash-daily .brief-section-label { margin-bottom:0.35rem !important; font-size:0.65rem; }
 
@@ -8125,10 +8125,10 @@ body[data-active-tab="loops"] .page-content,
   #overviewTab .v5-grid { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(0,1fr); gap:14px; align-items:stretch; }
   #overviewTab .v5-left { display:flex; flex-direction:column; gap:12px; min-width:0; }
   #overviewTab .v5-right { display:flex; flex-direction:column; gap:12px; min-width:0; }
-  #overviewTab .v5-right .dash-event-panel { flex:0 0 auto; display:flex; flex-direction:column; min-height:440px; max-height:440px; }
+  #overviewTab .v5-right .dash-event-panel { flex:0 0 auto; display:flex; flex-direction:column; min-height:620px; max-height:620px; }
     #overviewTab .v5-right .dash-info-pane { flex:1; min-height:0; overflow:hidden; }
-      #overviewTab .dash-event-panel .dash-event-list { max-height:340px; overflow:auto; }
-      #overviewTab .dash-event-panel .daily-brief { padding:0.3rem 0.85rem 0.5rem; max-height:340px; overflow:auto; }
+      #overviewTab .dash-event-panel .dash-event-list { max-height:520px; overflow:auto; }
+          #overviewTab .dash-event-panel .daily-brief { padding:0.3rem 0.85rem 0.45rem; max-height:520px; overflow:auto; }
 
   #overviewTab .v5-kpi-row { display:grid; grid-template-columns:0.98fr 0.94fr 1.08fr; gap:14px; }
     #overviewTab .v5-kpi-empty { min-height:56px; }
