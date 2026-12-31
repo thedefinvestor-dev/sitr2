@@ -8132,6 +8132,145 @@ body[data-active-tab="loops"] .page-content,
 
   #overviewTab .v5-kpi-row { display:grid; grid-template-columns:0.98fr 0.94fr 1.08fr; gap:14px; }
     #overviewTab .v5-kpi-empty { min-height:40px; }
+
+      /* ══ Smart Money Trades widget ════════════════════════════════════ */
+      #overviewTab .v5-kpi-smart-money {
+        overflow: hidden; display:flex; flex-direction:column; gap:0; padding:0.45rem 0.55rem 0.35rem;
+        min-height:0; max-height:none;
+      }
+      #overviewTab .v5-kpi-smart-money .sm-header {
+        display:flex; align-items:flex-start; justify-content:space-between; gap:0.4rem;
+      }
+      #overviewTab .v5-kpi-smart-money .sm-header-left { display:flex; flex-direction:column; gap:1px; min-width:0; }
+      #overviewTab .v5-kpi-smart-money .sm-title-row { display:flex; align-items:center; gap:0.3rem; }
+      #overviewTab .v5-kpi-smart-money .sm-title { font:800 0.62rem var(--ff-mono); letter-spacing:0.06em; color:#fff; }
+      #overviewTab .v5-kpi-smart-money .sm-info-icon { color:var(--t3); cursor:help; font-size:0.6rem; line-height:1; }
+      #overviewTab .v5-kpi-smart-money .sm-subtitle { font:500 0.58rem var(--ff-mono); color:var(--t3); letter-spacing:0.04em; }
+      #overviewTab .v5-kpi-smart-money .sm-add-btn {
+        background:var(--surf-3); border:1px solid var(--border); border-radius:6px; padding:3px; cursor:pointer;
+        display:flex; align-items:center; justify-content:center; color:var(--t2); flex-shrink:0;
+        transition:border-color 0.15s,color 0.15s;
+      }
+      #overviewTab .v5-kpi-smart-money .sm-add-btn:hover { border-color:var(--border-hi); color:#fff; }
+      #overviewTab .v5-kpi-smart-money .sm-add-btn svg { display:block; width:12px; height:12px; }
+
+      /* Filters */
+      #overviewTab .v5-kpi-smart-money .sm-filters {
+        display:flex; gap:4px; margin:0.3rem 0 0.2rem; flex-wrap:wrap;
+      }
+      #overviewTab .v5-kpi-smart-money .sm-filter-chip {
+        font:600 0.58rem var(--ff-mono); letter-spacing:0.04em; color:var(--t3);
+        background:transparent; border:1px solid var(--border); border-radius:4px;
+        padding:1px 6px; cursor:pointer; transition:all 0.15s;
+      }
+      #overviewTab .v5-kpi-smart-money .sm-filter-chip:hover { border-color:var(--border-mid); color:var(--t2); }
+      #overviewTab .v5-kpi-smart-money .sm-filter-chip.active { border-color:var(--teal); color:var(--teal); background:var(--teal-10); }
+
+      /* Position rows */
+      #overviewTab .v5-kpi-smart-money .sm-positions { display:flex; flex-direction:column; gap:1px; flex:1; }
+      #overviewTab .v5-kpi-smart-money .sm-position-row {
+        display:flex; align-items:center; gap:0.35rem; padding:0.25rem 0.15rem;
+        cursor:pointer; border-radius:6px; transition:background 0.12s;
+      }
+      #overviewTab .v5-kpi-smart-money .sm-position-row:hover { background:var(--surf-2); }
+      #overviewTab .v5-kpi-smart-money .sm-pos-left { flex-shrink:0; }
+      #overviewTab .v5-kpi-smart-money .sm-token-icon {
+        width:20px; height:20px; border-radius:50%; display:flex; align-items:center;
+        justify-content:center; font:700 0.6rem var(--ff-mono); color:#000; flex-shrink:0;
+      }
+      #overviewTab .v5-kpi-smart-money .sm-pos-center { flex:1; min-width:0; }
+      #overviewTab .v5-kpi-smart-money .sm-pos-desc { font-size:0.63rem; line-height:1.35; color:#fff; }
+      #overviewTab .v5-kpi-smart-money .sm-desc-label { font-weight:700; color:var(--t2); }
+      #overviewTab .v5-kpi-smart-money .sm-desc-dir { font-weight:700; }
+      #overviewTab .v5-kpi-smart-money .sm-desc-dir.sm-dir-long { color:var(--green); }
+      #overviewTab .v5-kpi-smart-money .sm-desc-dir.sm-dir-short { color:var(--red); }
+      #overviewTab .v5-kpi-smart-money .sm-desc-coin { font-weight:700; color:var(--teal); }
+      #overviewTab .v5-kpi-smart-money .sm-desc-entry { font-weight:600; }
+      #overviewTab .v5-kpi-smart-money .sm-pos-meta {
+        font-size:0.56rem; color:var(--t3); margin-top:1px; display:flex; align-items:center; gap:2px; flex-wrap:wrap;
+      }
+      #overviewTab .v5-kpi-smart-money .sm-pos-right { text-align:right; flex-shrink:0; }
+      #overviewTab .v5-kpi-smart-money .sm-pos-pnl { font:700 0.68rem var(--ff-mono); line-height:1.2; }
+      #overviewTab .v5-kpi-smart-money .sm-pos-pnl-pct { font-size:0.56rem; opacity:0.7; }
+
+      /* TP/SL tags */
+      #overviewTab .v5-kpi-smart-money .sm-tpsl-tag {
+        font:600 0.52rem var(--ff-mono); padding:1px 5px; border-radius:3px;
+        border:1px solid var(--border-mid); color:var(--t3); background:var(--surf-3);
+      }
+      #overviewTab .v5-kpi-smart-money .sm-tpsl-tp { color:var(--green); border-color:rgba(63,217,140,0.25); }
+      #overviewTab .v5-kpi-smart-money .sm-tpsl-sl { color:var(--red); border-color:rgba(242,106,127,0.25); }
+
+      /* Expanded detail */
+      #overviewTab .v5-kpi-smart-money .sm-pos-detail {
+        padding:0.25rem 0.4rem 0.35rem; margin:0 0 2px; border-radius:6px; background:var(--surf-2); border:1px solid var(--border);
+      }
+      #overviewTab .v5-kpi-smart-money .sm-detail-table { width:100%; border-collapse:collapse; }
+      #overviewTab .v5-kpi-smart-money .sm-detail-table tr + tr { border-top:1px solid var(--border); }
+      #overviewTab .v5-kpi-smart-money .sm-detail-label {
+        font:600 0.58rem var(--ff-mono); color:var(--t3); padding:2px 6px 2px 0; white-space:nowrap; width:40%;
+        vertical-align:top;
+      }
+      #overviewTab .v5-kpi-smart-money .sm-detail-value {
+        font:500 0.6rem var(--ff-mono); color:#fff; padding:2px 0; word-break:break-all;
+      }
+
+      /* Empty / error states */
+      #overviewTab .v5-kpi-smart-money .sm-empty { text-align:center; padding:0.5rem 0.2rem; }
+      #overviewTab .v5-kpi-smart-money .sm-empty-title { font-size:0.68rem; font-weight:700; color:var(--t2); margin-bottom:3px; }
+      #overviewTab .v5-kpi-smart-money .sm-empty-sub { font-size:0.6rem; color:var(--t3); line-height:1.4; }
+      #overviewTab .v5-kpi-smart-money .sm-empty-btn {
+        margin-top:0.35rem; font:600 0.6rem var(--ff-mono); color:var(--teal); background:var(--teal-10);
+        border:1px solid rgba(143,149,208,0.3); border-radius:6px; padding:3px 10px; cursor:pointer;
+      }
+      #overviewTab .v5-kpi-smart-money .sm-empty-btn:hover { background:var(--teal-20); }
+
+      /* Footer */
+      #overviewTab .v5-kpi-smart-money .sm-footer {
+        font-size:0.52rem; color:var(--t3); text-align:right; padding:0.15rem 0.1rem 0; border-top:1px solid var(--border);
+        margin-top:auto;
+      }
+      #overviewTab .v5-kpi-smart-money .sm-stale { color:var(--amber); }
+      #overviewTab .v5-kpi-smart-money .sm-stale-icon { margin-right:2px; }
+
+      /* Skeleton loading */
+      #overviewTab .v5-kpi-smart-money .sm-skeleton-row { cursor:default; }
+      #overviewTab .v5-kpi-smart-money .sm-skeleton-row:hover { background:transparent; }
+      #overviewTab .v5-kpi-smart-money .sm-skeleton { background:var(--surf-3); border-radius:4px; animation:sm-shimmer 1.4s ease-in-out infinite; }
+      #overviewTab .v5-kpi-smart-money .sm-skeleton-icon { width:20px; height:20px; border-radius:50%; }
+      #overviewTab .v5-kpi-smart-money .sm-skeleton-line { height:10px; }
+      @keyframes sm-shimmer { 0%{opacity:0.4} 50%{opacity:0.8} 100%{opacity:0.4} }
+
+      /* ── Wallet modal ───────────────────────────────────────────────── */
+      #smartMoneyWalletModal .modal-content { padding:1.25rem; }
+      #smartMoneyWalletModal .modal-header { margin-bottom:0.8rem; }
+      #smartMoneyWalletModal .sm-modal-field { margin-bottom:0.5rem; }
+      #smartMoneyWalletModal .sm-modal-field label { display:block; font:600 0.65rem var(--ff-mono); color:var(--t2); margin-bottom:3px; }
+      #smartMoneyWalletModal .sm-modal-field input {
+        width:100%; padding:0.4rem 0.5rem; background:var(--surf-1); border:1px solid var(--border-mid); border-radius:6px;
+        font:500 0.78rem var(--ff-mono); color:#fff; outline:none; box-sizing:border-box;
+      }
+      #smartMoneyWalletModal .sm-modal-field input:focus { border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-10); }
+      #smartMoneyWalletModal .sm-modal-error { font-size:0.68rem; color:var(--red); margin-bottom:0.35rem; min-height:1em; }
+      #smartMoneyWalletModal .sm-modal-add-btn {
+        width:100%; padding:0.45rem; background:var(--teal); color:#000; font:700 0.72rem var(--ff-mono);
+        border:none; border-radius:6px; cursor:pointer; text-transform:uppercase; letter-spacing:0.04em;
+      }
+      #smartMoneyWalletModal .sm-modal-add-btn:hover { opacity:0.9; }
+      #smartMoneyWalletModal .sm-modal-divider { border-top:1px solid var(--border); margin:0.6rem 0; }
+      #smartMoneyWalletModal .sm-modal-list-label { font:600 0.65rem var(--ff-mono); color:var(--t2); margin-bottom:4px; }
+      #smartMoneyWalletModal .sm-modal-list { display:flex; flex-direction:column; gap:3px; max-height:200px; overflow:auto; }
+      #smartMoneyWalletModal .sm-modal-empty { font-size:0.7rem; color:var(--t3); padding:0.25rem 0; }
+      #smartMoneyWalletModal .sm-modal-wallet-item {
+        display:flex; align-items:center; gap:0.35rem; padding:0.3rem 0.35rem;
+        background:var(--surf-1); border:1px solid var(--border); border-radius:6px;
+      }
+      #smartMoneyWalletModal .sm-modal-wallet-label { font:700 0.65rem var(--ff-mono); color:#fff; }
+      #smartMoneyWalletModal .sm-modal-wallet-addr { font:500 0.6rem var(--ff-mono); color:var(--t3); flex:1; }
+      #smartMoneyWalletModal .sm-modal-remove-btn {
+        background:transparent; border:none; color:var(--red); cursor:pointer; padding:2px; display:flex;
+      }
+
   #overviewTab .v5-kpi {
     background:var(--surf-1); border:1px solid var(--border);
           border-radius:12px; padding:0.5rem 0.9rem 0.55rem; min-width:0; min-height:88px;

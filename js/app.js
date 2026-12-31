@@ -1777,6 +1777,15 @@ async function loadData() {
             }
         } catch (e) { console.warn('[Cleanup] failed:', e); }
     _vaultLoadDataReady = true;
+
+        // Initialize Smart Money Trades widget (overview dashboard center panel)
+        try {
+            if (typeof initSmartMoneyTrades === 'function') {
+                initSmartMoneyTrades();
+            }
+        } catch (e) {
+            console.warn('[SmartMoney] Init failed:', e);
+        }
 }
 
 async function saveData(syncOpts = {}) {
