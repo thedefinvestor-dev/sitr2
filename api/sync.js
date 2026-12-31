@@ -1432,6 +1432,15 @@ module.exports = async function handler(req, res) {
           await kvSet('vault:tracked_wallets', JSON.stringify(body.trackedWallets));
           saved.trackedWallets = true;
         }
+        if (body.walletScanTokens) {
+          const st = body.walletScanTokens;
+          if (st && st.address && Array.isArray(st.tokens)) {
+            const addr = String(st.address).trim().toLowerCase();
+            if (/^0x[a-f0-9]{40}$/.test(addr)) {
+              await kvSet('vault:wallet_tokens:' + addr, JSON.stringify(st.tokens));
+            }
+          }
+        }
 
     if (body.eventHistory) {
       // Keep only last 48h. Event-log dedupe happens server-side in lib/event-log.
