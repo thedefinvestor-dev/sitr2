@@ -8187,10 +8187,49 @@ function dashboardCleanSnapshotRecords() {
         .sort((a,b)=>a.ts-b.ts);
 }
 function setDashboardInfoTab(tab) {
+    // Measure the brief pane while it is still visible so the Event Log
+    // pane can be sized to match it exactly.
+    _measureBriefPane();
     document.querySelectorAll('.dash-info-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.infoTab === tab));
     document.getElementById('dashboardInfoEvents')?.classList.toggle('active', tab === 'events');
     document.getElementById('dashboardInfoBrief')?.classList.toggle('active', tab === 'brief');
+    syncEventLogPaneSize();
 }
+// ── Keep Event Log the same height as Daily Brief ──────────────────────
+let _briefPaneHeight = 0;
+function _measureBriefPane() {
+    const brief = document.getElementById('dashboardInfoBrief');
+    if (brief && brief.classList.contains('active') && brief.offsetParent) {
+        _briefPaneHeight = brief.offsetHeight || _briefPaneHeight;
+    }
+    return _briefPaneHeight;
+}
+function syncEventLogPaneSize() {
+    const events = document.getElementById('dashboardInfoEvents');
+    const panel = events?.closest('.dash-event-panel');
+    if (!events || !panel) return;
+    if (!events.classList.contains('active')) {
+        // Brief active → panel hugs its content
+        panel.style.minHeight = '';
+        return;
+    }
+    const h = Math.max(_measureBriefPane(), 320);
+    if (!h) return;
+    panel.style.minHeight = h + 'px';
+    const filters = document.getElementById('dashboardEventFilters');
+    const list = document.getElementById('dashboardEventLog');
+    if (list) {
+        const paneStyle = getComputedStyle(events);
+        const extra = (parseFloat(paneStyle.paddingTop) || 0) + (parseFloat(paneStyle.paddingBottom) || 0)
+            + (filters?.offsetHeight || 0) + 2;
+        list.style.maxHeight = Math.min(520, Math.max(120, h - extra)) + 'px';
+    }
+}
+try {
+    const briefObs = document.getElementById('dashboardInfoBrief');
+    if (briefObs) new MutationObserver(() => { _measureBriefPane(); syncEventLogPaneSize(); })
+        .observe(briefObs, { childList: true, subtree: true });
+} catch (e) {}
 function dashboardMonthlyPnl() {
     const total = dashCurrentTotal();
     const dated = dashboardCleanSnapshotRecords();
