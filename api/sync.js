@@ -42,7 +42,8 @@ const POLYMARKET_PNL_BASE = 'https://user-pnl-api.polymarket.com/user-pnl';
 const MARKET_MOVES_CACHE_MS = 5 * 60 * 1000;
 const MARKET_MOVES_ASSET_LIMIT = 40;
 const MARKET_MOVES_CONCURRENCY = 8;
-const PM_POSITIONS_CACHE_MS = 5 * 60 * 1000;
+const PM_POSITIONS_BASE = 'https://data-api.polymarket.com/positions';
+const PM_POSITIONS_V2_BASE = 'https://data-api.polymarket.com/v2/positions';
 const PM_BALANCES_CACHE_MS = 2 * 60 * 1000;
 const PM_ACTIVITY_CACHE_MS = 60 * 1000;
 const PM_PROXY_CACHE_MS = 20 * 1000;
@@ -442,29 +443,40 @@ async function resolveHost(hostname) {
 async function fetchJsonViaResolvedIp(url, timeoutMs=18000) {
   const ip = await resolveHost(url.hostname);
   return new Promise((resolve, reject) => {
-    const req = https.request({
-      hostname: ip,
-      servername: url.hostname,
-      path: url.pathname + url.search,
-      method: 'GET',
-      timeout: timeoutMs,
-      headers: { ...PM_AUTH_HEADERS, host: url.hostname, accept: 'application/json' }
-    }, response => {
-      let body = '';
-      response.setEncoding('utf8');
-      response.on('data', chunk => { body += chunk; });
-      response.on('end', () => {
-        if (response.statusCode < 200 || response.statusCode >= 300) {
-          reject(new Error(`Polymarket PNL fallback returned HTTP ${response.statusCode}`));
-          return;
-        }
-        try { resolve(JSON.parse(body)); }
-        catch(e) { reject(new Error('Polymarket PNL fallback returned invalid JSON')); }
+    const doRequest = (path) => {
+      const req = https.request({
+        hostname: ip,
+        servername: url.hostname,
+        path: path,
+        method: 'GET',
+        timeout: timeoutMs,
+        headers: { ...PM_AUTH_HEADERS, host: url.hostname, accept: 'application/json' }
+      }, response => {
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', chunk => { body += chunk; });
+        response.on('end', () => {
+          if (response.statusCode === 410) {
+            // v1 endpoint gone — retry with v2 path
+            const v2Path = path.replace('/positions', '/v2/positions');
+            if (v2Path !== path) {
+              doRequest(v2Path);
+              return;
+            }
+          }
+          if (response.statusCode < 200 || response.statusCode >= 300) {
+            reject(new Error(`Polymarket PNL fallback returned HTTP ${response.statusCode}`));
+            return;
+          }
+          try { resolve(JSON.parse(body)); }
+          catch(e) { reject(new Error('Polymarket PNL fallback returned invalid JSON')); }
+        });
       });
-    });
-    req.on('timeout', () => req.destroy(new Error('Polymarket fallback timed out')));
-    req.on('error', reject);
-    req.end();
+      req.on('timeout', () => req.destroy(new Error('Polymarket fallback timed out')));
+      req.on('error', reject);
+      req.end();
+    };
+    doRequest(url.pathname + url.search);
   });
 }
 
@@ -503,6 +515,16 @@ async function fetchPolymarketJson(url, timeoutMs=12000) {
               headers: { ...PM_AUTH_HEADERS, accept: 'application/json' },
         signal: controller.signal
       });
+      // If v1 endpoint returns 410 (Gone), retry with v2 URL
+      if (response.status === 410) {
+        const v2Url = new URL(url.toString().replace('/positions', '/v2/positions'));
+        const v2Response = await fetch(v2Url, {
+          headers: { ...PM_AUTH_HEADERS, accept: 'application/json' },
+          signal: controller.signal
+        });
+        if (!v2Response.ok) throw new Error(`Polymarket v2 returned HTTP ${v2Response.status}`);
+        return await v2Response.json();
+      }
       if (!response.ok) throw new Error(`Polymarket returned HTTP ${response.status}`);
       return await response.json();
     } catch(e) {
