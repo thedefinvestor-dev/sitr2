@@ -1628,6 +1628,35 @@ async function loadData() {
                                 });
                             }
                         } catch(e) { /* background scan setup failed */ }
+                            // WAIT for the background hot-scan to finish before cloud sync can overwrite data
+                            try {
+                                const hotTracked = loadTrackedWallets();
+                                if (hotTracked.length && location.protocol !== 'file:') {
+                                    var hotResults = await Promise.allSettled(hotTracked.map(async function(hAddr) {
+                                        try {
+                                            var hr = await fetch('/api/wallet-scan?address=' + encodeURIComponent(hAddr) + '&chain=ethereum', { signal: AbortSignal.timeout(25000) });
+                                            if (!hr.ok) return;
+                                            var hd = await hr.json();
+                                            (hd.tokens || []).forEach(function(t) {
+                                                if (!t.symbol || Number(t.value) <= 0) return;
+                                                var ex = data.tokens.find(function(e) { return e.symbol.toUpperCase() === String(t.symbol).toUpperCase(); });
+                                                var ha = hAddr.toLowerCase();
+                                                if (ex) {
+                                                    if (ex.sources?.some(function(s){ return s.type === 'wallet' && s.address.toLowerCase() === ha; })) return;
+                                                    if (!ex.sources) ex.sources = [];
+                                                    ex.sources.push({ type: 'wallet', address: hAddr, chain: t.chain || 'scan', amount: Number(t.amount) || 0, value: Number(t.value) || 0 });
+                                                    ex.amount = (ex.amount || 0) + (Number(t.amount) || 0);
+                                                    ex.value = (ex.value || 0) + (Number(t.value) || 0);
+                                                } else if (typeof mergeToken === 'function') {
+                                                    mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0,
+                                                        { source: { type: 'wallet', address: hAddr, chain: t.chain || 'scan', amount: Number(t.amount) || 0, value: Number(t.value) || 0 } });
+                                                }
+                                            });
+                                        } catch(e) {}
+                                    }));
+                                    saveData(); persistTokenSources(); try { renderHoldingsTable(); } catch(e) {}
+                                }
+                            } catch(e) {}
     updateLogoStatus('ready', '');
 
     _perpsBootPromise = (location.protocol !== 'file:'
