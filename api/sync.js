@@ -927,7 +927,7 @@ async function getPolymarketMarketMoves(query) {
               if (dist < closestDist) { closestDist = dist; closest = h; }
             }
             const price24hAgo = Number(closest?.c ?? closest?.p ?? closest?.price ?? 0);
-        const curPrice = pos.size > 0 ? pos.currentValue / pos.size : 0;
+        const curPrice = pos.size > 0 ? (pos.currentPrice || pos.current_price || pos.currentValue / pos.size) : 0;
         if (!price24hAgo || !curPrice) return null;
         const pctChange = ((curPrice - price24hAgo) / price24hAgo) * 100;
         if (Math.abs(pctChange) < 5) return null;
