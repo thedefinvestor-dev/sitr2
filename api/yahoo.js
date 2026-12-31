@@ -109,11 +109,11 @@ async function handler(req, res) {
           }
         }
       }
-        // Fallback: try IP-resolved HTTPS (bypasses DNS/SSL issues)
+        // Fallback 1: try IP-resolved HTTPS (bypasses DNS/SSL issues)
         try {
           for (const host of ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']) {
-            const url = new URL(makeUrl(host));
-            const data = await fetchJsonViaResolvedIp(url);
+            const chartUrl = new URL(makeUrl(host));
+            const data = await fetchJsonViaResolvedIp(chartUrl);
             const result = data?.chart?.result?.[0];
             if (Array.isArray(result?.timestamp) && result.timestamp.length > 0 &&
                 result?.indicators?.quote?.[0]?.close?.length > 0) {
@@ -123,31 +123,33 @@ async function handler(req, res) {
             }
           }
         } catch(e) { lastError = e; }
-        // Final fallback: Yahoo Finance CSV download endpoint
-        const csvUrl = `https://query1.finance.yahoo.com/v7/finance/download/${encodeURIComponent(symbol)}?interval=${interval === '1h' ? '1h' : '1d'}&events=history`;
-        const csvRes = await fetch(csvUrl, { headers, signal: AbortSignal.timeout(10000) });
-        if (csvRes.ok) {
-          const csv = await csvRes.text();
-          const lines = csv.trim().split('\n').slice(1).filter(l => l).reverse();
-          const timestamps = [];
-          const closes = [];
-          for (const line of lines) {
-            const cols = line.split(',');
-            if (cols.length < 5) continue;
-            const ts = new Date(cols[0]).getTime() / 1000;
-            const close = parseFloat(cols[4]);
-            if (Number.isFinite(ts) && Number.isFinite(close) && close > 0) {
-              timestamps.push(ts);
-              closes.push(close);
+        // Fallback 2: Yahoo Finance CSV download endpoint
+        try {
+          const csvUrl = `https://query1.finance.yahoo.com/v7/finance/download/${encodeURIComponent(symbol)}?interval=${interval === '1h' ? '1h' : '1d'}&events=history`;
+          const csvRes = await fetch(csvUrl, { headers, signal: AbortSignal.timeout(10000) });
+          if (csvRes.ok) {
+            const csv = await csvRes.text();
+            const lines = csv.trim().split('\n').slice(1).filter(l => l).reverse();
+            const timestamps = [];
+            const closes = [];
+            for (const line of lines) {
+              const cols = line.split(',');
+              if (cols.length < 5) continue;
+              const ts = new Date(cols[0]).getTime() / 1000;
+              const close = parseFloat(cols[4]);
+              if (Number.isFinite(ts) && Number.isFinite(close) && close > 0) {
+                timestamps.push(ts);
+                closes.push(close);
+              }
+            }
+            if (timestamps.length >= 2) {
+              const data = { chart: { result: [{ timestamp: timestamps, indicators: { quote: [{ close: closes }] } }] } };
+              res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=120');
+              res.setHeader('Access-Control-Allow-Origin', '*');
+              return res.status(200).json(data);
             }
           }
-          if (timestamps.length >= 2) {
-            const data = { chart: { result: [{ timestamp: timestamps, indicators: { quote: [{ close: closes }] } }] } };
-            res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=120');
-            res.setHeader('Access-Control-Allow-Origin', '*');
-            return res.status(200).json(data);
-          }
-        }
+        } catch(e) { lastError = e; }
       throw lastError || new Error('Yahoo Finance unreachable');
   } catch (err) {
     return res.status(500).json({

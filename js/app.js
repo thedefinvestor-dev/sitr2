@@ -13013,26 +13013,30 @@ function etfPnlDateLabel(ts, includeTime=false) {
 async function fetchEtfQuoteSeries(row, cfg) {
     const ticker = String(row.e.ticker || '').toUpperCase();
     if (!ticker) return [];
-    const res = await fetch(`/api/yahoo?s=${encodeURIComponent(ticker)}&range=${cfg.yahooRange}&interval=${cfg.interval}&_=${Date.now()}`, {
-        cache:'no-store',
-        signal:AbortSignal.timeout(20000)
-    });
-    const payload = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(payload.error || `${ticker} history failed (HTTP ${res.status})`);
-    const result = payload?.chart?.result?.[0];
-    const timestamps = Array.isArray(result?.timestamp) ? result.timestamp : [];
-    const closes = result?.indicators?.quote?.[0]?.close || [];
-    let points = timestamps.map((t, i) => {
-        const close = Number(closes[i]);
-        const ts = Number(t) * 1000;
-        if (!Number.isFinite(ts) || !Number.isFinite(close) || close <= 0) return null;
-        return { ts, pnl:(row.shares * close) - row.cost };
-    }).filter(Boolean);
-    if (!points.length) throw new Error(`${ticker}: Yahoo returned ${timestamps.length} timestamps but no valid price points`);
-    if (cfg.startMs) points = points.filter(point => point.ts >= cfg.startMs);
-    if (row.currentPrice > 0) points.push({ ts:Date.now(), pnl:(row.shares * row.currentPrice) - row.cost });
-    points.sort((a,b) => a.ts - b.ts);
-    return points;
+    try {
+        const res = await fetch(`/api/yahoo?s=${encodeURIComponent(ticker)}&range=${cfg.yahooRange}&interval=${cfg.interval}&_=${Date.now()}`, {
+            cache:'no-store',
+            signal:AbortSignal.timeout(20000)
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) return []; // skip failed tickers instead of throwing
+        const result = payload?.chart?.result?.[0];
+        const timestamps = Array.isArray(result?.timestamp) ? result.timestamp : [];
+        const closes = result?.indicators?.quote?.[0]?.close || [];
+        let points = timestamps.map((t, i) => {
+            const close = Number(closes[i]);
+            const ts = Number(t) * 1000;
+            if (!Number.isFinite(ts) || !Number.isFinite(close) || close <= 0) return null;
+            return { ts, pnl:(row.shares * close) - row.cost };
+        }).filter(Boolean);
+        if (!points.length) return [];
+        if (cfg.startMs) points = points.filter(point => point.ts >= cfg.startMs);
+        if (row.currentPrice > 0) points.push({ ts:Date.now(), pnl:(row.shares * row.currentPrice) - row.cost });
+        points.sort((a,b) => a.ts - b.ts);
+        return points;
+    } catch(e) {
+        return []; // network error — skip this ticker
+    }
 }
 
 function aggregateEtfPnlSeries(seriesByTicker) {
