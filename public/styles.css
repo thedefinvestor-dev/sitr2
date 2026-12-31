@@ -8354,7 +8354,10 @@ body[data-active-tab="loops"] .page-content,
 @media (min-width:1181px) {
   body[data-active-tab="overview"] .page-content.tab-overview { padding-top:6px; }
 }
-.market-ticker-strip { min-height:0; }
+.market-ticker-strip { min-height:43px; }
+/* Lock the strip's outer geometry so re-renders when prices/logos arrive
+   can't shift the sections below it (previously 43px -> 39px reflow). */
+#marketTicker.market-ticker-strip { height:43px; max-height:43px; overflow:hidden; contain:layout; }
 
 /* Sidebar footer: operational state replaces the old "Ready" line */
 .sidebar .dash-all-ok.sidebar-ok {
