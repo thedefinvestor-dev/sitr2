@@ -4844,7 +4844,7 @@ body {
 
 /* ── Charts ─────────────────────────────────────────────────────────── */
 .dash-chart-panel { min-height: 300px; }
-.dash-chart-wrap { height: 400px; padding: 0.7rem 1rem 1rem; position: relative; }
+.dash-chart-wrap { height: 440px; padding: 0.7rem 1rem 1rem; position: relative; }
 .dash-chart-wrap canvas { width: 100% !important; height: 100% !important; }
 .dash-chart-controls { display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap; justify-content:flex-end; }
 .dash-chart-btn { border:1px solid transparent; background:transparent; color:#91a4b8; border-radius:6px; padding:4px 9px; font-family:var(--ff-mono); font-size:0.68rem; cursor:pointer; transition:all 0.2s; }
@@ -8131,16 +8131,16 @@ body[data-active-tab="loops"] .page-content,
           #overviewTab .dash-event-panel .daily-brief { padding:0.3rem 0.85rem 0.45rem; max-height:520px; overflow:auto; }
 
   #overviewTab .v5-kpi-row { display:grid; grid-template-columns:0.98fr 0.94fr 1.08fr; gap:14px; }
-    #overviewTab .v5-kpi-empty { min-height:56px; }
+    #overviewTab .v5-kpi-empty { min-height:40px; }
   #overviewTab .v5-kpi {
     background:var(--surf-1); border:1px solid var(--border);
-      border-radius:12px; padding:0.6rem 0.9rem 0.63rem; min-width:0; min-height:104px;
-      display:flex; flex-direction:column; gap:0.2rem;
+          border-radius:12px; padding:0.5rem 0.9rem 0.55rem; min-width:0; min-height:88px;
+          display:flex; flex-direction:column; gap:0.15rem;
   }
   #overviewTab .v5-kpi:hover { border-color:var(--border-mid); }
   #overviewTab .v5-kpi-head { display:flex; align-items:center; gap:0.45rem; }
   #overviewTab .v5-kpi-label { font:600 0.68rem var(--ff-mono); letter-spacing:0.06em; color:var(--t2); }
-  #overviewTab .v5-kpi-value { font-size:1.3rem; font-weight:800; letter-spacing:-0.02em; color:#fff; line-height:1.12; white-space:nowrap; }
+  #overviewTab .v5-kpi-value { font-size:1.25rem; font-weight:800; letter-spacing:-0.02em; color:#fff; line-height:1.1; white-space:nowrap; }
   #overviewTab .v5-kpi-sub { display:flex; align-items:center; gap:0.65rem; font-size:0.74rem; color:var(--t3); margin-top:auto; }
   #overviewTab .v5-badge { font-family:var(--ff-mono); font-weight:800; font-size:0.62rem; border-radius:6px; padding:3px 8px; }
   #overviewTab .v5-badge b { font-weight:800; margin-right:5px; }
@@ -8149,11 +8149,11 @@ body[data-active-tab="loops"] .page-content,
   #overviewTab .v5-kpi-total { flex-direction:column; align-items:stretch; gap:0.6rem; }
   #overviewTab .v5-kpi-total .v5-kpi-main { flex:1; display:flex; flex-direction:column; min-width:0; }
     #overviewTab .v5-kpi-total .v5-kpi-value { margin-bottom:0; }
-    #overviewTab .v5-kpi-total .v5-alloc-body { display:flex; gap:0.55rem; align-items:center; min-height:65px; }
-        #overviewTab .v5-kpi-total .v5-donut { position:relative; width:64px; height:64px; flex-shrink:0; }
+    #overviewTab .v5-kpi-total .v5-alloc-body { display:flex; gap:0.55rem; align-items:center; min-height:52px; }
+        #overviewTab .v5-kpi-total .v5-donut { position:relative; width:54px; height:54px; flex-shrink:0; }
     #overviewTab .v5-kpi-total .v5-donut canvas { width:100%; height:100%; }
     #overviewTab .v5-kpi-total .v5-legend { display:flex; flex-direction:column; justify-content:center; gap:1px; font-size:0.7rem; flex:1; min-width:0; }
-    #overviewTab .v5-kpi-total .v5-legend .arow { grid-template-columns:8px minmax(0,1fr) auto; align-items:center; white-space:nowrap; gap:0.28rem; font-size:0.74rem; padding:3.5px 2px; }
+    #overviewTab .v5-kpi-total .v5-legend .arow { grid-template-columns:8px minmax(0,1fr) auto; align-items:center; white-space:nowrap; gap:0.28rem; font-size:0.7rem; padding:2.5px 2px; }
     #overviewTab .v5-kpi-total .v5-legend .arow > span:nth-child(2) { min-width:0; overflow:hidden; text-overflow:ellipsis; }
     #overviewTab .v5-kpi-total .v5-legend .arow .pc { width:auto; min-width:38px; text-align:right; }
     #overviewTab .v5-kpi-total .v5-legend .ll-item { gap:0.3rem; line-height:1.3; }
@@ -8173,18 +8173,18 @@ body[data-active-tab="loops"] .page-content,
 
   /* PNL card */
   #overviewTab .v5-pnl-ranges { margin-left:auto; display:flex; gap:2px; flex-wrap:wrap; justify-content:flex-end; }
-  #overviewTab .v5-pnl-ranges .dash-chart-btn { font-size:0.6rem; padding:2px 6px; border-radius:6px; }
-  #overviewTab .v5-pnl-rows { display:flex; flex-direction:column; gap:4px; margin-top:0.25rem; }
-    #overviewTab .v5-pnl-row { display:grid; grid-template-columns:1fr auto auto; gap:2px 0.5rem; align-items:baseline; padding:3px 2px; border-radius:6px; }
+  #overviewTab .v5-pnl-ranges .dash-chart-btn { font-size:0.55rem; padding:1px 4px; border-radius:6px; }
+  #overviewTab .v5-pnl-rows { display:flex; flex-direction:column; gap:3px; margin-top:0.2rem; }
+    #overviewTab .v5-pnl-row { display:grid; grid-template-columns:1fr auto auto; gap:2px 0.5rem; align-items:baseline; padding:2px 2px; border-radius:6px; }
   #overviewTab .v5-pnl-row .v5-pnl-lab { grid-column:1; grid-row:1; }
   #overviewTab .v5-pnl-row .v5-pnl-val { grid-column:2; grid-row:1; }
   #overviewTab .v5-pnl-row .v5-pnl-pct { grid-column:3; grid-row:1; }
   #overviewTab .v5-pnl-row .v5-pnl-bar { grid-column:1 / -1; grid-row:2; }
-  #overviewTab .v5-pnl-lab { font-size:0.74rem; font-weight:700; color:var(--t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    #overviewTab .v5-pnl-bar { height:8px; border-radius:4px; background:#202C40; overflow:hidden; }
+  #overviewTab .v5-pnl-lab { font-size:0.7rem; font-weight:700; color:var(--t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #overviewTab .v5-pnl-bar { height:6px; border-radius:3px; background:#202C40; overflow:hidden; }
   #overviewTab .v5-pnl-bar i { display:block; height:100%; border-radius:6px; }
-  #overviewTab .v5-pnl-val { font-family:var(--ff-mono); font-size:0.72rem; font-weight:800; text-align:right; white-space:nowrap; }
-    #overviewTab .v5-pnl-pct { font-family:var(--ff-mono); font-size:0.62rem; font-weight:600; text-align:right; white-space:nowrap; }
+  #overviewTab .v5-pnl-val { font-family:var(--ff-mono); font-size:0.68rem; font-weight:800; text-align:right; white-space:nowrap; }
+    #overviewTab .v5-pnl-pct { font-family:var(--ff-mono); font-size:0.58rem; font-weight:600; text-align:right; white-space:nowrap; }
   #overviewTab .v5-pnl-val.pos, #overviewTab .v5-pnl-pct.pos { color:#3FCF8E; }
   #overviewTab .v5-pnl-val.neg, #overviewTab .v5-pnl-pct.neg { color:#F26A7F; }
   #overviewTab .v5-pnl-val.neu, #overviewTab .v5-pnl-pct.neu { color:var(--t3); }
