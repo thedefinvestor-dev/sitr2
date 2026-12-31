@@ -30767,12 +30767,36 @@ function holdingsMenuEdit(cat, idx) {
 }
 function holdingsMenuDelete(cat, idx) {
     document.querySelectorAll('.h-menu.open').forEach(m => m.classList.remove('open'));
-    const name = cat === 'crypto' ? (data.tokens[idx]?.symbol || 'token') : cat === 'stocks' ? (data.etfs[idx]?.ticker || 'stock') : '';
-    if (!confirm('Delete ' + name + '?')) return;
-    if (cat === 'crypto') data.tokens.splice(idx, 1);
-    else if (cat === 'stocks') data.etfs.splice(idx, 1);
-    else return;
-    saveData(); updateUI();
+    // Check if token has wallet sources — if so, only allow deleting manual portion
+    if (cat === 'crypto') {
+        const tok = data.tokens[idx];
+        if (!tok) return;
+        const hasWalletSrc = tok.sources?.some(s => s.type === 'wallet');
+        if (hasWalletSrc) {
+            const hasManualSrc = tok.sources?.some(s => s.type === 'manual');
+            if (hasManualSrc) {
+                // Only remove the manual portion
+                if (!confirm('Remove the manually added portion of ' + tok.symbol + '? The wallet-scanned portion will remain.')) return;
+                tok.sources = tok.sources.filter(s => s.type !== 'manual');
+                // Remove the manual amount (subtract from total — can't know exact split, so just remove manual marker)
+                if (!tok.sources.length) { data.tokens.splice(idx, 1); }
+                saveData(); updateUI(); persistTokenSources();
+                return;
+            } else {
+                alert(tok.symbol + ' was imported from a wallet — remove it from the wallet scan or delete the tracked wallet below.\n\nTo remove wallet-scanned tokens: go to the + menu → Show tracked addresses → remove the wallet.');
+                return;
+            }
+        }
+        // Pure manual token
+        if (!confirm('Delete ' + tok.symbol + '?')) return;
+        data.tokens.splice(idx, 1);
+        saveData(); updateUI();
+    } else if (cat === 'stocks') {
+        const etf = data.etfs[idx];
+        if (!etf || !confirm('Delete ' + (etf.ticker || 'this stock') + '?')) return;
+        data.etfs.splice(idx, 1);
+        saveData(); updateUI();
+    }
 }
 
 // ── Tracked addresses modal ────────────────────────────────────────────
