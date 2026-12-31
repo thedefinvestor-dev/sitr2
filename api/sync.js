@@ -52,7 +52,16 @@ const PM_PROXY_HOSTS = new Set([
   'clob.polymarket.com',
   'gamma-api.polymarket.com',
   'user-pnl-api.polymarket.com',
+  'data-api.polymarket.com',
 ]);
+// Polymarket API key from environment variable (set via vercel env)
+const POLYMARKET_API_KEY = String(process.env.POLYMARKET_API_KEY || '').trim();
+const PM_AUTH_HEADERS = POLYMARKET_API_KEY
+  ? {
+      'Authorization': `Bearer ${POLYMARKET_API_KEY}`,
+      'x-api-key': POLYMARKET_API_KEY,
+    }
+  : {};
 const marketMovesCache = new Map();
 const polymarketPositionsCache = new Map();
 const polymarketBalancesCache = new Map();
@@ -442,7 +451,7 @@ async function fetchJsonViaResolvedIp(url, timeoutMs=18000) {
       path: url.pathname + url.search,
       method: 'GET',
       timeout: timeoutMs,
-      headers: { host: url.hostname, accept: 'application/json' }
+      headers: { ...PM_AUTH_HEADERS, host: url.hostname, accept: 'application/json' }
     }, response => {
       let body = '';
       response.setEncoding('utf8');
@@ -472,7 +481,7 @@ async function fetchWalletPnl(wallet, interval, fidelity) {
   try {
     let rows;
     try {
-      const response = await fetch(url, { signal: controller.signal });
+      const response = await fetch(url, { signal: controller.signal, headers: PM_AUTH_HEADERS });
       if (!response.ok) throw new Error(`Polymarket PNL returned HTTP ${response.status}`);
       rows = await response.json();
     } catch(e) {
@@ -494,7 +503,7 @@ async function fetchPolymarketJson(url, timeoutMs=12000) {
   try {
     try {
       const response = await fetch(url, {
-        headers: { accept: 'application/json' },
+              headers: { ...PM_AUTH_HEADERS, accept: 'application/json' },
         signal: controller.signal
       });
       if (!response.ok) throw new Error(`Polymarket returned HTTP ${response.status}`);
