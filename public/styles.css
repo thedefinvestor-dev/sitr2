@@ -8185,9 +8185,9 @@ body[data-active-tab="loops"] .page-content,
   #overviewTab .holdings-sort-btn { background:var(--surf-2); border:1px solid var(--border-mid); border-radius:8px; color:var(--t3); width:26px; height:26px; cursor:pointer; display:grid; place-items:center; }
   #overviewTab .holdings-sort-btn:hover { color:var(--teal); border-color:rgba(143,149,208,0.4); }
   #overviewTab .holdings-tablewrap { padding:0 1.1rem 0.9rem; min-width:0; }
-  #overviewTab .holdings-thead, #overviewTab .holdings-row { display:grid; grid-template-columns:minmax(180px,1.7fr) 90px minmax(150px,1.2fr) 76px 76px minmax(120px,0.9fr) 28px; gap:0.7rem; align-items:center; }
+  #overviewTab .holdings-thead, #overviewTab .holdings-row { display:grid; grid-template-columns:minmax(150px,1.5fr) minmax(82px,0.7fr) 90px minmax(150px,1.1fr) 76px 76px minmax(120px,0.9fr) 28px; gap:0.6rem; align-items:center; }
   #overviewTab .holdings-thead { font:700 0.58rem var(--ff-mono); letter-spacing:0.09em; text-transform:uppercase; color:var(--t3); padding:0.45rem 0.5rem; border-bottom:1px solid var(--border-mid); }
-  #overviewTab .holdings-thead span:nth-child(2), #overviewTab .holdings-thead span:nth-child(3), #overviewTab .holdings-thead span:nth-child(4), #overviewTab .holdings-thead span:nth-child(5) { text-align:right; }
+    #overviewTab .holdings-thead span:nth-child(2), #overviewTab .holdings-thead span:nth-child(3), #overviewTab .holdings-thead span:nth-child(4), #overviewTab .holdings-thead span:nth-child(5), #overviewTab .holdings-thead span:nth-child(6) { text-align:right; }
   #overviewTab .holdings-thead span:last-child { width:28px; }
   #overviewTab .holdings-row { padding:0.55rem 0.5rem; border-bottom:1px solid var(--border); font-size:0.78rem; }
   #overviewTab .holdings-row:last-child { border-bottom:none; }
@@ -8196,7 +8196,7 @@ body[data-active-tab="loops"] .page-content,
   #overviewTab .h-pos-text { min-width:0; }
   #overviewTab .h-sym { font-weight:800; color:var(--t1); font-size:0.84rem; letter-spacing:0.01em; }
   #overviewTab .h-lab { font-size:0.65rem; color:var(--t3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #overviewTab .h-price, #overviewTab .h-col { font-family:var(--ff-mono); font-size:0.8rem; color:var(--t2); text-align:right; }
+  #overviewTab .h-price, #overviewTab .h-col, #overviewTab .h-amt { font-family:var(--ff-mono); font-size:0.8rem; color:var(--t2); text-align:right; }
   #overviewTab .h-val { text-align:right; }
   #overviewTab .h-val b { font-family:var(--ff-mono); font-weight:800; color:var(--t1); font-size:0.86rem; display:block; }
   #overviewTab .h-val i { font-style:normal; font-family:var(--ff-mono); font-size:0.62rem; }

@@ -9824,7 +9824,7 @@ function v5HoldingsRows() {
         rows.push({
             cat: 'stocks', idx: i, icon: makeLogo(etfLogoSymbolFor(e.ticker, e) || e.logoSymbol || e.ticker, false, 26),
             symbol: e.ticker, label: dashEsc(e.shortName || e.longName || e.ticker) + ' · Stocks',
-            price, value, cost,
+                        price, value, cost, amount: shares,
             dayPct: Number.isFinite(Number(e.dayChangePct)) ? Number(e.dayChangePct) : null,
             pct30: v5CatPct30('totalEtfs', etfVal),
             pnl: value - cost,
@@ -9838,7 +9838,7 @@ function v5HoldingsRows() {
         rows.push({
             cat: 'crypto', idx: i, icon: makeLogo(t.symbol, false, 26),
             symbol: String(t.symbol || '').toUpperCase(), label: dashEsc(t.name || t.chain || 'Token') + ' · Crypto',
-            price, value, cost: 0,
+                        price, value, cost: 0, amount,
             dayPct: null, pct30: v5CatPct30('totalTokens', tokVal), pnl: null,
         });
     });
@@ -9884,6 +9884,7 @@ function renderHoldingsTable() {
     }
     const fmtUsd = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     const fmtEdge = n => Number(n) >= 1000 ? fmtUsd(n) : '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const fmtAmt = n => Number(n) >= 1000 ? Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 }) : Number(n).toFixed(4);
     const pctTxt = (p, digits = 2) => p === null || !Number.isFinite(p) ? '<span class="h-dash">—</span>' :
         `<span class="${p > 0 ? 'h-up' : p < 0 ? 'h-down' : 'h-flat'}">${(p > 0 ? '+' : '') + p.toFixed(digits)}%</span>`;
     el.innerHTML = rows.map(r => {
@@ -9897,6 +9898,7 @@ function renderHoldingsTable() {
         return `
                         <div class="holdings-row${expandable ? ' expandable' : ''}" ondblclick="${expandable ? "this.classList.toggle('expanded')" : ''}">
           <div class="h-pos">${r.icon}<div class="h-pos-text"><div class="h-sym">${dashEsc(r.symbol)}</div><div class="h-lab">${r.label}</div></div></div>
+                                  <div class="h-amt">${r.amount > 0 ? fmtAmt(r.amount) : '<span class="h-dash">—</span>'}</div>
           <div class="h-price">${r.price > 0 ? fmtEdge(r.price) : '<span class="h-dash">—</span>'}</div>
           <div class="h-val"><b>${fmtUsd(r.value)}</b>${r.pnl !== null && r.cost > 0 ? `<i class="${r.pnl > 0 ? 'h-up' : 'h-down'}">+$${Math.abs(r.pnl).toLocaleString('en-US',{maximumFractionDigits:2})} (+${r.cost ? Math.abs(r.pnl/r.cost*100).toFixed(1) : 0}%)</i>` : '<i class="h-dash">&nbsp;</i>'}</div>
           <div class="h-col">${pctTxt(r.dayPct)}</div>
@@ -9910,7 +9912,7 @@ function renderHoldingsTable() {
                   <button onclick="holdingsMenuDelete('${dashEsc(r.cat)}',${r.idx})" class="hm-danger">Delete</button>
                 </div>
               </div>
-            </div>` + (expandable ? `<div class="h-source-row">${sources.map(s => `<div class="hss-item"><span class="hss-label">${dashEsc(s.type === 'manual' ? 'Manual' : s.type === 'wallet' ? s.address.slice(0,6)+'…'+s.address.slice(-4) : s.address || s.type)}</span><span class="hss-val">${s.value ? '$' + Math.round(s.value).toLocaleString('en-US') : (s.amount ? Number(s.amount).toFixed(4) : '—')}</span></div>`).join('')}</div>` : '');
+            </div>` + (expandable ? `<div class="h-source-row">${sources.filter(function(s){ return s.type === 'wallet' && s.value >= 10; }).map(s => `<div class="hss-item"><span class="hss-label">${dashEsc(s.address.slice(0,6)+'…'+s.address.slice(-4))}</span><span class="hss-val">${Number(s.amount||0).toLocaleString('en-US',{maximumFractionDigits:4})} tokens</span></div>`).join('')}${sources.some(function(s){ return s.type === 'manual'; }) ? `<div class="hss-item"><span class="hss-label">Manual</span><span class="hss-val">—</span></div>` : ''}</div>` : '');
         }).join('');
 }
 
