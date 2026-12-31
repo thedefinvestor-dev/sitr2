@@ -863,7 +863,7 @@ async function getPolymarketMarketMoves(query) {
 
     const byAsset = new Map();
     for (const pos of allPositions) {
-      const asset = String(pos.asset || '').trim();
+      const asset = String(pos.token_id || pos.asset || '').trim();
       if (!asset) continue;
       const size = Number(pos.size || 0);
       const currentValue = Number(pos.currentValue || 0);
