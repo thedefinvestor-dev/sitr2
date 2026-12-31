@@ -1591,72 +1591,7 @@ async function loadData() {
             }
         } catch (e) { console.warn('[Vault] tracked wallet tokens load failed:', e); }
         restoreTokenSources();
-        // Re-paint after source restoration so expandable/source-rows render correctly
         try { renderHoldingsTable(); } catch(e) {}
-                        // Also run a background hot-scan for ALL tracked wallets to catch tokens
-                        // that never made it into KV (e.g. wallet scanned before persisting to KV,
-                        // or tokens on a chain that the cron hasn't covered yet).
-                        try {
-                            const scanTracked = loadTrackedWallets();
-                            if (scanTracked.length && location.protocol !== 'file:') {
-                                scanTracked.forEach(function(scanAddr) {
-                                    (async function() {
-                                        try {
-                                            var sr = await fetch('/api/wallet-scan?address=' + encodeURIComponent(scanAddr) + '&chain=ethereum', { signal: AbortSignal.timeout(25000) });
-                                            if (!sr.ok) return;
-                                            var sd = await sr.json();
-                                            (sd.tokens || []).forEach(function(t) {
-                                                if (!t.symbol || Number(t.value) <= 0) return;
-                                                var existing = data.tokens.find(function(e) { return e.symbol.toUpperCase() === String(t.symbol).toUpperCase(); });
-                                                var kvAddr = scanAddr.toLowerCase();
-                                                if (existing) {
-                                                    if (existing.sources?.some(function(s){ return s.type === 'wallet' && s.address.toLowerCase() === kvAddr; })) return;
-                                                    if (!existing.sources) existing.sources = [];
-                                                    existing.sources.push({ type: 'wallet', address: scanAddr, chain: t.chain || 'scan', amount: Number(t.amount) || 0, value: Number(t.value) || 0 });
-                                                    existing.amount = (existing.amount || 0) + (Number(t.amount) || 0);
-                                                    existing.value = (existing.value || 0) + (Number(t.value) || 0);
-                                                } else {
-                                                    if (typeof mergeToken === 'function') {
-                                                        mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0,
-                                                            { source: { type: 'wallet', address: scanAddr, chain: t.chain || 'scan', amount: Number(t.amount) || 0, value: Number(t.value) || 0 } });
-                                                    }
-                                                }
-                                            });
-                                            saveData(); persistTokenSources(); try { renderHoldingsTable(); } catch(e) {}
-                                        } catch(e) { /* background scan failed */ }
-                                    })();
-                                });
-                            }
-                        } catch(e) { /* background scan setup failed */ }
-                            // WAIT for the background hot-scan to finish before cloud sync can overwrite data
-                            try {
-                                const hotTracked = loadTrackedWallets();
-                                if (hotTracked.length && location.protocol !== 'file:') {
-                                    var hotResults = await Promise.allSettled(hotTracked.map(async function(hAddr) {
-                                        try {
-                                            var hr = await fetch('/api/wallet-scan?address=' + encodeURIComponent(hAddr) + '&chain=ethereum', { signal: AbortSignal.timeout(25000) });
-                                            if (!hr.ok) return;
-                                            var hd = await hr.json();
-                                            (hd.tokens || []).forEach(function(t) {
-                                                if (!t.symbol || Number(t.value) <= 0) return;
-                                                var ex = data.tokens.find(function(e) { return e.symbol.toUpperCase() === String(t.symbol).toUpperCase(); });
-                                                var ha = hAddr.toLowerCase();
-                                                if (ex) {
-                                                    if (ex.sources?.some(function(s){ return s.type === 'wallet' && s.address.toLowerCase() === ha; })) return;
-                                                    if (!ex.sources) ex.sources = [];
-                                                    ex.sources.push({ type: 'wallet', address: hAddr, chain: t.chain || 'scan', amount: Number(t.amount) || 0, value: Number(t.value) || 0 });
-                                                    ex.amount = (ex.amount || 0) + (Number(t.amount) || 0);
-                                                    ex.value = (ex.value || 0) + (Number(t.value) || 0);
-                                                } else if (typeof mergeToken === 'function') {
-                                                    mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0,
-                                                        { source: { type: 'wallet', address: hAddr, chain: t.chain || 'scan', amount: Number(t.amount) || 0, value: Number(t.value) || 0 } });
-                                                }
-                                            });
-                                        } catch(e) {}
-                                    }));
-                                    saveData(); persistTokenSources(); try { renderHoldingsTable(); } catch(e) {}
-                                }
-                            } catch(e) {}
     updateLogoStatus('ready', '');
 
     _perpsBootPromise = (location.protocol !== 'file:'
@@ -30882,4 +30817,44 @@ function renderTrackedAddresses() {
     if (/^[A-Za-z0-9]{32,44}$/.test(phoenix)) rows.push({ address: phoenix, src: 'Phoenix (Perps)' });
     if (!rows.length) { el.innerHTML = '<div style="padding:1rem;text-align:center;color:var(--t3);font-size:0.82rem;">No tracked addresses found.</div>'; return; }
     el.innerHTML = rows.map(r => '<div class="taddr-row"><span class="taddr-src">' + dashEsc(r.src) + '</span><span class="taddr-addr">' + dashEsc(r.address.slice(0,10)+'…'+r.address.slice(-4)) + '</span></div>').join('');
+}
+
+// ── Manual wallet rescan (saves results to KV immediately) ─────────────
+async function rescanTrackedWallets() {
+    const btn = document.getElementById('rescanTrackedBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Scanning…'; }
+    const tracked = loadTrackedWallets();
+    let total = 0;
+    for (const addr of tracked.slice(0, 10)) {
+        try {
+            const r = await fetch('/api/wallet-scan?address=' + encodeURIComponent(addr) + '&chain=ethereum', { signal: AbortSignal.timeout(25000) });
+            if (!r.ok) continue;
+            const d = await r.json();
+            const tokens = (d.tokens || []).filter(function(t){ return t.symbol && Number(t.value) > 0; });
+            if (tokens.length && typeof mergeToken === 'function') {
+                tokens.forEach(function(t) {
+                    let ex = data.tokens.find(function(e){ return e.symbol.toUpperCase() === String(t.symbol).toUpperCase(); });
+                    if (ex) {
+                        var ha = addr.toLowerCase();
+                        if (!ex.sources?.some(function(s){ return s.type === 'wallet' && s.address.toLowerCase() === ha; })) {
+                            if (!ex.sources) ex.sources = [];
+                            ex.sources.push({ type: 'wallet', address: addr, chain: t.chain || 'scan', amount: Number(t.amount) || 0, value: Number(t.value) || 0 });
+                            ex.amount = (ex.amount || 0) + (Number(t.amount) || 0);
+                            ex.value = (ex.value || 0) + (Number(t.value) || 0);
+                        }
+                    } else {
+                        mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0,
+                            { source: { type: 'wallet', address: addr, chain: t.chain || 'scan', amount: Number(t.amount) || 0, value: Number(t.value) || 0 } });
+                    }
+                });
+                total += tokens.length;
+            }
+            // Save to KV too
+            var scanPayload = tokens.map(function(t){ return { symbol: String(t.symbol).toUpperCase(), amount: Number(t.amount||0), price: Number(t.price||0), value: Number(t.value||0) }; });
+            fetch('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ walletScanTokens: { address: addr, tokens: scanPayload } }), keepalive: true }).catch(function(){});
+        } catch(e) { continue; }
+    }
+    if (total) { saveData(); persistTokenSources(); updateUI(); }
+    if (btn) { btn.disabled = false; btn.textContent = 'Rescan Wallets Now'; }
+    if (total) alert('Scanned ' + tracked.length + ' wallets, merged ' + total + ' tokens.');
 }
