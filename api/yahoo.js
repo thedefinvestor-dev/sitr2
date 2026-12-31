@@ -64,7 +64,7 @@ async function handler(req, res) {
         }
       }
         // Fallback: try Yahoo Finance download (CSV) endpoint — more tolerant than chart API
-        const csvUrl = `https://query1.finance.yahoo.com/v7/finance/download/${encodeURIComponent(symbol)}?interval=1d&events=history`;
+        const csvUrl = `https://query1.finance.yahoo.com/v7/finance/download/${encodeURIComponent(symbol)}?interval=${encodeURIComponent(interval === '1h' ? '1h' : '1d')}&events=history`;
         const csvRes = await fetch(csvUrl, { headers, signal: AbortSignal.timeout(10000) });
         if (csvRes.ok) {
           const csv = await csvRes.text();
@@ -75,7 +75,7 @@ async function handler(req, res) {
             const cols = line.split(',');
             if (cols.length < 5) continue;
             const ts = new Date(cols[0]).getTime() / 1000;
-            const close = parseFloat(cols[cols.length === 7 ? 6 : 4]);
+            const close = parseFloat(cols[4]); // 'Close' column
             if (Number.isFinite(ts) && Number.isFinite(close) && close > 0) {
               timestamps.push(ts);
               closes.push(close);

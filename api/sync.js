@@ -496,7 +496,11 @@ async function fetchWalletPnl(wallet, interval, fidelity) {
     } catch(e) {
       rows = await fetchJsonViaResolvedIp(url);
     }
-    if (!Array.isArray(rows)) throw new Error('Polymarket PNL returned an invalid payload');
+    if (!Array.isArray(rows)) {
+      // v2 response may wrap data: { data: [...] }
+      if (rows?.data && Array.isArray(rows.data)) rows = rows.data;
+      else throw new Error('Polymarket PNL returned an invalid payload');
+    }
     return rows
       .map(row => ({ t: Number(row.t), p: Number(row.p) }))
       .filter(row => Number.isFinite(row.t) && Number.isFinite(row.p))
