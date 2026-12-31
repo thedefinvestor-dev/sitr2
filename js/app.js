@@ -2907,6 +2907,7 @@ async function fetchPolymarketPositions(options = {}) {
             u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,                      // 3. corsproxy.io
             u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,             // 4. allorigins
             u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,        // 5. codetabs
+                u => `https://corsproxy.org/?url=${encodeURIComponent(u)}`,                     // 6. corsproxy.org
         ];
         for (const proxy of PROXIES) {
             try {

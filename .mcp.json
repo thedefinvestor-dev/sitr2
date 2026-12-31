@@ -1,0 +1,8 @@
+{
+	"mcpServers": {
+		"Polymarket Documentation": {
+			"type": "http",
+			"url": "https://docs.polymarket.com/mcp"
+		}
+	}
+}

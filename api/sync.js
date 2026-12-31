@@ -57,10 +57,7 @@ const PM_PROXY_HOSTS = new Set([
 // Polymarket API key from environment variable (set via vercel env)
 const POLYMARKET_API_KEY = String(process.env.POLYMARKET_API_KEY || '').trim();
 const PM_AUTH_HEADERS = POLYMARKET_API_KEY
-  ? {
-      'Authorization': `Bearer ${POLYMARKET_API_KEY}`,
-      'x-api-key': POLYMARKET_API_KEY,
-    }
+  ? { 'x-api-key': POLYMARKET_API_KEY }
   : {};
 const marketMovesCache = new Map();
 const polymarketPositionsCache = new Map();
