@@ -978,6 +978,47 @@ let dashboardChartState = { range: '30D', mode: 'usd', log: false, category: 'to
 let dashboardPnlRange = '7D';
 let _editingPegMonitorKey = '';
 let _editingTokenIdx = -1;
+// ── Undo stack (session-only: cleared on reload) ─────────────────────────
+let _undoStack = [];
+const _undoMax = 50;
+function _pushUndo() {
+  const snapshot = {
+    tokens: JSON.parse(JSON.stringify(data.tokens || [])),
+    etfs: JSON.parse(JSON.stringify(data.etfs || [])),
+    protocols: JSON.parse(JSON.stringify(data.protocols || [])),
+  };
+  _undoStack.push(snapshot);
+  if (_undoStack.length > _undoMax) _undoStack.shift();
+}
+function _popUndo() {
+  if (!_undoStack.length) return false;
+  const snap = _undoStack.pop();
+  // Re-apply from a clean merge with current data to preserve references
+  data.tokens = JSON.parse(JSON.stringify(snap.tokens));
+  data.etfs = JSON.parse(JSON.stringify(snap.etfs));
+  data.protocols = JSON.parse(JSON.stringify(snap.protocols));
+  normalizePortfolioData();
+  saveData();
+  try { renderHoldingsTable(); } catch (e) {}
+  try { updateUI(); } catch (e) {}
+  // Brief visual feedback
+  const el = document.getElementById('dashboardSystemStatus') || document.getElementById('kpiTotalValue');
+  if (el) {
+    const orig = el.textContent;
+    el.textContent = '↩ Undo';
+    el.style.opacity = '0.7';
+    setTimeout(() => { el.textContent = orig; el.style.opacity = ''; }, 800);
+  }
+  return true;
+}
+document.addEventListener('keydown', function _undoHandler(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+    // Don't override native undo when editing a text field
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
+    e.preventDefault();
+    _popUndo();
+  }
+});
 let _dashboardDataLoading = false;
 const CLOUD_SYNC_TIMEOUT_MS = 35000;
 function portfolioHasEntries(portfolio = data) {
@@ -4176,6 +4217,7 @@ function addToken() {
     const amt = parseFloat(document.getElementById('tokenAmount').value);
     // If editing an existing token, set the manual amount directly
     if (_editingTokenIdx >= 0) {
+            _pushUndo();
         const tok = data.tokens[_editingTokenIdx];
         if (tok) {
                 // Allow amt === 0 in edit mode (removes manual portion)
@@ -4245,6 +4287,7 @@ function addToken() {
         if (price > 0) {
             var value = amt * price;
             if (confirm(sym + ': $' + price.toFixed(price >= 100 ? 0 : 4) + ' per token\n' + amt.toFixed(4) + ' tokens = ~$' + Math.round(value).toLocaleString('en-US') + '\n\nAdd to holdings?')) {
+                        _pushUndo();
                 mergeToken(sym, amt, value, { source: { type: 'manual' } });
                 saveData(); updateUI(); closeModal('token');
             }
@@ -4761,6 +4804,7 @@ async function addETF() {
             (Number(e.dcaDailyAmount || 0) > 0) === newHasDca
         );
         if (match) {
+                    _pushUndo();
             const oldShares = Number(match.shares || 0);
             const oldAvg = Number(match.avgPrice || 0);
             const combinedShares = oldShares + shares;
@@ -4777,6 +4821,7 @@ async function addETF() {
             match.logoSymbol = etfLogoSymbolFor(ticker, match) || match.logoSymbol || ticker;
             match.updatedAt = Date.now();
         } else {
+                    _pushUndo();
             data.etfs.push({
                 _id: crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)),
                 ticker,
@@ -4810,6 +4855,7 @@ function setTokenMinFilter(value) {
     renderTokens();
 }
 function deleteToken(index) {
+    _pushUndo();
     if (confirm('Delete this token?')) {
         data.tokens.splice(index, 1);
         appendDefiPnlWalletSnapshot();
@@ -4887,6 +4933,7 @@ function deleteItem(type, index) {
 }
 function deleteProtocolPosition(index) {
     if (confirm('Remove this protocol position?')) {
+        _pushUndo();
         data.protocols.splice(index, 1);
         saveData();
         updateUI();
@@ -4927,6 +4974,7 @@ function closeEtfCloseMenu() {
 }
 
 function finalizeEtfPositionClose(index, realize) {
+    _pushUndo();
     const position = data.etfs?.[index];
     if (!position) return;
     if (position._id) {
@@ -30931,6 +30979,7 @@ function holdingsMenuEdit(cat, idx) {
 }
 function holdingsMenuDelete(cat, idx) {
     document.querySelectorAll('.h-menu.open').forEach(m => m.classList.remove('open'));
+    _pushUndo();
     // Check if token has wallet sources — if so, only allow deleting manual portion
     if (cat === 'crypto') {
         const tok = data.tokens[idx];
