@@ -1438,6 +1438,9 @@ async function hydratePortfolioFromCloud(opts = {}) {
         return false;
     }
     if (hasPortfolio) {
+            // Re-apply token sources after cloud sync (they don't live on the server)
+            restoreTokenSources();
+            persistTokenSources();
         if (Array.isArray(parsed._perpsVariationalHedges) && parsed._perpsVariationalHedges.length) {
             perpsMergeVariationalHedgesFromServer(parsed._perpsVariationalHedges);
             perpsReapplyVariationalHedgesIfMounted();
