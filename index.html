@@ -200,18 +200,11 @@
                 <!-- KPI ROW -->
                 <div class="v5-kpi-row">
                   <div class="v5-kpi v5-kpi-total" style="flex-direction:column;">
-                                      <div class="v5-kpi-head">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h13v10H2z"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>
-                                        <span class="v5-kpi-label">Total Portfolio Value</span>
-                    </div>
-                                      <div class="v5-kpi-value" id="kpiTotalValue" style="margin-bottom:auto;">$0</div>
-                  </div>
-
-                  <div class="v5-kpi v5-kpi-alloc">
                     <div class="v5-kpi-head">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9B8AEA" stroke-width="2" stroke-linecap="round"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
-                      <span class="v5-kpi-label">Asset Allocation</span>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h13v10H2z"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>
+                      <span class="v5-kpi-label">Total Portfolio Value</span>
                     </div>
+                    <div class="v5-kpi-value" id="kpiTotalValue">$0</div>
                     <div class="v5-alloc-body">
                       <div class="v5-donut"><canvas id="allocationChart"></canvas></div>
                       <div class="v5-legend" id="allocLegend"></div>
@@ -233,6 +226,8 @@
                     </div>
                     <div class="v5-pnl-rows" id="dashboardPnlRows"></div>
                   </div>
+
+                  <div class="v5-kpi v5-kpi-empty"></div>
                 </div>
 
                 <!-- NET WORTH TREND -->
@@ -1062,18 +1057,19 @@
 
 <div id="tokenModal" class="modal">
   <div class="modal-content">
-    <div class="modal-header">Add Token</div>
+    <div class="modal-header" id="tokenModalHeader">Add Token</div>
     <div class="form-group">
       <label class="form-label">Symbol</label>
       <input type="text" class="form-input" id="tokenSymbol" placeholder="e.g. ETH">
     </div>
     <div class="form-group">
-      <label class="form-label">Amount</label>
+          <label class="form-label">Manual Amount</label>
       <input type="number" class="form-input" id="tokenAmount" placeholder="0.00">
     </div>
+        <div class="form-group" id="tokenSourceInfo" style="display:none;font-size:0.78rem;color:var(--t3);"></div>
     <div class="form-actions">
       <button class="btn btn-secondary" onclick="closeModal('token')">Cancel</button>
-      <button class="btn btn-primary" onclick="addToken()">Add Token</button>
+          <button class="btn btn-primary" id="tokenSubmitBtn" onclick="addToken()">Add Token</button>
     </div>
   </div>
 </div>

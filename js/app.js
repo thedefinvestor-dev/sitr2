@@ -936,6 +936,7 @@ let _dashOpportunityLiveInterval = null;
 let dashboardChartState = { range: '30D', mode: 'usd', log: false, category: 'total' };
 let dashboardPnlRange = '7D';
 let _editingPegMonitorKey = '';
+let _editingTokenIdx = -1;
 let _dashboardDataLoading = false;
 const CLOUD_SYNC_TIMEOUT_MS = 35000;
 function portfolioHasEntries(portfolio = data) {
@@ -2742,7 +2743,10 @@ function openModal(type) {
     }
     document.getElementById(`${type}Modal`).classList.add('active');
 }
-function closeModal(type) { document.getElementById(`${type}Modal`).classList.remove('active'); }
+function closeModal(type) {
+    document.getElementById(`${type}Modal`).classList.remove('active');
+    if (type === 'token') resetTokenForm();
+}
 
 // =============================================================================
 // WALLET MANAGEMENT (POLYMARKET)
@@ -4095,6 +4099,40 @@ async function processProtocolsImport() {
 function addToken() {
     const sym = (document.getElementById('tokenSymbol').value || '').trim().toUpperCase();
     const amt = parseFloat(document.getElementById('tokenAmount').value);
+    // If editing an existing token, set the manual amount directly
+    if (_editingTokenIdx >= 0) {
+        const tok = data.tokens[_editingTokenIdx];
+        if (tok) {
+                // Allow amt === 0 in edit mode (removes manual portion)
+                if (!Number.isFinite(amt) || amt < 0) { alert('Enter a valid amount.'); return; }
+            const walletAmt = (tok.sources || [])
+                .filter(s => s.type === 'wallet')
+                .reduce((sum, s) => sum + Number(s.amount || 0), 0);
+                const oldTotal = Number(tok.amount || 0);
+                const oldValue = Number(tok.value || 0);
+                const newTotal = walletAmt + amt;
+                // Recompute value proportionally if old amount was > 0
+                let newValue = 0;
+                if (oldTotal > 0) {
+                    newValue = oldValue / oldTotal * newTotal;
+                }
+                tok.amount = newTotal;
+                tok.value = newValue;
+                // Replace manual source
+            if (tok.sources) tok.sources = tok.sources.filter(s => s.type !== 'manual');
+            else tok.sources = [];
+            if (amt > 0) {
+                tok.sources.push({ type: 'manual', amount: amt });
+            }
+                // If no sources remain, remove the token entirely
+            if (!tok.sources.length) {
+                data.tokens.splice(_editingTokenIdx, 1);
+            }
+            saveData(); updateUI(); closeModal('token');
+            persistTokenSources();
+            return;
+        }
+    }
     if (!sym || !Number.isFinite(amt) || amt <= 0) { alert('Enter a symbol and amount.'); return; }
     (async () => {
         let price = 0;
@@ -4134,13 +4172,22 @@ function addToken() {
             if (confirm(sym + ': $' + price.toFixed(price >= 100 ? 0 : 4) + ' per token\n' + amt.toFixed(4) + ' tokens = ~$' + Math.round(value).toLocaleString('en-US') + '\n\nAdd to holdings?')) {
                 mergeToken(sym, amt, value, { source: { type: 'manual' } });
                 saveData(); updateUI(); closeModal('token');
-                document.getElementById('tokenSymbol').value = '';
-                document.getElementById('tokenAmount').value = '';
             }
         } else {
             alert('Could not fetch price for ' + sym + '. Try a different symbol or add from the tokens tab.');
         }
     })();
+}
+function resetTokenForm() {
+    document.getElementById('tokenSymbol').value = '';
+    document.getElementById('tokenAmount').value = '';
+    const srcInfo = document.getElementById('tokenSourceInfo');
+    if (srcInfo) { srcInfo.style.display = 'none'; srcInfo.innerHTML = ''; }
+    const header = document.getElementById('tokenModalHeader');
+    if (header) header.textContent = 'Add Token';
+    const btn = document.getElementById('tokenSubmitBtn');
+    if (btn) btn.textContent = 'Add Token';
+    _editingTokenIdx = -1;
 }
 
 // =============================================================================
@@ -12937,9 +12984,9 @@ function etfPnlRangeConfig(range) {
     const now = Date.now();
     const ytdStart = Date.UTC(new Date().getFullYear(), 0, 1);
     const map = {
-        '1d': { key:'1d', label:'1D', yahooRange:'1d', interval:'1h', startMs:now - 86400000, includeTime:true },
-        '3d': { key:'3d', label:'3D', yahooRange:'1mo', interval:'1d', startMs:now - 3 * 86400000, includeTime:false },
-        '7d': { key:'7d', label:'7D', yahooRange:'1mo', interval:'1d', startMs:now - 7 * 86400000, includeTime:false },
+        '1d': { key:'1d', label:'1D', yahooRange:'5d', interval:'1h', startMs:now - 86400000, includeTime:true },
+        '3d': { key:'3d', label:'3D', yahooRange:'5d', interval:'1d', startMs:now - 3 * 86400000, includeTime:false },
+        '7d': { key:'7d', label:'7D', yahooRange:'5d', interval:'1d', startMs:now - 7 * 86400000, includeTime:false },
         '30d': { key:'30d', label:'30D', yahooRange:'1mo', interval:'1d', startMs:now - 30 * 86400000, includeTime:false },
         'ytd': { key:'ytd', label:'YTD', yahooRange:'ytd', interval:'1d', startMs:ytdStart, includeTime:false },
         'all': { key:'all', label:'All-Time', yahooRange:'1y', interval:'1d', startMs: ETF_PNL_ALL_START_MS, includeTime:false }
@@ -12961,10 +13008,10 @@ async function fetchEtfQuoteSeries(row, cfg) {
     if (!ticker) return [];
     const res = await fetch(`/api/yahoo?s=${encodeURIComponent(ticker)}&range=${cfg.yahooRange}&interval=${cfg.interval}&_=${Date.now()}`, {
         cache:'no-store',
-        signal:AbortSignal.timeout(12000)
+        signal:AbortSignal.timeout(15000)
     });
     const payload = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(payload.error || `${ticker} history failed`);
+    if (!res.ok) throw new Error(payload.error || `${ticker} history failed (HTTP ${res.status})`);
     const result = payload?.chart?.result?.[0];
     const timestamps = Array.isArray(result?.timestamp) ? result.timestamp : [];
     const closes = result?.indicators?.quote?.[0]?.close || [];
@@ -12974,6 +13021,7 @@ async function fetchEtfQuoteSeries(row, cfg) {
         if (!Number.isFinite(ts) || !Number.isFinite(close) || close <= 0) return null;
         return { ts, pnl:(row.shares * close) - row.cost };
     }).filter(Boolean);
+    if (!points.length) throw new Error(`${ticker}: Yahoo returned ${timestamps.length} timestamps but no valid price points`);
     if (cfg.startMs) points = points.filter(point => point.ts >= cfg.startMs);
     if (row.currentPrice > 0) points.push({ ts:Date.now(), pnl:(row.shares * row.currentPrice) - row.cost });
     points.sort((a,b) => a.ts - b.ts);
@@ -30751,9 +30799,32 @@ function holdingsMenuEdit(cat, idx) {
     if (cat === 'crypto') {
         const tok = data.tokens[idx];
         if (!tok) return;
+        // Compute manual amount: total minus what wallets provide
+        const walletAmt = (tok.sources || [])
+            .filter(s => s.type === 'wallet')
+            .reduce((sum, s) => sum + Number(s.amount || 0), 0);
+        const manualAmt = Math.max(0, Number(tok.amount || 0) - walletAmt);
         document.getElementById('tokenSymbol').value = tok.symbol;
-        document.getElementById('tokenAmount').value = tok.amount || '';
-        document.getElementById('tokenValue').value = tok.value || '';
+        document.getElementById('tokenAmount').value = manualAmt > 0 ? manualAmt : '';
+        // Show source breakdown
+        const srcInfo = document.getElementById('tokenSourceInfo');
+        if (srcInfo) {
+            const walletCount = (tok.sources || []).filter(s => s.type === 'wallet').length;
+            if (walletCount > 0 || manualAmt > 0) {
+                srcInfo.style.display = 'block';
+                srcInfo.innerHTML = 'Total: <b>' + Number(tok.amount || 0).toFixed(4) + '</b> &nbsp;·&nbsp; Wallet: <b>' + walletAmt.toFixed(4) + '</b>' +
+                    (walletCount > 1 ? ' (' + walletCount + ' wallets)' : '') +
+                    ' &nbsp;·&nbsp; Manual: <b>' + manualAmt.toFixed(4) + '</b>';
+            } else {
+                srcInfo.style.display = 'none';
+            }
+        }
+        // Switch to edit mode
+        const header = document.getElementById('tokenModalHeader');
+        if (header) header.textContent = 'Edit Token — ' + tok.symbol;
+        const btn = document.getElementById('tokenSubmitBtn');
+        if (btn) btn.textContent = 'Save';
+        _editingTokenIdx = idx;
         closeModal('trackedAddresses'); openModal('token');
     } else if (cat === 'stocks') {
         const etf = data.etfs[idx];
