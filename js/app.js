@@ -4015,11 +4015,38 @@ function addToken() {
     (async () => {
         let price = 0;
         try {
-            const r = await fetch('/api/prices?ids=' + encodeURIComponent(sym), { signal: AbortSignal.timeout(10000) });
-            if (r.ok) { const j = await r.json(); price = Number(j?.[sym]?.usd || 0); }
+            // Map common tickers to CoinGecko IDs
+            var cgId = ({
+                BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', USDC: 'usd-coin',
+                USDT: 'tether', BNB: 'bnb', XRP: 'ripple', ADA: 'cardano',
+                AVAX: 'avalanche-2', DOT: 'polkadot', LINK: 'chainlink',
+                MATIC: 'matic-network', POL: 'matic-network', ARB: 'arbitrum',
+                OP: 'optimism', ATOM: 'cosmos', UNI: 'uniswap',
+                APE: 'apecoin', FIL: 'filecoin', NEAR: 'near', SAND: 'the-sandbox',
+                MANA: 'decentraland', AAVE: 'aave', CRV: 'curve-dao-token',
+                SUSHI: 'sushi', COMP: 'compound-governance-token',
+                YFI: 'yearn-finance', SNX: 'havven', MKR: 'maker',
+                LDO: 'lido-dao', RPL: 'rocket-pool', FXS: 'frax-share',
+                PENDLE: 'pendle', MORPHO: 'morpho', EUL: 'euler',
+                GRT: 'the-graph', ENJ: 'enjincoin', CHZ: 'chiliz',
+            })[sym] || sym.toLowerCase();
+            var r = await fetch('/api/prices?ids=' + encodeURIComponent(cgId), { signal: AbortSignal.timeout(10000) });
+            if (r.ok) { var j = await r.json(); price = Number(j?.[cgId]?.usd || 0); }
+            // Fallback: try CoinGecko search
+            if (!price) {
+                var sr = await fetch('/api/prices?cgPath=/search&query=' + encodeURIComponent(sym), { signal: AbortSignal.timeout(10000) });
+                if (sr.ok) {
+                    var sj = await sr.json();
+                    var hit = (sj?.coins || []).find(function(c){ return c.symbol?.toUpperCase() === sym; });
+                    if (hit?.id) {
+                        var pr = await fetch('/api/prices?ids=' + encodeURIComponent(hit.id), { signal: AbortSignal.timeout(10000) });
+                        if (pr.ok) { var pj = await pr.json(); price = Number(pj?.[hit.id]?.usd || 0); }
+                    }
+                }
+            }
         } catch (e) { price = 0; }
         if (price > 0) {
-            const value = amt * price;
+            var value = amt * price;
             if (confirm(sym + ': $' + price.toFixed(price >= 100 ? 0 : 4) + ' per token\n' + amt.toFixed(4) + ' tokens = ~$' + Math.round(value).toLocaleString('en-US') + '\n\nAdd to holdings?')) {
                 mergeToken(sym, amt, value, { source: { type: 'manual' } });
                 saveData(); updateUI(); closeModal('token');
@@ -9813,8 +9840,10 @@ function renderHoldingsTable() {
             const isManual = r.cat === 'crypto' ? (data.tokens[r.idx] && !data.tokens[r.idx].sources?.length) : r.cat === 'stocks' ? true : false;
             const showManualBadge = isManual ? 'visible' : '';
             const sources = r.cat === 'crypto' ? (data.tokens[r.idx]?.sources || []) : r.cat === 'stocks' ? [{ type: 'manual' }] : [];
+                        const hasWalletSource = sources.some(function(s){ return s.type === 'wallet'; });
+                        const expandable = hasWalletSource || (sources.length > 1);
         return `
-            <div class="holdings-row${sources.length >= 1 ? ' expandable' : ''}" onclick="${sources.length >= 1 ? "this.classList.toggle('expanded')" : ''}">
+                        <div class="holdings-row${expandable ? ' expandable' : ''}" ondblclick="${expandable ? "this.classList.toggle('expanded')" : ''}">
           <div class="h-pos">${r.icon}<div class="h-pos-text"><div class="h-sym">${dashEsc(r.symbol)}</div><div class="h-lab">${r.label}</div></div></div>
           <div class="h-price">${r.price > 0 ? fmtEdge(r.price) : '<span class="h-dash">—</span>'}</div>
           <div class="h-val"><b>${fmtUsd(r.value)}</b>${r.pnl !== null && r.cost > 0 ? `<i class="${r.pnl > 0 ? 'h-up' : 'h-down'}">+$${Math.abs(r.pnl).toLocaleString('en-US',{maximumFractionDigits:2})} (+${r.cost ? Math.abs(r.pnl/r.cost*100).toFixed(1) : 0}%)</i>` : '<i class="h-dash">&nbsp;</i>'}</div>
@@ -9829,7 +9858,7 @@ function renderHoldingsTable() {
                   <button onclick="holdingsMenuDelete('${dashEsc(r.cat)}',${r.idx})" class="hm-danger">Delete</button>
                 </div>
               </div>
-            </div>` + (sources.length >= 1 ? `<div class="h-source-row">${sources.map(s => `<div class="hss-item"><span class="hss-label">${dashEsc(s.type === 'manual' ? 'Manual' : s.type === 'wallet' ? s.address.slice(0,6)+'…'+s.address.slice(-4) : s.address || s.type)}</span><span class="hss-val">—</span></div>`).join('')}</div>` : '');
+            </div>` + (expandable ? `<div class="h-source-row">${sources.map(s => `<div class="hss-item"><span class="hss-label">${dashEsc(s.type === 'manual' ? 'Manual' : s.type === 'wallet' ? s.address.slice(0,6)+'…'+s.address.slice(-4) : s.address || s.type)}</span><span class="hss-val">—</span></div>`).join('')}</div>` : '');
         }).join('');
 }
 
