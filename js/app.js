@@ -1543,22 +1543,23 @@ async function loadData() {
                             if (existing) {
                                 if (!existing.sources) existing.sources = [];
                                 if (!existing.sources.some(s => s.type === 'wallet' && s.address === kv.addr)) {
-                                    existing.sources.push({ type: 'wallet', address: kv.addr, chain: 'cron' });
+                                    existing.sources.push({ type: 'wallet', address: kv.addr, chain: 'cron', amount: Number(t.amount) || 0, value: Number(t.value) || 0 });
                                 }
                                 changed = true;
                                 return;
                             }
                             mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0,
-                                { source: { type: 'wallet', address: kv.addr, chain: 'cron' } });
+                                { source: { type: 'wallet', address: kv.addr, chain: 'cron', amount: Number(t.amount) || 0, value: Number(t.value) || 0 } });
                             changed = true;
                         }
                     });
                 });
-                if (changed) { saveData(); normalizePortfolioData(); paintPortfolioFromLocal(); }
+                if (changed) { saveData(); normalizePortfolioData(); paintPortfolioFromLocal(); persistTokenSources(); }
             }
         } catch (e) { console.warn('[Vault] tracked wallet tokens load failed:', e); }
+        restoreTokenSources();
     updateLogoStatus('ready', '');
-    if (location.protocol !== 'file:') hydrateLogoCacheFromCloud().catch(() => {});
+        restoreTokenSources();
 
     _perpsBootPromise = (location.protocol !== 'file:'
         ? perpsBootstrapWallet().then(() => { perpsLoadConfig(); })
@@ -4342,8 +4343,9 @@ function addWalletHoldingsToPortfolio() {
         if (!list.includes(walletAddr)) { list.push(walletAddr); saveTrackedWallets(list); }
     }
     addable.forEach(t => mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0,
-        { source: { type: 'wallet', address: walletAddr, chain: t.chain } }));
+            { source: { type: 'wallet', address: walletAddr, chain: t.chain, amount: Number(t.amount) || 0, value: Number(t.value) || 0 } }));
     saveData(); updateUI(); closeModal('holdingsWallet');
+        persistTokenSources();
     _holdingsWalletTokens = [];
 }
 
@@ -9908,7 +9910,7 @@ function renderHoldingsTable() {
                   <button onclick="holdingsMenuDelete('${dashEsc(r.cat)}',${r.idx})" class="hm-danger">Delete</button>
                 </div>
               </div>
-            </div>` + (expandable ? `<div class="h-source-row">${sources.map(s => `<div class="hss-item"><span class="hss-label">${dashEsc(s.type === 'manual' ? 'Manual' : s.type === 'wallet' ? s.address.slice(0,6)+'…'+s.address.slice(-4) : s.address || s.type)}</span><span class="hss-val">—</span></div>`).join('')}</div>` : '');
+            </div>` + (expandable ? `<div class="h-source-row">${sources.map(s => `<div class="hss-item"><span class="hss-label">${dashEsc(s.type === 'manual' ? 'Manual' : s.type === 'wallet' ? s.address.slice(0,6)+'…'+s.address.slice(-4) : s.address || s.type)}</span><span class="hss-val">${s.value ? '$' + Math.round(s.value).toLocaleString('en-US') : (s.amount ? Number(s.amount).toFixed(4) : '—')}</span></div>`).join('')}</div>` : '');
         }).join('');
 }
 
@@ -30649,7 +30651,26 @@ window.addEventListener('pageshow', recoverPortfolioOnPageShow);
 /* trigger redeploy */ 
 
 
-// ── Holdings row menu (toggle/close, edit, delete) ─────────────────────
+// Store and restore token sources separately (survives cloud sync overwrite)
+const TOKEN_SOURCES_KEY = 'vault-token-sources';
+function persistTokenSources() {
+    const sources = {};
+    (data.tokens || []).forEach(t => { if (t.sources && t.sources.length) sources[t.symbol.toUpperCase()] = t.sources; });
+    try { localStorage.setItem(TOKEN_SOURCES_KEY, JSON.stringify(sources)); } catch (e) {}
+}
+function restoreTokenSources() {
+    try {
+        const raw = localStorage.getItem(TOKEN_SOURCES_KEY);
+        if (!raw) return;
+        const sources = JSON.parse(raw);
+        (data.tokens || []).forEach(t => {
+            const key = t.symbol.toUpperCase();
+            if (sources[key] && (!t.sources || !t.sources.length)) {
+                t.sources = sources[key];
+            }
+        });
+    } catch (e) {}
+}
 function toggleHoldingsMenu(e, cat, idx) {
     if (e) e.stopPropagation();
     const menu = document.getElementById('hMenu' + cat + idx);
