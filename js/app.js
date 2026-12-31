@@ -1536,6 +1536,18 @@ async function loadData() {
                     if (!kv || !Array.isArray(kv.tokens) || !kv.tokens.length) return;
                     kv.tokens.forEach(t => {
                         if (t.symbol && Number(t.value) > 0) {
+                            // Backfill source for any token already in holdings that came from this wallet
+                            const existing = data.tokens.find(function(e) {
+                                return e.symbol.toUpperCase() === String(t.symbol).toUpperCase() && (!e.sources || !e.sources.length);
+                            });
+                            if (existing) {
+                                if (!existing.sources) existing.sources = [];
+                                if (!existing.sources.some(s => s.type === 'wallet' && s.address === kv.addr)) {
+                                    existing.sources.push({ type: 'wallet', address: kv.addr, chain: 'cron' });
+                                }
+                                changed = true;
+                                return;
+                            }
                             mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0,
                                 { source: { type: 'wallet', address: kv.addr, chain: 'cron' } });
                             changed = true;
