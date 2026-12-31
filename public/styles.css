@@ -8125,7 +8125,7 @@ body[data-active-tab="loops"] .page-content,
   #overviewTab .v5-grid { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(0,1fr); gap:14px; align-items:stretch; }
   #overviewTab .v5-left { display:flex; flex-direction:column; gap:12px; min-width:0; }
   #overviewTab .v5-right { display:flex; flex-direction:column; gap:12px; min-width:0; }
-  #overviewTab .v5-right .dash-event-panel { flex:0 0 auto; display:flex; flex-direction:column; min-height:620px; max-height:620px; }
+  #overviewTab .v5-right .dash-event-panel { flex:0 0 auto; display:flex; flex-direction:column; min-height:0; max-height:620px; }
     #overviewTab .v5-right .dash-info-pane { flex:1; min-height:0; overflow:hidden; }
       #overviewTab .dash-event-panel .dash-event-list { max-height:520px; overflow:auto; }
           #overviewTab .dash-event-panel .daily-brief { padding:0.3rem 0.85rem 0.45rem; max-height:520px; overflow:auto; }
