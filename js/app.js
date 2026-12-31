@@ -13853,7 +13853,7 @@ function updateCharts(force=false) {
                         responsive: true,
                         maintainAspectRatio: false,
                         cutout: '68%',
-                        layout: { padding: { left: 16, right: 6, top: 6, bottom: 6 } },
+                        layout: { padding: { left: 4, right: 3, top: 6, bottom: 6 } },
                         onClick: (evt, elements) => {
                             const idx = elements && elements[0] ? elements[0].index : -1;
                             if (idx >= 0 && alloc[idx]?.chartCategory) setDashboardChartCategory(alloc[idx].chartCategory);
