@@ -1511,21 +1511,19 @@ async function loadData() {
     // 2. Paint cached portfolio BEFORE tab/watcher/perps setup (refresh must not blank on throw)
     paintPortfolioFromLocal();
 
-        // 2b. Fetch KV-stored wallet scan tokens for any tracked addresses and merge into holdings
+        // 2b. Fetch KV-stored wallet scan tokens for tracked wallets and merge into holdings
         try {
             const tracked = loadTrackedWallets();
-            // Also sync tracked wallets from KV (server may have a more complete list)
             const trackedR = await (location.protocol !== 'file:' ? fetch('/api/sync?getTrackedWallets=1', { signal: AbortSignal.timeout(10000) }).catch(() => {}) : null);
             if (trackedR && trackedR.ok) {
                 const serverList = await trackedR.json();
                 if (Array.isArray(serverList) && serverList.length) {
                     serverList.forEach(a => { if (!tracked.includes(a)) tracked.push(a); });
                     saveTrackedWallets(tracked);
-                }
+            }
             }
             if (tracked.length && location.protocol !== 'file:') {
                 fetch('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trackedWallets: tracked }), keepalive: true }).catch(() => {});
-                // Parallel fetch each tracked wallet's KV tokens
                 const kvResults = await Promise.all(tracked.map(async (addr) => {
                     try {
                         const r = await fetch('/api/sync?walletTokens=' + encodeURIComponent(addr), { signal: AbortSignal.timeout(15000) });
@@ -1539,7 +1537,6 @@ async function loadData() {
                     if (!kv || !Array.isArray(kv.tokens) || !kv.tokens.length) return;
                     kv.tokens.forEach(t => {
                         if (t.symbol && Number(t.value) > 0) {
-                            // Backfill source for any token already in holdings that came from this wallet
                             const existing = data.tokens.find(function(e) {
                                 return e.symbol.toUpperCase() === String(t.symbol).toUpperCase() && (!e.sources || !e.sources.length);
                             });
@@ -1547,26 +1544,23 @@ async function loadData() {
                                 if (!existing.sources) existing.sources = [];
                                 if (!existing.sources.some(s => s.type === 'wallet' && s.address === kv.addr)) {
                                     existing.sources.push({ type: 'wallet', address: kv.addr, chain: 'cron', amount: Number(t.amount) || 0, value: Number(t.value) || 0 });
-                                }
-                                changed = true;
-                                return;
                             }
+                            changed = true;
+                                return;
+                        }
                             mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0,
                                 { source: { type: 'wallet', address: kv.addr, chain: 'cron', amount: Number(t.amount) || 0, value: Number(t.value) || 0 } });
                             changed = true;
                         }
-                    });
+                });
                 });
                 if (changed) { saveData(); normalizePortfolioData(); paintPortfolioFromLocal(); persistTokenSources(); }
-            } else {
-                // Even without new KV tokens, the restoreTokenSources may have added sources
-                // to existing tokens — force a re-render so expandable works
-                try { renderHoldingsTable(); } catch(e) {}
             }
         } catch (e) { console.warn('[Vault] tracked wallet tokens load failed:', e); }
         restoreTokenSources();
+        // Re-paint after source restoration so expandable/source-rows render correctly
+        try { renderHoldingsTable(); } catch(e) {}
     updateLogoStatus('ready', '');
-        restoreTokenSources();
 
     _perpsBootPromise = (location.protocol !== 'file:'
         ? perpsBootstrapWallet().then(() => { perpsLoadConfig(); })
