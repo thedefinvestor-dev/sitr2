@@ -2630,8 +2630,6 @@ function openModal(type) {
     if (type === 'holdingsWallet') {
         const addrEl = document.getElementById('holdingsWalletAddress');
         if (addrEl) addrEl.value = '';
-        const keyEl = document.getElementById('holdingsBlockscoutKey');
-        if (keyEl) keyEl.value = getStoredBlockscoutKey();
         const list = document.getElementById('holdingsWalletList');
         if (list) list.innerHTML = '';
         const preview = document.getElementById('holdingsWalletPreview');
@@ -4036,22 +4034,18 @@ document.addEventListener('click', ev => {
 function evmValidAddress(a) { return /^0x[a-fA-F0-9]{40}$/.test(String(a || '').trim()); }
 
 // Free, keyless Blockscout V2 explorer instances (token balances + USD rates).
-// Arc: official Blockscout instance at explorer.arc.io (keyless, browser-direct;
-// server-side requests hit Cloudflare). The gateway key remains a fallback.
+// Chains without a public instance (BSC — blocked by CORS from the browser) scan
+// via the server-side Pro gateway (BLOCKSCOUT_API_KEY env).
 const WALLETS_SCAN_CHAINS = {
     ethereum: { label: 'Ethereum', host: 'https://eth.blockscout.com' },
-    base:     { label: 'Base',     host: 'https://base.blockscout.com' },
     arbitrum: { label: 'Arbitrum', host: 'https://arbitrum.blockscout.com' },
+    base:     { label: 'Base',     host: 'https://base.blockscout.com' },
+    polygon:  { label: 'Polygon',  host: 'https://polygon.blockscout.com' },
     arc:      { label: 'Arc',      host: 'https://explorer.arc.io', coinSymbol: 'USDC' },
+    bsc:      { label: 'BNB Chain', host: null, needsGateway: true, coinSymbol: 'BNB' },
 };
-
-const BLOCKSCOUT_KEY_STORAGE = 'vault-blockscout-api-key';
-function getStoredBlockscoutKey() {
-    try { return String(localStorage.getItem(BLOCKSCOUT_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
-}
-function setStoredBlockscoutKey(key) {
-    try { localStorage.setItem(BLOCKSCOUT_KEY_STORAGE, String(key || '').trim()); } catch (e) {}
-}
+// All chains scanned in every wallet scan
+const ALL_SCAN_CHAINS = Object.keys(WALLETS_SCAN_CHAINS);
 
 // One chain's scan, straight from the user's browser (residential IPs are not
 // blocked by the explorer, unlike datacenter IPs behind /api/wallet-scan).
@@ -4123,9 +4117,8 @@ async function fetchBlockscoutChainTokens(addr, chain) {
 }
 
 // Server-side scan (Blockscout public → Blockscout gateway w/ key → Etherscan → Ethplorer)
-async function fetchWalletScanServer(addr, chain, gatewayKey) {
+async function fetchWalletScanServer(addr, chain) {
     let url = '/api/wallet-scan?address=' + encodeURIComponent(addr) + '&chain=' + chain;
-    if (gatewayKey) url += '&apikey=' + encodeURIComponent(gatewayKey);
     const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
     if (!r.ok) {
         const t = await r.text().catch(() => '');
@@ -4160,50 +4153,38 @@ async function fetchWalletHoldings() {
     const addrInput = document.getElementById('holdingsWalletAddress');
     const addr = (addrInput?.value || '').trim();
     if (!evmValidAddress(addr)) { holdingsWalletStatus('⚠️ Enter a valid EVM address (0x…).', 'error'); return; }
-    const chains = [...document.querySelectorAll('#holdingsWalletChains input[type=checkbox]:checked')].map(cb => cb.value);
-    if (!chains.length) { holdingsWalletStatus('⚠️ Select at least one chain.', 'error'); return; }
-    // Arc (or any gateway-only chain) needs the user's Blockscout key; save what they typed
-    if (chains.some(c => (WALLETS_SCAN_CHAINS[c] || {}).needsKey)) {
-        const keyEl = document.getElementById('holdingsBlockscoutKey');
-        if (keyEl) setStoredBlockscoutKey(keyEl.value);
-    }
     const fetchBtn = document.getElementById('holdingsWalletFetchBtn');
     const addBtn = document.getElementById('holdingsWalletAddBtn');
+    const trackBtn = document.getElementById('holdingsWalletTrackBtn');
     fetchBtn.disabled = true;
     addBtn.style.display = 'none';
+    if (trackBtn) trackBtn.style.display = 'none';
     document.getElementById('holdingsWalletPreview').style.display = 'none';
-    holdingsWalletStatus('⏳ Scanning ' + chains.length + ' chain' + (chains.length > 1 ? 's' : '') + '…', 'info');
+    holdingsWalletStatus('⏳ Scanning across ' + ALL_SCAN_CHAINS.length + ' chains…', 'info');
     _holdingsWalletTokens = [];
     try {
         const perChain = [];
-        const storedKey = getStoredBlockscoutKey();
         const failed = [];
-        for (const chain of chains) {
+        for (const chain of ALL_SCAN_CHAINS) {
             const cfg = WALLETS_SCAN_CHAINS[chain];
-            holdingsWalletStatus('⏳ Scanning ' + cfg.label + '…', 'info');
+            if (!cfg) continue;
+            holdingsWalletStatus('⏳ ' + cfg.label + '…', 'info');
             let tokens = [];
             if (cfg.host) {
-                // 1) direct from browser (residential IPs are not blocked by explorers)
                 try {
                     tokens = await fetchBlockscoutChainTokens(addr, chain);
                 } catch (directErr) {
-                    // 2) server-side scan (Blockscout gateway key helps Etherscan-blocked chains)
                     try {
-                        tokens = await fetchWalletScanServer(addr, chain, storedKey);
+                        tokens = await fetchWalletScanServer(addr, chain);
                     } catch (serverErr) {
                         failed.push(cfg.label + ': ' + (serverErr && serverErr.message ? serverErr.message : 'scan failed'));
                     }
                 }
-            } else if (cfg.needsKey) {
-                // gateway-only chain: needs the user's Blockscout key
-                if (!storedKey) {
-                    failed.push(cfg.label + ': needs a Blockscout API key (stored via the key field below)');
-                } else {
-                    try {
-                        tokens = await fetchWalletScanServer(addr, chain, storedKey);
-                    } catch (serverErr) {
-                        failed.push(cfg.label + ': ' + (serverErr && serverErr.message ? serverErr.message : 'scan failed'));
-                    }
+            } else if (cfg.needsGateway) {
+                try {
+                    tokens = await fetchWalletScanServer(addr, chain);
+                } catch (serverErr) {
+                    failed.push(cfg.label + ': ' + (serverErr && serverErr.message ? serverErr.message : 'scan failed'));
                 }
             }
             tokens.forEach(t => perChain.push({ ...t, chain }));
@@ -4237,6 +4218,11 @@ async function fetchWalletHoldings() {
             addBtn.disabled = true;
             addBtn.textContent = 'Nothing priced to add';
         }
+                    const trackBtn = document.getElementById('holdingsWalletTrackBtn');
+                    if (trackBtn) {
+                        trackBtn.style.display = addable ? '' : 'none';
+                        trackBtn.textContent = 'Add ' + addable + ' & Auto-Track Daily';
+                    }
         holdingsWalletStatus('✅ Found ' + _holdingsWalletTokens.length + ' token' + (_holdingsWalletTokens.length > 1 ? 's' : '') + '.' + (failed.length ? ' ⚠️ ' + failed.join(' · ') : ''), failed.length ? 'info' : 'success');
     } catch (e) {
         holdingsWalletStatus('❌ ' + (e && e.message ? e.message : 'Scan failed.'), 'error');
@@ -4251,6 +4237,37 @@ function addWalletHoldingsToPortfolio() {
     addable.forEach(t => mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0));
     saveData(); updateUI(); closeModal('holdingsWallet');
     _holdingsWalletTokens = [];
+}
+
+// =============================================================================
+// TRACKED WALLETS — persisted, auto-scanned daily by cron
+// =============================================================================
+const TRACKED_WALLETS_KEY = 'vault-tracked-wallets';
+function loadTrackedWallets() {
+    try { const r = JSON.parse(localStorage.getItem(TRACKED_WALLETS_KEY)); return Array.isArray(r) ? r : []; }
+    catch (e) { return []; }
+}
+function saveTrackedWallets(list) {
+    try { localStorage.setItem(TRACKED_WALLETS_KEY, JSON.stringify(list)); } catch (e) {}
+    syncTrackedWalletsToServer(list);
+}
+async function syncTrackedWalletsToServer(list) {
+    if (location.protocol === 'file:') return;
+    try {
+        await fetch('/api/sync', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ trackedWallets: list || [] }), keepalive: true,
+        });
+    } catch (e) { /* best-effort */ }
+}
+
+function addWalletHoldingsAndTrack() {
+    const addrInput = document.getElementById('holdingsWalletAddress');
+    const addr = (addrInput?.value || '').trim();
+    if (!evmValidAddress(addr)) return;
+    addWalletHoldingsToPortfolio();
+    const list = loadTrackedWallets();
+    if (!list.includes(addr)) { list.push(addr); saveTrackedWallets(list); }
 }
 
 function addProtocol() {

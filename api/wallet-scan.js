@@ -22,15 +22,15 @@ const ETHERSCAN_API_KEY = process.env.ETHERSCAN_API_KEY || '';
 const BLOCKSCOUT_API_KEY = process.env.BLOCKSCOUT_API_KEY || '';
 
 // Chain ids for the Blockscout Pro gateway (api.blockscout.com/{chainId}/api/v2/...)
-const BLOCKSCOUT_GATEWAY_CHAIN_IDS = { ethereum: 1, base: 8453, arbitrum: 42161, arc: 5042 };
+const BLOCKSCOUT_GATEWAY_CHAIN_IDS = { ethereum: 1, base: 8453, arbitrum: 42161, polygon: 137, arc: 5042, bsc: 56 };
 
 const CHAINS = {
   ethereum: { label: 'Ethereum', host: 'https://eth.blockscout.com', coinSymbol: 'ETH' },
   base: { label: 'Base', host: 'https://base.blockscout.com', coinSymbol: 'ETH' },
   arbitrum: { label: 'Arbitrum', host: 'https://arbitrum.blockscout.com', coinSymbol: 'ETH' },
-  // Arc's public explorer is Cloudflare-fronted and blocks server IPs; keep the
-  // chain valid for the gateway path (client scans Arc from the browser).
+  polygon: { label: 'Polygon', host: 'https://polygon.blockscout.com', coinSymbol: 'MATIC' },
   arc: { label: 'Arc', host: 'https://explorer.arc.io', coinSymbol: 'USDC' },
+  bsc: { label: 'BNB Chain', host: null, coinSymbol: 'BNB' },
 };
 
 const BROWSER_HEADERS = {

@@ -1152,23 +1152,10 @@
 <div id="holdingsWalletModal" class="modal">
   <div class="modal-content" style="max-width:540px;">
     <div class="modal-header">Track EVM Wallet &rarr; Holdings</div>
-    <div class="modal-sub">Scan an EVM wallet on Ethereum, Base or Arbitrum and import the tokens found into your holdings. Balances + USD prices come from the free Blockscout explorer API.</div>
+    <div class="modal-sub">Scan across all supported chains (Ethereum, Arbitrum, Base, Polygon, BNB Chain, Arc) and bulk-import the tokens found into your holdings.</div>
     <div class="form-group">
       <label class="form-label">Wallet address</label>
       <input type="text" class="form-input" id="holdingsWalletAddress" placeholder="0x&hellip;" style="font-family:var(--ff-mono);">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Chains</label>
-      <div id="holdingsWalletChains">
-        <label><input type="checkbox" value="ethereum" checked> Ethereum</label>
-        <label><input type="checkbox" value="base" checked> Base</label>
-        <label><input type="checkbox" value="arbitrum" checked> Arbitrum</label>
-        <label title="Circle Arc (chain 5042) — native gas token is USDC"><input type="checkbox" value="arc"> Arc</label>
-      </div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">Blockscout API key <span style="color:var(--t3);font-weight:400;">(optional fallback — stored in your browser)</span></label>
-      <input type="password" class="form-input" id="holdingsBlockscoutKey" placeholder="proapi_…" style="font-family:var(--ff-mono);" autocomplete="off">
     </div>
     <div id="holdingsWalletStatus" style="display:none;margin-bottom:0.75rem;padding:0.55rem 0.85rem;border-radius:var(--r-sm);font-size:0.8rem;"></div>
     <div id="holdingsWalletPreview" style="display:none;margin-bottom:1rem;">
@@ -1177,8 +1164,9 @@
     </div>
     <div class="form-actions">
       <button class="btn btn-secondary" onclick="closeModal('holdingsWallet')">Cancel</button>
-      <button class="btn" id="holdingsWalletFetchBtn" style="background:#9b5dff;color:white;" onclick="fetchWalletHoldings()">Scan Wallet</button>
+          <button class="btn" id="holdingsWalletFetchBtn" style="background:#9b5dff;color:white;" onclick="fetchWalletHoldings()">Scan &amp; Preview</button>
       <button class="btn btn-primary" id="holdingsWalletAddBtn" style="display:none;" onclick="addWalletHoldingsToPortfolio()">Add to Holdings</button>
+          <button class="btn btn-primary" id="holdingsWalletTrackBtn" style="display:none;background:linear-gradient(135deg,var(--teal),#5A5A88);color:#08080C;border:none;" onclick="addWalletHoldingsAndTrack()">Add &amp; Auto-Track</button>
     </div>
   </div>
 </div>

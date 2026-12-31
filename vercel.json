@@ -1,6 +1,12 @@
 {
   "version": 2,
   "regions": ["iad1"],
+  "crons": [
+    {
+      "path": "/api/wallet-scan-cron",
+      "schedule": "0 8 * * *"
+    }
+  ],
   "functions": {
     "api/aave-proxy.js": {
       "maxDuration": 60,
