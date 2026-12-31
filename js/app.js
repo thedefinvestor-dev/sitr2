@@ -8362,7 +8362,7 @@ let _lastServerEventLogRefresh = 0;
 let _serverEventLogLoaded = false;
 let _serverEventLogLoading = false;
 async function refreshServerEventLog(force, opts = {}) {
-    if (location.protocol === 'file:') return false;
+    if (location.protocol === 'file:' || location.host.startsWith('127.0.0.1')) return false;
     const now = Date.now();
     const forceCollect = !!(force || opts.forceCollect);
     if (!force && now - _lastServerEventLogRefresh < EVENT_LOG_REFRESH_MS) return false;
@@ -8413,7 +8413,8 @@ async function renderDashboardEventLog() {
     if (!el) return;
 
     const now = Date.now();
-    if (location.protocol !== 'file:') {
+    const tryServer = location.protocol !== 'file:' && !location.host.startsWith('127.0.0.1');
+    if (tryServer) {
         if (!_serverEventLogLoaded) {
             el.innerHTML = _evCard('Loading', 'fill', 'var(--teal)', 'rgba(45,212,191,0.10)', 'Checking Event Log sources...', now);
             refreshServerEventLog(true);
@@ -8434,6 +8435,7 @@ async function renderDashboardEventLog() {
         return;
     }
 
+    // Fallback: generate events from local data (used for local dev)
     const freshItems = [];   // newly detected this render
 
     // ── 1. Alerts triggered recently ─────────────────────────────────────────
