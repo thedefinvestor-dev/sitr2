@@ -491,20 +491,23 @@ async function fetchWalletPnl(wallet, interval, fidelity) {
     let rows;
     try {
       const response = await fetch(url, { signal: controller.signal, headers: PM_AUTH_HEADERS });
-      if (!response.ok) throw new Error(`Polymarket PNL returned HTTP ${response.status}`);
+      if (!response.ok) throw new Error(`Polymarket PNL v2 returned HTTP ${response.status}`);
       rows = await response.json();
     } catch(e) {
       rows = await fetchJsonViaResolvedIp(url);
     }
+    if (!rows) throw new Error('Polymarket PNL returned empty response');
     if (!Array.isArray(rows)) {
-      // v2 response may wrap data: { data: [...] }
       if (rows?.data && Array.isArray(rows.data)) rows = rows.data;
-      else throw new Error('Polymarket PNL returned an invalid payload');
+      else if (rows?.points && Array.isArray(rows.points)) rows = rows.points;
+      else throw new Error('Polymarket PNL returned an invalid payload (expected array, got ' + typeof rows + ')');
     }
     return rows
       .map(row => ({ t: Number(row.t), p: Number(row.p) }))
       .filter(row => Number.isFinite(row.t) && Number.isFinite(row.p))
       .sort((a, b) => a.t - b.t);
+  } catch(e) {
+    throw new Error(e.message);
   } finally {
     clearTimeout(timeout);
   }

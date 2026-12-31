@@ -13013,12 +13013,30 @@ function etfPnlDateLabel(ts, includeTime=false) {
 async function fetchEtfQuoteSeries(row, cfg) {
     const ticker = String(row.e.ticker || '').toUpperCase();
     if (!ticker) return [];
-    const res = await fetch(`/api/yahoo?s=${encodeURIComponent(ticker)}&range=${cfg.yahooRange}&interval=${cfg.interval}&_=${Date.now()}`, {
-        cache:'no-store',
-        signal:AbortSignal.timeout(15000)
-    });
-    const payload = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(payload.error || `${ticker} history failed (HTTP ${res.status})`);
+    const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=${encodeURIComponent(cfg.interval)}&range=${encodeURIComponent(cfg.yahooRange)}`;
+    // Race Vercel proxy against CORS proxies
+    const candidates = [
+        fetch(`/api/yahoo?s=${encodeURIComponent(ticker)}&range=${cfg.yahooRange}&interval=${cfg.interval}&_=${Date.now()}`, { cache:'no-store', signal:AbortSignal.timeout(10000) }),
+        ...(location.protocol === 'https:' ? [
+            fetch(`https://corsproxy.io/?url=${encodeURIComponent(yahooUrl)}&_=${Date.now()}`, { cache:'no-store', signal:AbortSignal.timeout(10000) }),
+            fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}&_=${Date.now()}`, { cache:'no-store', signal:AbortSignal.timeout(10000) }),
+        ] : []),
+    ];
+    let payload = null;
+    let lastError = null;
+    for (const candidate of candidates) {
+        try {
+            const res = await candidate;
+            if (!res.ok) { lastError = new Error(`${ticker} history failed (HTTP ${res.status})`); continue; }
+            const data = await res.json();
+            const result = data?.chart?.result?.[0];
+            if (result?.timestamp?.length && result?.indicators?.quote?.[0]?.close?.length) {
+                payload = data;
+                break;
+            }
+        } catch(e) { lastError = e; }
+    }
+    if (!payload) throw lastError || new Error(`${ticker}: all history sources failed`);
     const result = payload?.chart?.result?.[0];
     const timestamps = Array.isArray(result?.timestamp) ? result.timestamp : [];
     const closes = result?.indicators?.quote?.[0]?.close || [];
