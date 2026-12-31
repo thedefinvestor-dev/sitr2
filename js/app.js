@@ -1555,6 +1555,10 @@ async function loadData() {
                     });
                 });
                 if (changed) { saveData(); normalizePortfolioData(); paintPortfolioFromLocal(); persistTokenSources(); }
+            } else {
+                // Even without new KV tokens, the restoreTokenSources may have added sources
+                // to existing tokens — force a re-render so expandable works
+                try { renderHoldingsTable(); } catch(e) {}
             }
         } catch (e) { console.warn('[Vault] tracked wallet tokens load failed:', e); }
         restoreTokenSources();
@@ -9912,7 +9916,7 @@ function renderHoldingsTable() {
                   <button onclick="holdingsMenuDelete('${dashEsc(r.cat)}',${r.idx})" class="hm-danger">Delete</button>
                 </div>
               </div>
-            </div>` + (expandable ? `<div class="h-source-row">${sources.filter(function(s){ return s.type === 'wallet' && s.value >= 10; }).map(s => `<div class="hss-item"><span class="hss-label">${dashEsc(s.address.slice(0,6)+'…'+s.address.slice(-4))}</span><span class="hss-val">${Number(s.amount||0).toLocaleString('en-US',{maximumFractionDigits:4})} tokens</span></div>`).join('')}${sources.some(function(s){ return s.type === 'manual'; }) ? `<div class="hss-item"><span class="hss-label">Manual</span><span class="hss-val">—</span></div>` : ''}</div>` : '');
+            </div>` + (expandable ? `<div class="h-source-row">${sources.filter(function(s){ return s.type === 'wallet'; }).map(s => `<div class="hss-item"><span class="hss-label">${dashEsc(s.address.slice(0,6)+'…'+s.address.slice(-4))}</span><span class="hss-val">${(s.amount !== undefined && s.amount !== null) ? Number(s.amount).toLocaleString('en-US',{maximumFractionDigits:4}) + ' tokens' : (s.value >= 10 ? '$' + Math.round(s.value).toLocaleString('en-US') : '')}</span></div>`).join('')}${sources.some(function(s){ return s.type === 'manual'; }) ? `<div class="hss-item"><span class="hss-label">Manual</span><span class="hss-val">—</span></div>` : ''}</div>` : '');
         }).join('');
 }
 
@@ -30664,14 +30668,36 @@ function restoreTokenSources() {
     try {
         const raw = localStorage.getItem(TOKEN_SOURCES_KEY);
         if (!raw) return;
-        const sources = JSON.parse(raw);
+        const cached = JSON.parse(raw);
         (data.tokens || []).forEach(t => {
             const key = t.symbol.toUpperCase();
-            if (sources[key] && (!t.sources || !t.sources.length)) {
-                t.sources = sources[key];
+            if (cached[key] && (!t.sources || !t.sources.length)) {
+                t.sources = cached[key];
             }
         });
     } catch (e) {}
+    // Also attempt to fetch KV wallet amounts for any source that is missing amount/value
+    const tracked = typeof loadTrackedWallets === 'function' ? loadTrackedWallets() : [];
+    if (!tracked.length) return;
+    (data.tokens || []).forEach(t => {
+        if (!t.sources || !t.sources.length) return;
+        t.sources.forEach(s => {
+            if (s.type === 'wallet' && (s.amount === undefined || s.value === undefined)) {
+                // Fetch from KV for this wallet+symbol
+                const kvAddr = tracked.find(function(a) { return a.toLowerCase() === s.address.toLowerCase(); });
+                if (!kvAddr) return;
+                (async function() {
+                    try {
+                        const r = await fetch('/api/sync?walletTokens=' + encodeURIComponent(kvAddr), { signal: AbortSignal.timeout(10000) });
+                        if (!r.ok) return;
+                        const rows = await r.json();
+                        const match = (rows || []).find(function(x) { return x.symbol && x.symbol.toUpperCase() === t.symbol.toUpperCase(); });
+                        if (match) { s.amount = Number(match.amount) || 0; s.value = Number(match.value) || 0; }
+                    } catch(e) {}
+                })();
+            }
+        });
+    });
 }
 function toggleHoldingsMenu(e, cat, idx) {
     if (e) e.stopPropagation();

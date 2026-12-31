@@ -8382,7 +8382,8 @@ body[data-active-tab="loops"] .page-content,
 #overviewTab .h-menu .hm-danger { color:var(--red); }
 #overviewTab .h-menu .hm-danger:hover { background:rgba(242,106,127,0.1); }
 #overviewTab .holdings-row.expandable { cursor:pointer; }
-#overviewTab .holdings-row.expandable + .h-source-row { display:grid; }
+#overviewTab .holdings-row.expandable + .h-source-row { display:none; }
+#overviewTab .holdings-row.expandable.expanded + .h-source-row { display:grid; }
 #overviewTab .h-source-row {
   grid-column:1/-1; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:0.35rem;
   padding:0.35rem 0.5rem 0.5rem; border-bottom:1px solid var(--border);
