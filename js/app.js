@@ -10066,6 +10066,7 @@ function updateProtocolPositionUsd(protocolIndex, sectionIndex, positionIndex, v
 
 function renderTokens() {
     const table = document.getElementById('tokensTable');
+    if (!table) return;
     const minInput = document.getElementById('tokenMinFilter');
     if (minInput && String(minInput.value || '') !== String(tokenMinFilter || '')) minInput.value = tokenMinFilter ? String(tokenMinFilter) : '';
     if (!data.tokens.length) {
@@ -30854,7 +30855,7 @@ async function rescanTrackedWallets() {
             fetch('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ walletScanTokens: { address: addr, tokens: scanPayload } }), keepalive: true }).catch(function(){});
         } catch(e) { continue; }
     }
-    if (total) { saveData(); persistTokenSources(); updateUI(); }
+    if (total) { saveData(); persistTokenSources(); try { renderHoldingsTable(); } catch(e) { updateUI(); } }
     if (btn) { btn.disabled = false; btn.textContent = 'Rescan Wallets Now'; }
     if (total) alert('Scanned ' + tracked.length + ' wallets, merged ' + total + ' tokens.');
 }
