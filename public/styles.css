@@ -8352,7 +8352,10 @@ body[data-active-tab="loops"] .page-content,
    from first paint, so the 14px strip can't shift sections when JS sets the tab. */
 .overview-top-chrome .topbar { display:none !important; }
 @media (min-width:1181px) {
-  body[data-active-tab="overview"] .page-content.tab-overview { padding-top:6px; }
+  /* Not gated on body[data-active-tab]: the selector already only matches the
+     overview page, and gating it made padding jump 10px->6px when JS set the
+     attribute ~1.5s after load (4px visible shift). */
+  .page-content.tab-overview { padding-top:6px; }
 }
 .market-ticker-strip { min-height:43px; }
 /* Lock the strip's outer geometry so re-renders when prices/logos arrive
