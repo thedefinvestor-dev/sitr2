@@ -8348,8 +8348,10 @@ body[data-active-tab="loops"] .page-content,
 #overviewTab .v5-left .holdings-tablewrap { flex:1 1 auto; min-height:0; overflow-y:auto; max-height:185px; }
 
 /* ── Compacted top chrome: status lives in sidebar, sections start higher ── */
+/* The legacy topbar only contains hidden metric spans — collapse it everywhere,
+   from first paint, so the 14px strip can't shift sections when JS sets the tab. */
+.overview-top-chrome .topbar { display:none !important; }
 @media (min-width:1181px) {
-  body[data-active-tab="overview"] .overview-top-chrome .topbar { display:none !important; }
   body[data-active-tab="overview"] .page-content.tab-overview { padding-top:6px; }
 }
 .market-ticker-strip { min-height:0; }
