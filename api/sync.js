@@ -498,12 +498,22 @@ async function fetchWalletPnl(wallet, interval, fidelity) {
     }
     if (!rows) throw new Error('Polymarket PNL returned empty response');
     if (!Array.isArray(rows)) {
-      if (rows?.data && Array.isArray(rows.data)) rows = rows.data;
+          // v2 response shape: { data: { points: [{ timestamp, realized_market_pnl, unrealized_pnl, ... }] } }
+          // Older v2 shape: rows array directly, or rows.data array
+          if (rows?.data?.points && Array.isArray(rows.data.points)) {
+            rows = rows.data.points.map(pt => ({
+              t: pt.timestamp,
+              p: Number(pt.realized_market_pnl || 0) + Number(pt.realized_lp_pnl || 0) + Number(pt.realized_combo_pnl || 0) + Number(pt.unrealized_pnl || 0) + Number(pt.fees_refunded || 0) + Number(pt.maker_rebate || 0) + Number(pt.realized_pnl || 0)
+            }));
+          } else if (rows?.data && Array.isArray(rows.data)) rows = rows.data;
       else if (rows?.points && Array.isArray(rows.points)) rows = rows.points;
-      else throw new Error('Polymarket PNL returned an invalid payload (expected array, got ' + typeof rows + ')');
+          else {
+            const keys = rows && typeof rows === 'object' ? Object.keys(rows).join(',') : typeof rows;
+            throw new Error(`Polymarket PNL: unexpected response shape (keys: ${keys})`);
+          }
     }
     return rows
-      .map(row => ({ t: Number(row.t), p: Number(row.p) }))
+          .map(row => ({ t: Number(row.t || row.timestamp || 0), p: Number(row.p || row.realized_market_pnl || row.realized_pnl || row.unrealized_pnl || 0) }))
       .filter(row => Number.isFinite(row.t) && Number.isFinite(row.p))
       .sort((a, b) => a.t - b.t);
   } catch(e) {
