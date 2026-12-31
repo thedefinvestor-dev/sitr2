@@ -38,7 +38,7 @@ const https = require('https');
 const SYNC_SECRET = process.env.SYNC_SECRET || '';
 const ALERTS_KEY = 'vault:alerts';
 const ALERT_HARD_LIMIT = 200;
-const POLYMARKET_PNL_BASE = 'https://user-pnl-api.polymarket.com/user-pnl';
+const POLYMARKET_PNL_BASE = 'https://data-api.polymarket.com/v2/user-pnl';
 const MARKET_MOVES_CACHE_MS = 5 * 60 * 1000;
 const MARKET_MOVES_ASSET_LIMIT = 40;
 const MARKET_MOVES_CONCURRENCY = 8;
@@ -482,7 +482,7 @@ async function fetchJsonViaResolvedIp(url, timeoutMs=18000) {
 
 async function fetchWalletPnl(wallet, interval, fidelity) {
   const url = new URL(POLYMARKET_PNL_BASE);
-  url.searchParams.set('user_address', wallet);
+  url.searchParams.set('user', wallet);
   url.searchParams.set('interval', interval);
   url.searchParams.set('fidelity', fidelity);
   const controller = new AbortController();
