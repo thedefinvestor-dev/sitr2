@@ -1482,9 +1482,9 @@ setInterval(syncPortfolioToServer, 5 * 60 * 1000);
 .ds-move-handle span { display:block; width:2px; height:2px; border-radius:50%; background:rgba(143,149,208,0.6); }
 .ds-move-handle:hover { background:rgba(143,149,208,0.2); border-color:rgba(143,149,208,0.4); }
 .ds-move-handle:active { cursor:grabbing; }
+.ds-handles { display:none !important; } /* Disabled: drag & resize handles removed */
+.ds-move-handle, .ds-resize-handle { display:none !important; }
 .v5-kpi { position:relative; }
-
-.ds-resize-handle { position:absolute; z-index:6; pointer-events:auto; }
 .ds-rh-n { top:-3px; left:10px; right:10px; height:6px; cursor:ns-resize; }
 .ds-rh-s { bottom:-3px; left:10px; right:10px; height:6px; cursor:ns-resize; }
 .ds-rh-w { left:-3px; top:10px; bottom:10px; width:6px; cursor:ew-resize; }
