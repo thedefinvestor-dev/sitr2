@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "regions": ["fra1"],
+  "regions": ["hkg1"],
   "crons": [
     {
       "path": "/api/cron/wallet-scan",
@@ -14,7 +14,7 @@
     },
     "api/*.js": {
       "maxDuration": 60,
-      "regions": ["fra1"]
+      "regions": ["hkg1"]
     }
   },
   "rewrites": [
