@@ -4843,8 +4843,8 @@ body {
 .dash-panel-link { color: #9ab0c8; font-size: 0.76rem; text-decoration: none; cursor: pointer; }
 
 /* ── Charts ─────────────────────────────────────────────────────────── */
-.dash-chart-panel { min-height: 300px; display:flex; flex-direction:column; }
-.dash-chart-wrap { flex:1; min-height:200px; padding: 0.7rem 1rem 1rem; position: relative; }
+.dash-chart-panel { min-height: 300px; }
+.dash-chart-wrap { height: 230px; padding: 0.7rem 1rem 1rem; position: relative; }
 .dash-chart-wrap canvas { width: 100% !important; height: 100% !important; }
 .dash-chart-controls { display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap; justify-content:flex-end; }
 .dash-chart-btn { border:1px solid transparent; background:transparent; color:#91a4b8; border-radius:6px; padding:4px 9px; font-family:var(--ff-mono); font-size:0.68rem; cursor:pointer; transition:all 0.2s; }
@@ -5358,7 +5358,7 @@ button.news-feed-lens-chip { cursor:pointer; }
     min-height: 0 !important;
     overflow: hidden !important;
   }
-  .dash-chart-wrap { height: auto !important; min-height: 160px !important; max-height: none !important; }
+  .dash-chart-wrap { height: 220px !important; min-height: 220px !important; max-height: none !important; }
 
   .dash-info-pane { height: auto !important; max-height: none !important; }
   .dash-event-list { height: auto !important; max-height: min(52dvh, 380px); min-height: 180px; }
@@ -7157,10 +7157,9 @@ body[data-active-tab="loops"] .page-content,
   .dash-panel { overflow: hidden !important; }
   .dash-chart-panel { min-height: 0 !important; }
   .dash-chart-wrap {
-      height: auto !important;
-      min-height: 180px !important;
+      height: 220px !important;
+      min-height: 220px !important;
     max-height: none !important;
-      flex: 0 1 auto !important;
   }
   .dash-panel-head { flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
   .dash-panel-title { font-size: 0.82rem !important; }
@@ -8342,9 +8341,9 @@ body[data-active-tab="loops"] .page-content,
 #holdingsBlockscoutKey { margin-top:0.35rem; }
 
 /* ── v5: chart panel hugs content; holdings fills the reclaimed space ── */
-#overviewTab .v5-left .dash-chart-panel { flex:1 1 auto; min-height:0; }
-#overviewTab .v5-left .holdings-panel { flex:0 1 auto; min-height:0; display:flex; flex-direction:column; }
-#overviewTab .v5-left .holdings-tablewrap { flex:0 1 auto; min-height:0; overflow-y:auto; max-height:155px; }
+#overviewTab .v5-left .dash-chart-panel { flex:0 0 auto; min-height:0; }
+#overviewTab .v5-left .holdings-panel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+#overviewTab .v5-left .holdings-tablewrap { flex:1 1 auto; min-height:0; overflow-y:auto; }
 
 /* ── Compacted top chrome: status lives in sidebar, sections start higher ── */
 @media (min-width:1181px) {

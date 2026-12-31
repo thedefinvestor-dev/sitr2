@@ -1458,6 +1458,12 @@ function mergeCloudPortfolio(parsed) {
     perpsImportConfigFromPortfolio();
     perpsLoadConfig();
     if (document.body.dataset.activeTab === 'perps') perpsEnsureConnected();
+        // One-time cleanup: remove manual tokens even after cloud merge
+        try {
+            if (localStorage.getItem('vault-manual-tokens-cleaned') === '1') {
+                data.tokens = (data.tokens || []).filter(t => t.sources?.some(s => s.type === 'wallet'));
+            }
+        } catch (e) {}
     return true;
 }
 
@@ -1714,6 +1720,21 @@ async function loadData() {
 
     loadDomeConfig();
     _perpsBootPromise.catch(() => {});
+        // One-time cleanup: remove manually added crypto tokens (no wallet source)
+        try {
+            if (!localStorage.getItem('vault-manual-tokens-cleaned')) {
+                const before = (data.tokens || []).length;
+                data.tokens = (data.tokens || []).filter(t => t.sources?.some(s => s.type === 'wallet'));
+                const removed = before - (data.tokens || []).length;
+                if (removed > 0) {
+                    console.log('[Cleanup] Removed ' + removed + ' manually added tokens');
+                    saveData();
+                    try { renderHoldingsTable(); } catch (e) {}
+                    try { updateUI(); } catch (e) {}
+                }
+                try { localStorage.setItem('vault-manual-tokens-cleaned', '1'); } catch (e) {}
+            }
+        } catch (e) { console.warn('[Cleanup] failed:', e); }
     _vaultLoadDataReady = true;
 }
 
@@ -20452,6 +20473,8 @@ LogoEngine.init(); // runs in background, never blocks UI
   try { await loadData(); } catch (e) { console.warn('[Boot] loadData failed:', e.message); }
   syncEtfsServerSide();
 })();
+
+fetchDailyNews();
 
 fetchDailyNews();
 // Ensure status shows ready regardless of logo fetch speed
