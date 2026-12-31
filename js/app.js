@@ -2895,11 +2895,12 @@ async function fetchPolymarketPositions(options = {}) {
     }
 
     const posUrl = "https://data-api.polymarket.com/positions";
+            const posUrlV2 = "https://data-api.polymarket.com/v2/positions";
 
     let aggregatedPositions = [];
     let errors = 0;
 
-    // Multi-proxy fallback: same-origin → direct → corsproxy.io → allorigins.win → codetabs.com
+        // Multi-proxy fallback: same-origin → direct → corsproxy.io → allorigins.win → codetabs.com → corsproxy.org
     async function smartFetch(url) {
         const PROXIES = [
             u => `/api/pm-proxy?url=${encodeURIComponent(u)}`,                              // 1. Same-origin server proxy
@@ -2909,6 +2910,7 @@ async function fetchPolymarketPositions(options = {}) {
             u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,        // 5. codetabs
                 u => `https://corsproxy.org/?url=${encodeURIComponent(u)}`,                     // 6. corsproxy.org
         ];
+            // Try each proxy against the original URL
         for (const proxy of PROXIES) {
             try {
                 const res = await fetch(proxy(url), { signal: AbortSignal.timeout(12000) });
@@ -2926,6 +2928,26 @@ async function fetchPolymarketPositions(options = {}) {
                 console.warn(`Fetch attempt failed (proxy: ${proxy(url).slice(0,60)}…):`, e.message);
             }
         }
+            // If v1 URL failed (410 Gone), try v2
+            if (url.startsWith(posUrl) && !url.startsWith(posUrlV2)) {
+                const v2Url = url.replace(posUrl, posUrlV2);
+                for (const proxy of PROXIES) {
+                    try {
+                        const res = await fetch(proxy(v2Url), { signal: AbortSignal.timeout(12000) });
+                        if (!res.ok) continue;
+                        const raw = await res.json();
+                        if (raw && typeof raw === 'object' && 'contents' in raw && typeof raw.contents === 'string') {
+                            return JSON.parse(raw.contents);
+                        }
+                        if (raw && typeof raw === 'object' && raw.error && !Array.isArray(raw) && Object.keys(raw).length <= 2) {
+                            continue;
+                        }
+                        return raw;
+                    } catch (e) {
+                        console.warn(`v2 fetch attempt failed (proxy: ${proxy(v2Url).slice(0,60)}…):`, e.message);
+                    }
+                }
+            }
         throw new Error(`All proxy attempts failed for: ${url}`);
     }
 
