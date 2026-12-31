@@ -5363,7 +5363,7 @@ button.news-feed-lens-chip { cursor:pointer; }
   .dash-info-pane { height: auto !important; max-height: none !important; }
   .dash-event-list { height: auto !important; max-height: min(52dvh, 380px); min-height: 180px; }
   .dash-table-wrap { height: auto !important; max-height: min(48dvh, 340px); }
-  .dash-daily .brief-news-section { height: auto !important; max-height: min(52dvh, 400px); }
+    .dash-daily .daily-brief, .dash-daily .brief-news-section { height: auto !important; max-height: min(52dvh, 380px); }
   .dash-split-panel { display: flex !important; flex-direction: column !important; }
   .dash-split-panel .dash-subpanel + .dash-subpanel { border-left: none !important; border-top: 1px solid rgba(124,136,163,0.15); }
   .page-content.tab-overview { overflow: auto !important; height: auto !important; }
@@ -7251,7 +7251,7 @@ body[data-active-tab="loops"] .page-content,
   .dash-protocol-col-num { text-align: left !important; font-weight: 700; }
   .dash-protocol-row:nth-child(n+6) { display: grid !important; }
   .dash-all-ok::after { width: min(92vw, 360px); right: var(--mobile-pad-r); }
-  .dash-daily .brief-news-section { height: auto !important; max-height: min(52dvh, 400px); overflow-y: auto; }
+  .dash-daily .daily-brief, .dash-daily .brief-news-section { height: auto !important; max-height: min(52dvh, 380px); overflow-y: auto; }
 
   /* Touch targets globally */
   button, .btn, .perps-btn, .perps-range-btn, .perps-position-tab,
@@ -8117,7 +8117,9 @@ body[data-active-tab="loops"] .page-content,
   #overviewTab .alloc-pnl-body .apn-bar { height:2px; border-radius:99px; background:rgba(255,255,255,0.018); overflow:hidden; grid-column:1 / -1; margin-top:1px; }
   #overviewTab .alloc-pnl-body .apn-bar i { display:block; height:100%; border-radius:99px; }
   #overviewTab .dash-event-panel .dash-event-list { max-height:520px; overflow:auto; }
-    #overviewTab .dash-event-panel .daily-brief { padding:0.2rem 0.6rem 0.6rem; max-height:520px; overflow:auto; }
+    #overviewTab .dash-event-panel .daily-brief { padding:0.3rem 0.85rem 0.9rem; max-height:520px; overflow:auto; }
+    #overviewTab .dash-daily .brief-news-section { padding:0; margin:0; }
+    #overviewTab .dash-daily .brief-section-label { margin-bottom:0.35rem !important; font-size:0.65rem; }
 
   /* ══ v5 dashboard (target design) ═══════════════════════════════════ */
   #overviewTab .v5-grid { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(0,1fr); gap:14px; align-items:stretch; }

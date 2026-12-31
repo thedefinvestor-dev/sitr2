@@ -26,26 +26,44 @@ async function handler(req, res) {
     'Referer': 'https://finance.yahoo.com/',
     'Origin': 'https://finance.yahoo.com'
   };
-  const makeUrl = host => `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}`;
-  const tryFetch = async host => {
-    const response = await fetch(makeUrl(host), {
+  const makeUrl = (host, retry) => {
+      const u = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}`;
+      return retry ? u + '&_=' + Date.now() + retry : u;
+    };
+    const tryFetch = async (host, attempt = 0) => {
+      const timeout = 8000 + attempt * 2000;
+      const response = await fetch(makeUrl(host, attempt), {
       headers,
-      signal: AbortSignal.timeout(6000)
+        signal: AbortSignal.timeout(timeout)
     });
     if (!response.ok) throw new Error(`${host} returned ${response.status}`);
     const data = await response.json();
-    // Validate the response has actual price data
-    if (!data?.chart?.result?.[0]?.meta?.regularMarketPrice) {
-      throw new Error(`${host} returned no price data`);
+      // Validate the response has chart data (timestamp + close)
+      const result = data?.chart?.result?.[0];
+      const hasTimestamps = Array.isArray(result?.timestamp) && result.timestamp.length > 0;
+      const hasCloses = result?.indicators?.quote?.[0]?.close?.length > 0;
+      if (!hasTimestamps || !hasCloses) {
+        throw new Error(`${host} returned no chart data`);
     }
     return data;
   };
   try {
-    // Race both Yahoo endpoints — first valid response wins
-    const data = await Promise.any([tryFetch('query1.finance.yahoo.com'), tryFetch('query2.finance.yahoo.com')]);
-    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=120');
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    return res.status(200).json(data);
+      // Try query1 first, fall back to query2 on failure, with retries
+      let lastError = null;
+      for (const host of ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']) {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const data = await tryFetch(host, attempt);
+            res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=120');
+            res.setHeader('Access-Control-Allow-Origin', '*');
+            return res.status(200).json(data);
+          } catch (err) {
+            lastError = err;
+            if (attempt < 2) await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
+          }
+        }
+      }
+      throw lastError || new Error('Yahoo Finance unreachable');
   } catch (err) {
     return res.status(500).json({
       error: err.message
