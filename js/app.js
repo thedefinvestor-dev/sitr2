@@ -8233,11 +8233,9 @@ const DASHBOARD_EVENT_KINDS = [
     'Alert Triggered',
     'Order Filled',
     'PM Price Move',
-    'PM Resolved',
     'DeFi Health Warning',
     'Position Expiring',
     'Position Expired',
-    'Unlock Scheduled',
     'Kobeissi BREAKING',
 ];
 
