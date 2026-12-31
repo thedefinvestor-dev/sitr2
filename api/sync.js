@@ -875,8 +875,8 @@ async function getPolymarketMarketMoves(query) {
     for (const pos of allPositions) {
       const asset = String(pos.token_id || pos.asset || '').trim();
       if (!asset) continue;
-      const size = Number(pos.size || 0);
-      const currentValue = Number(pos.currentValue || 0);
+          const size = Number(pos.current_size || pos.size || 0);
+          const currentValue = Number(pos.current_value || pos.currentValue || 0);
       const existing = byAsset.get(asset) || {
         asset,
         title: pos.title || 'Unknown Market',
@@ -911,13 +911,14 @@ async function getPolymarketMarketMoves(query) {
     let failedAssets = 0;
     const rows = await mapLimit(candidates, MARKET_MOVES_CONCURRENCY, async pos => {
       try {
-        const url = new URL('https://clob.polymarket.com/prices-history');
-        url.searchParams.set('market', pos.asset);
-        url.searchParams.set('startTs', String(since24h));
-        url.searchParams.set('resolution', '1h');
+            const url = new URL('https://data-api.polymarket.com/v2/prices-history');
+            url.searchParams.set('token_id', pos.asset);
+            url.searchParams.set('interval', 'max');
+            url.searchParams.set('fidelity', '1h');
         const hist = await fetchPolymarketJson(url, 10000);
-        const first = Array.isArray(hist?.history) && hist.history.length ? hist.history[0] : null;
-        const price24hAgo = Number(first?.p ?? first?.price ?? 0);
+            const history = (hist?.data || hist?.history || []);
+            const first = history.length ? history[0] : null;
+            const price24hAgo = Number(first?.c ?? first?.p ?? first?.price ?? 0);
         const curPrice = pos.size > 0 ? pos.currentValue / pos.size : 0;
         if (!price24hAgo || !curPrice) return null;
         const pctChange = ((curPrice - price24hAgo) / price24hAgo) * 100;
