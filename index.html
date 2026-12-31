@@ -1071,10 +1071,6 @@
       <label class="form-label">Amount</label>
       <input type="number" class="form-input" id="tokenAmount" placeholder="0.00">
     </div>
-    <div class="form-group">
-      <label class="form-label">USD Value</label>
-      <input type="number" class="form-input" id="tokenValue" placeholder="0.00">
-    </div>
     <div class="form-actions">
       <button class="btn btn-secondary" onclick="closeModal('token')">Cancel</button>
       <button class="btn btn-primary" onclick="addToken()">Add Token</button>
@@ -1126,14 +1122,6 @@
       <input type="number" class="form-input" id="etfShares">
     </div>
     <div class="form-group">
-      <label class="form-label">Avg Price</label>
-      <input type="number" class="form-input" id="etfAvgPrice">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Current Price</label>
-      <input type="number" class="form-input" id="etfCurrentPrice" placeholder="Auto if blank">
-    </div>
-    <div class="form-group">
       <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.82rem;color:var(--t2);">
         <input type="checkbox" id="etfDcaEnabled" onchange="document.getElementById('etfDcaAmountWrap').style.display=this.checked?'block':'none'" style="width:15px;height:15px;accent-color:var(--teal);">
         Daily DCA at 12:00 Romania time
@@ -1167,7 +1155,6 @@
       <button class="btn btn-secondary" onclick="closeModal('holdingsWallet')">Cancel</button>
           <button class="btn" id="holdingsWalletFetchBtn" style="background:#9b5dff;color:white;" onclick="fetchWalletHoldings()">Scan &amp; Preview</button>
       <button class="btn btn-primary" id="holdingsWalletAddBtn" style="display:none;" onclick="addWalletHoldingsToPortfolio()">Add to Holdings</button>
-          <button class="btn btn-primary" id="holdingsWalletTrackBtn" style="display:none;background:linear-gradient(135deg,var(--teal),#5A5A88);color:#08080C;border:none;" onclick="addWalletHoldingsAndTrack()">Add &amp; Auto-Track</button>
     </div>
   </div>
 </div>

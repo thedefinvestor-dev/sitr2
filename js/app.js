@@ -4009,14 +4009,27 @@ async function processProtocolsImport() {
 // MANUAL ADD
 // =============================================================================
 function addToken() {
-    const sym = document.getElementById('tokenSymbol').value;
+    const sym = (document.getElementById('tokenSymbol').value || '').trim().toUpperCase();
     const amt = parseFloat(document.getElementById('tokenAmount').value);
-    const val = parseFloat(document.getElementById('tokenValue').value);
-    if (sym && !isNaN(val)) {
-        mergeToken(sym, amt||0, val);
-        saveData(); updateUI(); closeModal('token');
-        ['tokenSymbol','tokenAmount','tokenValue'].forEach(id => document.getElementById(id).value = '');
-    }
+    if (!sym || !Number.isFinite(amt) || amt <= 0) { alert('Enter a symbol and amount.'); return; }
+    (async () => {
+        let price = 0;
+        try {
+            const r = await fetch('/api/prices?ids=' + encodeURIComponent(sym), { signal: AbortSignal.timeout(10000) });
+            if (r.ok) { const j = await r.json(); price = Number(j?.[sym]?.usd || 0); }
+        } catch (e) { price = 0; }
+        if (price > 0) {
+            const value = amt * price;
+            if (confirm(sym + ': $' + price.toFixed(price >= 100 ? 0 : 4) + ' per token\n' + amt.toFixed(4) + ' tokens = ~$' + Math.round(value).toLocaleString('en-US') + '\n\nAdd to holdings?')) {
+                mergeToken(sym, amt, value, { source: { type: 'manual' } });
+                saveData(); updateUI(); closeModal('token');
+                document.getElementById('tokenSymbol').value = '';
+                document.getElementById('tokenAmount').value = '';
+            }
+        } else {
+            alert('Could not fetch price for ' + sym + '. Try a different symbol or add from the tokens tab.');
+        }
+    })();
 }
 
 // =============================================================================
@@ -4165,10 +4178,8 @@ async function fetchWalletHoldings() {
     if (!evmValidAddress(addr)) { holdingsWalletStatus('⚠️ Enter a valid EVM address (0x…).', 'error'); return; }
     const fetchBtn = document.getElementById('holdingsWalletFetchBtn');
     const addBtn = document.getElementById('holdingsWalletAddBtn');
-    const trackBtn = document.getElementById('holdingsWalletTrackBtn');
     fetchBtn.disabled = true;
     addBtn.style.display = 'none';
-    if (trackBtn) trackBtn.style.display = 'none';
     document.getElementById('holdingsWalletPreview').style.display = 'none';
     holdingsWalletStatus('⏳ Scanning across ' + ALL_SCAN_CHAINS.length + ' chains…', 'info');
     _holdingsWalletTokens = [];
@@ -4180,7 +4191,7 @@ async function fetchWalletHoldings() {
             if (!cfg) continue;
             holdingsWalletStatus('⏳ ' + cfg.label + '…', 'info');
             let tokens = [];
-            if (cfg.host) {
+            if (cfg && cfg.host) {
                 try {
                     tokens = await fetchBlockscoutChainTokens(addr, chain);
                 } catch (directErr) {
@@ -4190,7 +4201,7 @@ async function fetchWalletHoldings() {
                         failed.push(cfg.label + ': ' + (serverErr && serverErr.message ? serverErr.message : 'scan failed'));
                     }
                 }
-            } else if (cfg.needsGateway) {
+                        } else {
                 try {
                     tokens = await fetchWalletScanServer(addr, chain);
                 } catch (serverErr) {
@@ -4246,6 +4257,13 @@ function addWalletHoldingsToPortfolio() {
     const walletAddr = (addrInput?.value || '').trim();
     const addable = _holdingsWalletTokens.filter(t => Number(t.value) > 0 && t.symbol);
     if (!addable.length) return;
+    const totalVal = addable.reduce((s,t) => s + Number(t.value), 0);
+    if (!confirm('Add ' + addable.length + ' token' + (addable.length > 1 ? 's' : '') + ' worth ~$' + Math.round(totalVal).toLocaleString('en-US') + '?\\nWallet will be auto-tracked daily.')) return;
+    // Track wallet automatically
+    if (evmValidAddress(walletAddr)) {
+        const list = loadTrackedWallets();
+        if (!list.includes(walletAddr)) { list.push(walletAddr); saveTrackedWallets(list); }
+    }
     addable.forEach(t => mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0,
         { source: { type: 'wallet', address: walletAddr, chain: t.chain } }));
     saveData(); updateUI(); closeModal('holdingsWallet');
@@ -9796,7 +9814,7 @@ function renderHoldingsTable() {
             const showManualBadge = isManual ? 'visible' : '';
             const sources = r.cat === 'crypto' ? (data.tokens[r.idx]?.sources || []) : r.cat === 'stocks' ? [{ type: 'manual' }] : [];
         return `
-            <div class="holdings-row${sources.length > 1 ? ' expandable' : ''}">
+            <div class="holdings-row${sources.length >= 1 ? ' expandable' : ''}" onclick="${sources.length >= 1 ? "this.classList.toggle('expanded')" : ''}">
           <div class="h-pos">${r.icon}<div class="h-pos-text"><div class="h-sym">${dashEsc(r.symbol)}</div><div class="h-lab">${r.label}</div></div></div>
           <div class="h-price">${r.price > 0 ? fmtEdge(r.price) : '<span class="h-dash">—</span>'}</div>
           <div class="h-val"><b>${fmtUsd(r.value)}</b>${r.pnl !== null && r.cost > 0 ? `<i class="${r.pnl > 0 ? 'h-up' : 'h-down'}">+$${Math.abs(r.pnl).toLocaleString('en-US',{maximumFractionDigits:2})} (+${r.cost ? Math.abs(r.pnl/r.cost*100).toFixed(1) : 0}%)</i>` : '<i class="h-dash">&nbsp;</i>'}</div>
@@ -9811,7 +9829,7 @@ function renderHoldingsTable() {
                   <button onclick="holdingsMenuDelete('${dashEsc(r.cat)}',${r.idx})" class="hm-danger">Delete</button>
                 </div>
               </div>
-            </div>` + (sources.length > 1 ? `<div class="h-source-row">${sources.map(s => `<span class="hss-label">${dashEsc(s.type === 'manual' ? 'Manual' : s.type === 'wallet' ? s.address.slice(0,6)+'…'+s.address.slice(-4) : s.address || s.type)}</span><span class="hss-val">—</span>`).join('')}</div>` : '');
+            </div>` + (sources.length >= 1 ? `<div class="h-source-row">${sources.map(s => `<div class="hss-item"><span class="hss-label">${dashEsc(s.type === 'manual' ? 'Manual' : s.type === 'wallet' ? s.address.slice(0,6)+'…'+s.address.slice(-4) : s.address || s.type)}</span><span class="hss-val">—</span></div>`).join('')}</div>` : '');
         }).join('');
 }
 
