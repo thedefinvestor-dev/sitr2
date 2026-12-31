@@ -8356,3 +8356,44 @@ body[data-active-tab="loops"] .page-content,
 /* ── Allocation card: center content, no dead space ──────────────────── */
 #overviewTab .v5-alloc-body { flex:1; min-height:0; align-items:center; }
 #overviewTab .v5-kpi-alloc .v5-legend { justify-content:center; }
+
+/* ── Holdings row: manual badge + kebab menu + source breakdown ──────── */
+#overviewTab .h-actions-wrap { position:relative; display:flex; align-items:center; gap:4px; }
+#overviewTab .h-manual-badge {
+  display:none; width:16px; height:16px; min-width:16px; border-radius:3px;
+  font:700 0.5rem var(--ff-mono); text-align:center; line-height:16px;
+  background:rgba(168,138,204,0.15); color:var(--fuchsia);
+}
+#overviewTab .h-manual-badge.visible { display:inline-block; }
+#overviewTab .h-menu {
+  display:none; position:absolute; right:0; top:calc(100% + 3px); z-index:55;
+  flex-direction:column; min-width:115px; padding:0.25rem;
+  background:#0E1524; border:1px solid var(--border-hi); border-radius:9px;
+  box-shadow:0 18px 60px rgba(0,0,0,0.45);
+}
+#overviewTab .h-menu.open { display:flex; }
+#overviewTab .h-menu button {
+  display:flex; align-items:center; gap:0.45rem; width:100%;
+  padding:0.38rem 0.55rem; text-align:left; white-space:nowrap;
+  background:transparent; border:0; border-radius:6px;
+  color:var(--t1); font:600 0.75rem var(--ff-body); cursor:pointer;
+}
+#overviewTab .h-menu button:hover { background:rgba(143,149,208,0.09); }
+#overviewTab .h-menu .hm-danger { color:var(--red); }
+#overviewTab .h-menu .hm-danger:hover { background:rgba(242,106,127,0.1); }
+#overviewTab .holdings-row.expandable { cursor:pointer; }
+#overviewTab .holdings-row.expandable + .h-source-row { display:grid; }
+#overviewTab .h-source-row {
+  grid-column:1/-1; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:0.35rem;
+  padding:0.35rem 0.5rem 0.5rem; border-bottom:1px solid var(--border);
+  background:rgba(255,255,255,0.008);
+}
+#overviewTab .hss-item { display:flex; flex-direction:column; gap:1px; }
+#overviewTab .hss-label { font:600 0.58rem var(--ff-mono); color:var(--t3); }
+#overviewTab .hss-val { font:700 0.68rem var(--ff-mono); color:var(--t1); }
+#overviewTab .hss-type { font-size:0.58rem; color:var(--t3); }
+#trackedAddrList { display:flex; flex-direction:column; gap:0.4rem; padding:0.25rem 0; }
+.taddr-row { display:flex; align-items:center; gap:0.65rem; padding:0.4rem 0.5rem; border-radius:6px; font-size:0.78rem; }
+.taddr-row:hover { background:rgba(255,255,255,0.02); }
+.taddr-src { color:var(--teal); font:700 0.64rem var(--ff-mono); letter-spacing:0.04em; min-width:72px; }
+.taddr-addr { color:var(--t2); font-family:var(--ff-mono); }

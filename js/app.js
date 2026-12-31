@@ -3747,10 +3747,19 @@ async function fetchOpinionPositions() {
 // =============================================================================
 // PARSERS
 // =============================================================================
-function mergeToken(symbol, amount, value) {
+function mergeToken(symbol, amount, value, opts) {
+    opts = opts || {};
     const existing = data.tokens.find(t => t.symbol.toUpperCase() === symbol.toUpperCase());
-    if (existing) { existing.amount += amount; existing.value += value; }
-    else { data.tokens.push({ symbol, amount, value }); }
+    if (existing) {
+        existing.amount += amount;
+        existing.value += value;
+        if (opts.source && !existing.sources?.some(s => s.type === opts.source.type && s.address === opts.source.address)) {
+            if (!existing.sources) existing.sources = [];
+            existing.sources.push(opts.source);
+        }
+    } else {
+        data.tokens.push({ symbol, amount, value, sources: opts.source ? [opts.source] : [] });
+    }
     scheduleDefiPnlWalletSnapshot();
 }
 
@@ -4024,6 +4033,7 @@ function holdingsMenuAction(kind) {
     if (kind === 'token') openModal('token');
     else if (kind === 'stock') openModal('etf');
     else if (kind === 'wallet') openModal('holdingsWallet');
+    else if (kind === 'tracked-addrs') { renderTrackedAddresses(); openModal('trackedAddresses'); }
 }
 document.addEventListener('click', ev => {
     if (ev.target && ev.target.closest && ev.target.closest('#holdingsAddMenu, .holdings-add-wrap')) return;
@@ -4232,9 +4242,12 @@ async function fetchWalletHoldings() {
 }
 
 function addWalletHoldingsToPortfolio() {
+    const addrInput = document.getElementById('holdingsWalletAddress');
+    const walletAddr = (addrInput?.value || '').trim();
     const addable = _holdingsWalletTokens.filter(t => Number(t.value) > 0 && t.symbol);
     if (!addable.length) return;
-    addable.forEach(t => mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0));
+    addable.forEach(t => mergeToken(String(t.symbol).toUpperCase(), Number(t.amount) || 0, Number(t.value) || 0,
+        { source: { type: 'wallet', address: walletAddr, chain: t.chain } }));
     saveData(); updateUI(); closeModal('holdingsWallet');
     _holdingsWalletTokens = [];
 }
@@ -9779,17 +9792,27 @@ function renderHoldingsTable() {
     el.innerHTML = rows.map(r => {
         const w = Math.max(2, (r.value / total) * 100);
         const weightPct = (r.value / total * 100).toFixed(1);
+            const isManual = r.cat === 'crypto' ? (data.tokens[r.idx] && !data.tokens[r.idx].sources?.length) : r.cat === 'stocks' ? true : false;
+            const showManualBadge = isManual ? 'visible' : '';
+            const sources = r.cat === 'crypto' ? (data.tokens[r.idx]?.sources || []) : r.cat === 'stocks' ? [{ type: 'manual' }] : [];
         return `
-        <div class="holdings-row">
+            <div class="holdings-row${sources.length > 1 ? ' expandable' : ''}">
           <div class="h-pos">${r.icon}<div class="h-pos-text"><div class="h-sym">${dashEsc(r.symbol)}</div><div class="h-lab">${r.label}</div></div></div>
           <div class="h-price">${r.price > 0 ? fmtEdge(r.price) : '<span class="h-dash">—</span>'}</div>
           <div class="h-val"><b>${fmtUsd(r.value)}</b>${r.pnl !== null && r.cost > 0 ? `<i class="${r.pnl > 0 ? 'h-up' : 'h-down'}">+$${Math.abs(r.pnl).toLocaleString('en-US',{maximumFractionDigits:2})} (+${r.cost ? Math.abs(r.pnl/r.cost*100).toFixed(1) : 0}%)</i>` : '<i class="h-dash">&nbsp;</i>'}</div>
           <div class="h-col">${pctTxt(r.dayPct)}</div>
           <div class="h-col" title="${r.cat === 'stocks' ? 'Stocks' : r.cat === 'crypto' ? 'Crypto' : 'Category'} 30d change">${pctTxt(r.pct30)}</div>
           <div class="h-weight"><span class="h-wbar"><i style="width:${w.toFixed(0)}%"></i></span><b>${weightPct}%</b></div>
-          <button class="h-kebab" title="Manage in its tab">⋮</button>
-        </div>`;
-    }).join('');
+              <div class="h-actions-wrap">
+                <span class="h-manual-badge ${showManualBadge}" title="Manually added">M</span>
+                <button class="h-kebab" onclick="toggleHoldingsMenu(event,'${dashEsc(r.cat)}',${r.idx})">⋮</button>
+                <div class="h-menu" id="hMenu${r.cat}${r.idx}" onclick="event.stopPropagation()">
+                  <button onclick="holdingsMenuEdit('${dashEsc(r.cat)}',${r.idx})">Edit size</button>
+                  <button onclick="holdingsMenuDelete('${dashEsc(r.cat)}',${r.idx})" class="hm-danger">Delete</button>
+                </div>
+              </div>
+            </div>` + (sources.length > 1 ? `<div class="h-source-row">${sources.map(s => `<span class="hss-label">${dashEsc(s.type === 'manual' ? 'Manual' : s.type === 'wallet' ? s.address.slice(0,6)+'…'+s.address.slice(-4) : s.address || s.type)}</span><span class="hss-val">—</span>`).join('')}</div>` : '');
+        }).join('');
 }
 
 function renderTokensOverview() {
@@ -30527,3 +30550,67 @@ window.addEventListener('pageshow', recoverPortfolioOnPageShow);
 })();
 
 /* trigger redeploy */ 
+
+
+// ── Holdings row menu (toggle/close, edit, delete) ─────────────────────
+function toggleHoldingsMenu(e, cat, idx) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('hMenu' + cat + idx);
+    if (!menu) return;
+    document.querySelectorAll('.h-menu.open').forEach(m => { if (m !== menu) m.classList.remove('open'); });
+    menu.classList.toggle('open');
+}
+document.addEventListener('click', function hmClose(e) {
+    if (e.target && e.target.closest && !e.target.closest('.h-actions-wrap')) {
+        document.querySelectorAll('.h-menu.open').forEach(m => m.classList.remove('open'));
+    }
+});
+function holdingsMenuEdit(cat, idx) {
+    document.querySelectorAll('.h-menu.open').forEach(m => m.classList.remove('open'));
+    if (cat === 'crypto') {
+        const tok = data.tokens[idx];
+        if (!tok) return;
+        document.getElementById('tokenSymbol').value = tok.symbol;
+        document.getElementById('tokenAmount').value = tok.amount || '';
+        document.getElementById('tokenValue').value = tok.value || '';
+        closeModal('trackedAddresses'); openModal('token');
+    } else if (cat === 'stocks') {
+        const etf = data.etfs[idx];
+        if (!etf) return;
+        document.getElementById('etfTicker').value = etf.ticker;
+        document.getElementById('etfShares').value = etf.shares || '';
+        document.getElementById('etfAvgPrice').value = etf.avgPrice || '';
+        document.getElementById('etfCurrentPrice').value = etf.currentPrice || '';
+        closeModal('trackedAddresses'); openModal('etf');
+    }
+}
+function holdingsMenuDelete(cat, idx) {
+    document.querySelectorAll('.h-menu.open').forEach(m => m.classList.remove('open'));
+    const name = cat === 'crypto' ? (data.tokens[idx]?.symbol || 'token') : cat === 'stocks' ? (data.etfs[idx]?.ticker || 'stock') : '';
+    if (!confirm('Delete ' + name + '?')) return;
+    if (cat === 'crypto') data.tokens.splice(idx, 1);
+    else if (cat === 'stocks') data.etfs.splice(idx, 1);
+    else return;
+    saveData(); updateUI();
+}
+
+// ── Tracked addresses modal ────────────────────────────────────────────
+function renderTrackedAddresses() {
+    const el = document.getElementById('trackedAddrList');
+    if (!el) return;
+    const tracked = loadTrackedWallets();
+    const pmWallets = Array.isArray(data.polymarketWallets) ? data.polymarketWallets.map(w => typeof w === 'string' ? w : (w.address || '')).filter(Boolean) : [];
+    const hl = (document.getElementById('perpsHlWallet') ? document.getElementById('perpsHlWallet').value : '').trim();
+    const nado = (document.getElementById('perpsNadoWallet') ? document.getElementById('perpsNadoWallet').value : '').trim();
+    const grvt = (document.getElementById('perpsGrvtSubAccount') ? document.getElementById('perpsGrvtSubAccount').value : '').trim();
+    const phoenix = (document.getElementById('perpsPhoenixWallet') ? document.getElementById('perpsPhoenixWallet').value : '').trim();
+    const rows = [];
+    for (const a of tracked) rows.push({ address: a, src: 'Holdings Auto-Scan' });
+    for (const a of pmWallets) if (a) rows.push({ address: a, src: 'Prediction Markets' });
+    if (/^0x[a-fA-F0-9]{40}$/.test(hl)) rows.push({ address: hl, src: 'Hyperliquid (Perps)' });
+    if (/^0x[a-fA-F0-9]{40}$/.test(nado)) rows.push({ address: nado, src: 'Nado Ext (Perps)' });
+    if (grvt) rows.push({ address: grvt, src: 'GRVT (Perps)' });
+    if (/^[A-Za-z0-9]{32,44}$/.test(phoenix)) rows.push({ address: phoenix, src: 'Phoenix (Perps)' });
+    if (!rows.length) { el.innerHTML = '<div style="padding:1rem;text-align:center;color:var(--t3);font-size:0.82rem;">No tracked addresses found.</div>'; return; }
+    el.innerHTML = rows.map(r => '<div class="taddr-row"><span class="taddr-src">' + dashEsc(r.src) + '</span><span class="taddr-addr">' + dashEsc(r.address.slice(0,10)+'…'+r.address.slice(-4)) + '</span></div>').join('');
+}
