@@ -13692,6 +13692,8 @@ function updateDashboardChartButtons() {
 function updateDashboardDataLoading() {
     const el = document.getElementById('dashboardDataLoading');
     if (el) el.style.display = _dashboardDataLoading ? 'inline' : 'none';
+    const overlay = document.getElementById('chartLoadingOverlay');
+    if (overlay) overlay.style.display = _dashboardDataLoading ? 'flex' : 'none';
 }
 function updateTrendStats() {
     const snaps = dashboardCleanSnapshotRecords().sort((a,b)=>a.ts-b.ts);
@@ -13963,7 +13965,13 @@ function updateCharts(force=false) {
     // ── Portfolio / Net Worth chart ──────────────────────────────────────────
     const chartEl = document.getElementById('portfolioChart');
     if (chartEl) {
-        const snaps = dashboardChartPoints();
+            // While the initial data load is in progress, keep showing the loading
+            // overlay instead of the chart morphing through intermediate states.
+            if (_dashboardDataLoading) {
+                updateDashboardDataLoading();
+            } else {
+                updateDashboardDataLoading();
+                const snaps = dashboardChartPoints();
         const labels = snaps.map(x=>x.label);
         const rawValues = snaps.map(x=>x.value);
         const base = rawValues.find(v => Number(v) > 0) || 1;
@@ -14001,6 +14009,7 @@ function updateCharts(force=false) {
                     }
                 }
             });
+        }
         }
     }
 
