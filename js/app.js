@@ -13695,8 +13695,6 @@ function updateDashboardChartButtons() {
 function updateDashboardDataLoading() {
     const el = document.getElementById('dashboardDataLoading');
     if (el) el.style.display = _dashboardDataLoading ? 'inline' : 'none';
-    const overlay = document.getElementById('chartLoadingOverlay');
-    if (overlay) overlay.style.display = _dashboardDataLoading ? 'flex' : 'none';
 }
 function updateTrendStats() {
     const snaps = dashboardCleanSnapshotRecords().sort((a,b)=>a.ts-b.ts);

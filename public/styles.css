@@ -4849,7 +4849,7 @@ body {
 .dash-chart-wrap { height: 252px; padding: 0.7rem 1rem 1rem; position: relative; }
 .dash-chart-wrap .chart-loading-overlay {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 0.55rem;
-  background: rgba(6,9,16,0.55); border-radius: 8px; z-index: 2;
+  background: var(--surf-1); border-radius: 8px; z-index: 2;
   font: 600 0.72rem var(--ff-mono); color: var(--t2); letter-spacing: 0.05em;
 }
 .dash-chart-wrap .chart-loading-spinner {
