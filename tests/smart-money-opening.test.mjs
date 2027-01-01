@@ -107,7 +107,32 @@ function fill(offsetMs, side, sz, startPosition) {
   assert.equal(reconstructOpeningTime([fill(1000, 'B', 1, 0)], 'BTC', 0), null, 'flat position');
 }
 
-// 8. TP/SL is gone from the normalized position and the service surface
+// 8. openingEpochInfo distinguishes verified openings from window-boundary fallbacks
+{
+  const built = [
+    fill(1000, 'B', 1.2, 0),
+    fill(2000, 'B', 0.8, 1.2),
+  ];
+  const info = svc.openingEpochInfo(built, 'BTC', 2.0);
+  assert.equal(info.found, true, 'fully-contained epoch is verified');
+  assert.equal(info.ts, T0 + 1000);
+
+  // oldest stored fill is already inside the epoch → not verifiable
+  const truncated = [
+    fill(1000, 'B', 3.0, 25.5),
+    fill(2000, 'B', 2.0, 28.5),
+  ];
+  const trunc = svc.openingEpochInfo(truncated, 'BTC', 30.5);
+  assert.equal(trunc.found, false, 'epoch reaching past the fill window is not verified');
+  assert.equal(trunc.ts, T0 + 1000, 'fallback ts is the oldest in-epoch fill');
+
+  // no fill reflects the live position → nothing to report
+  const none = svc.openingEpochInfo([fill(1000, 'B', 1.0, 0)], 'BTC', 9.5);
+  assert.equal(none.found, false, 'unmatched live position');
+  assert.equal(none.ts, null);
+}
+
+// 9. TP/SL is gone from the normalized position and the service surface
 {
   const raw = { position: { coin: 'BTC', szi: '1.5', entryPx: '50000', positionValue: '75000', unrealizedPnl: '120', leverage: { value: 10, type: 'cross' } } };
   const pos = normalizePosition(raw, '0xabc', 'S');
