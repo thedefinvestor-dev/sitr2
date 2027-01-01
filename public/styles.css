@@ -4843,7 +4843,7 @@ body {
 .dash-panel-link { color: #9ab0c8; font-size: 0.76rem; text-decoration: none; cursor: pointer; }
 
 /* ── Charts ─────────────────────────────────────────────────────────── */
-.dash-chart-panel { min-height: 272px; }
+.dash-chart-panel { min-height: 247px; }
 .dash-chart-wrap { height: 252px; padding: 0.7rem 1rem 1rem; position: relative; }
 .dash-chart-wrap canvas { width: 100% !important; height: 100% !important; }
 .dash-chart-controls { display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap; justify-content:flex-end; }
@@ -5406,7 +5406,7 @@ button.news-feed-lens-chip { cursor:pointer; }
   .dash-panel-title { font-size: 0.66rem; }
   .dash-title-loading { margin-left:0.4rem; color:var(--amber); font-size:0.62rem; font-family:var(--ff-mono); letter-spacing:0.03em; text-transform:none; opacity:0.9; }
   .dash-panel-link { font-size: 0.72rem; }
-  .dash-chart-wrap { height: 280px; padding: 0.7rem 1rem 1rem; background: radial-gradient(circle at 70% 78%, rgba(143,149,208,0.09), transparent 42%); }
+  .dash-chart-wrap { height: 227px; padding: 0.7rem 1rem 1rem; background: radial-gradient(circle at 70% 78%, rgba(143,149,208,0.09), transparent 42%); }
   .dash-info-pane { display:none; overflow:auto; }
   .dash-info-pane.active { display:block; }
 }
@@ -8130,7 +8130,7 @@ body[data-active-tab="loops"] .page-content,
       #overviewTab .dash-event-panel .dash-event-list { max-height:520px; overflow:auto; }
           #overviewTab .dash-event-panel .daily-brief { padding:0.3rem 0.85rem 0.45rem; max-height:520px; overflow:auto; }
 
-  #overviewTab .v5-kpi-row { display:grid; grid-template-columns:0.98fr 0.94fr 1.08fr; gap:14px; align-items:start; }
+  #overviewTab .v5-kpi-row { display:grid; grid-template-columns:0.78fr 1.25fr 0.97fr; gap:14px; align-items:start; }
     #overviewTab .v5-kpi-empty { min-height:40px; }
 
       /* ══ Smart Money Trades widget ════════════════════════════════════ */
@@ -8294,20 +8294,23 @@ body[data-active-tab="loops"] .page-content,
   #overviewTab .v5-spark { width:118px; flex-shrink:0; display:flex; align-items:flex-end; padding-bottom:6px; }
   #overviewTab .v5-kpi-total .v5-spark svg { width:100%; height:56px; }
 
-  /* Allocation card */
-  #overviewTab .v5-alloc-body { display:flex; gap:0.65rem; align-items:center; margin-top:0.25rem; min-height:124px; }
-  #overviewTab .v5-donut { position:relative; width:110px; height:110px; flex-shrink:0; }
+  /* Allocation card — compact for narrower column */
+    #overviewTab .v5-alloc-body { display:flex; gap:0.45rem; align-items:center; margin-top:0.15rem; min-height:90px; }
+    #overviewTab .v5-donut { width:54px; height:54px; flex-shrink:0; }
+    #overviewTab .v5-kpi-total .v5-donut { width:54px; height:54px; }
   #overviewTab .v5-donut canvas { width:100%; height:100%; }
   #overviewTab .v5-legend { flex:1; display:flex; flex-direction:column; gap:1px; min-width:0; }
-  #overviewTab .v5-legend .arow { display:grid; grid-template-columns:10px 1fr auto; gap:0.5rem; font-size:0.78rem; font-weight:600; color:var(--t2); padding:3.5px 5px; border-radius:6px; }
+    #overviewTab .v5-legend .arow { display:grid; grid-template-columns:8px minmax(0,1fr) auto; gap:0.28rem; font-size:0.65rem; font-weight:600; color:var(--t2); padding:2px 3px; border-radius:4px; }
   #overviewTab .v5-legend .arow .bar { display:none; }
+    #overviewTab .v5-legend .arow > span:nth-child(2) { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   #overviewTab .v5-legend .arow .pc { width:44px; font-family:var(--ff-mono); font-size:0.68rem; font-weight:700; }
   #overviewTab .v5-legend .arow:hover, #overviewTab .v5-legend .arow.sel { background:rgba(124,136,163,0.07); }
 
   /* PNL card */
-  #overviewTab .v5-pnl-ranges { margin-left:auto; display:flex; gap:2px; flex-wrap:wrap; justify-content:flex-end; }
-  #overviewTab .v5-pnl-ranges .dash-chart-btn { font-size:0.55rem; padding:1px 4px; border-radius:6px; }
-  #overviewTab .v5-pnl-rows { display:flex; flex-direction:column; gap:3px; margin-top:0.2rem; }
+  #overviewTab .v5-pnl-ranges { margin-left:auto; display:flex; gap:1px; flex-wrap:wrap; justify-content:flex-end; }
+    #overviewTab .v5-pnl-ranges .dash-chart-btn { font-size:0.52rem; padding:1px 3px; border-radius:4px; }
+    #overviewTab .v5-pnl-rows { display:flex; flex-direction:column; gap:2px; margin-top:0.15rem; }
+    #overviewTab .v5-pnl-row { font-size:0.62rem; }
     #overviewTab .v5-pnl-row { display:grid; grid-template-columns:1fr auto auto; gap:2px 0.5rem; align-items:baseline; padding:2px 2px; border-radius:6px; }
   #overviewTab .v5-pnl-row .v5-pnl-lab { grid-column:1; grid-row:1; }
   #overviewTab .v5-pnl-row .v5-pnl-val { grid-column:2; grid-row:1; }
@@ -8362,7 +8365,7 @@ body[data-active-tab="loops"] .page-content,
 
   @media (max-width:1280px) {
     #overviewTab .v5-grid { grid-template-columns:1fr; }
-      #overviewTab .v5-kpi-row { grid-template-columns:0.98fr 0.94fr 1.08fr; }
+      #overviewTab .v5-kpi-row { grid-template-columns:0.78fr 1.25fr 0.97fr; }
   }
   @media (max-width:820px) {
     #overviewTab .v5-kpi-row { grid-template-columns:1fr; }
@@ -8510,7 +8513,7 @@ body[data-active-tab="loops"] .page-content,
 }
 
 /* ── Allocation card: center content, no dead space ──────────────────── */
-#overviewTab .v5-alloc-body { flex:1; min-height:0; align-items:center; }
+#overviewTab .v5-alloc-body { flex:1; align-items:center; }
 #overviewTab .v5-kpi-alloc .v5-legend { justify-content:center; }
 
 /* ── Holdings row: manual badge + kebab menu + source breakdown ──────── */
