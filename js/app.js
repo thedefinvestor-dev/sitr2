@@ -1099,6 +1099,7 @@ function invokeUpdateUI() {
 }
 let _dashboardFinanceLastRefresh = 0;
 let _chartFirstPaintReady = false;
+let _chartStableDataSeen = false;
 let _dashboardPnlLastRefresh = 0;
 let _dashboardSystemStatusLastFetch = 0;
 let _dashboardPredictionPnlCache = { key: '', range: '', ts: 0, value: null, loading: false, error: '' };
@@ -13956,22 +13957,26 @@ function setDashboardPnlRange(range) {
 }
 
 function updateCharts(force=false) {
-    // On the very first call during boot, skip rendering entirely and show
-    // the loading overlay.  Only the second call — after data is stable —
-    // actually paints the chart, preventing the multi-frame morphing.
-    if (!_chartFirstPaintReady && !force) {
-      updateDashboardDataLoading(); // keeps overlay visible
-      _chartFirstPaintReady = true;
-      return;
+    // On every boot call with force=true, the chart gets painted multiple
+    // times with intermediate data, causing visual morphing.
+    // We defer ALL chart rendering until the first time the loading flag
+    // transitions from true->false (data is stable).
+    if (!_chartStableDataSeen) {
+      if (!_dashboardDataLoading) {
+        // Data is ready — allow the first real render
+        _chartStableDataSeen = true;
+        const overlay = document.getElementById('chartLoadingOverlay');
+        if (overlay) overlay.style.display = 'none';
+      } else {
+        // Still loading — keep overlay visible, skip render
+        updateDashboardDataLoading();
+        return;
+      }
     }
 
     const now = Date.now();
     if (!force && _dashboardFinanceLastRefresh && now - _dashboardFinanceLastRefresh < 5 * 60 * 1000) return;
     _dashboardFinanceLastRefresh = now;
-
-    // Ensure overlay is hidden once we actually render
-    const overlay = document.getElementById('chartLoadingOverlay');
-    if (overlay) overlay.style.display = 'none';
 
     updateDashboardChartButtons();
         updateTrendStats();
