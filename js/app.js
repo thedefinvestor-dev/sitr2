@@ -1789,6 +1789,14 @@ async function loadData() {
         } catch (e) {
             console.warn('[SmartMoney] Init failed:', e);
         }
+
+            // Schedule a final chart render after the 5-second boot defer expires,
+            // in case no more updateCharts calls happen after that point.
+            setTimeout(function () {
+                try {
+                    if (typeof updateCharts === 'function') updateCharts(true);
+                } catch (e) {}
+            }, 5100);
 }
 
 async function saveData(syncOpts = {}) {
