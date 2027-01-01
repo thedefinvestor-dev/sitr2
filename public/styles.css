@@ -8130,13 +8130,13 @@ body[data-active-tab="loops"] .page-content,
       #overviewTab .dash-event-panel .dash-event-list { max-height:520px; overflow:auto; }
           #overviewTab .dash-event-panel .daily-brief { padding:0.3rem 0.85rem 0.45rem; max-height:520px; overflow:auto; }
 
-  #overviewTab .v5-kpi-row { display:grid; grid-template-columns:0.78fr 1.25fr 0.97fr; gap:14px; align-items:start; }
+  #overviewTab .v5-kpi-row { display:grid; grid-template-columns:0.78fr 1.25fr 0.97fr; gap:14px; }
     #overviewTab .v5-kpi-empty { min-height:40px; }
 
       /* ══ Smart Money Trades widget ════════════════════════════════════ */
       #overviewTab .v5-kpi-smart-money {
         overflow: hidden; display:flex; flex-direction:column; gap:0; padding:0.45rem 0.55rem 0.35rem;
-              min-height:210px; max-height:none; box-sizing:border-box; align-self:start;
+                    min-height:210px; max-height:none; box-sizing:border-box;
       }
       #overviewTab .v5-kpi-smart-money .sm-header {
         display:flex; align-items:flex-start; justify-content:space-between; gap:0.4rem;
@@ -8267,7 +8267,7 @@ body[data-active-tab="loops"] .page-content,
 
   #overviewTab .v5-kpi {
     background:var(--surf-1); border:1px solid var(--border);
-            border-radius:12px; padding:0.5rem 0.9rem 0.55rem; min-width:0;
+            border-radius:12px; padding:0.5rem 0.9rem 0.55rem; min-width:0; min-height:210px;
           display:flex; flex-direction:column; gap:0.15rem;
   }
   #overviewTab .v5-kpi:hover { border-color:var(--border-mid); }
