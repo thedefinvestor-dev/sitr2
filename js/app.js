@@ -1098,6 +1098,7 @@ function invokeUpdateUI() {
     if (typeof fn === 'function') fn();
 }
 let _dashboardFinanceLastRefresh = 0;
+let _pageBootTime = Date.now();
 let _chartFirstPaintReady = false;
 let _chartStableDataSeen = false;
 let _dashboardPnlLastRefresh = 0;
@@ -13957,21 +13958,19 @@ function setDashboardPnlRange(range) {
 }
 
 function updateCharts(force=false) {
-    // On every boot call with force=true, the chart gets painted multiple
-    // times with intermediate data, causing visual morphing.
-    // We defer ALL chart rendering until the first time the loading flag
-    // transitions from true->false (data is stable).
+    // Defer ALL chart operations during the first 5 seconds of page load.
+    // This prevents the chart from morphing through intermediate data states
+    // as the boot sequence feeds partial data via multiple updateCharts(true) calls.
     if (!_chartStableDataSeen) {
-      if (!_dashboardDataLoading) {
-        // Data is ready — allow the first real render
-        _chartStableDataSeen = true;
-        const overlay = document.getElementById('chartLoadingOverlay');
-        if (overlay) overlay.style.display = 'none';
-      } else {
-        // Still loading — keep overlay visible, skip render
-        updateDashboardDataLoading();
+      var msSinceLoad = Date.now() - _pageBootTime;
+      if (msSinceLoad < 5000) {
+        updateDashboardDataLoading(); // keep overlay visible
         return;
       }
+      _chartStableDataSeen = true;
+      var overlay = document.getElementById('chartLoadingOverlay');
+      if (overlay) overlay.style.display = 'none';
+      updateDashboardDataLoading();
     }
 
     const now = Date.now();
