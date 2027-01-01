@@ -8220,14 +8220,6 @@ body[data-active-tab="loops"] .page-content,
       #overviewTab .v5-kpi-smart-money .sm-pos-pnl { font:700 0.68rem var(--ff-mono); line-height:1.2; }
       #overviewTab .v5-kpi-smart-money .sm-pos-pnl-pct { font-size:0.56rem; opacity:0.7; }
 
-      /* TP/SL tags */
-      #overviewTab .v5-kpi-smart-money .sm-tpsl-tag {
-        font:600 0.52rem var(--ff-mono); padding:1px 5px; border-radius:3px;
-        border:1px solid var(--border-mid); color:var(--t3); background:var(--surf-3);
-      }
-      #overviewTab .v5-kpi-smart-money .sm-tpsl-tp { color:var(--green); border-color:rgba(63,217,140,0.25); }
-      #overviewTab .v5-kpi-smart-money .sm-tpsl-sl { color:var(--red); border-color:rgba(242,106,127,0.25); }
-
       /* Expanded detail */
       #overviewTab .v5-kpi-smart-money .sm-pos-detail {
         padding:0.25rem 0.4rem 0.35rem; margin:0 0 2px; border-radius:6px; background:var(--surf-2); border:1px solid var(--border);
