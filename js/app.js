@@ -231,6 +231,11 @@ function vaultPrivacyRefreshVisibleUi() {
         }
     } catch (e) {}
     try { if (typeof syncWalletFocusStrip === 'function') syncWalletFocusStrip(); } catch (e) {}
+    // Re-apply mask to Smart Money Trades if it's rendered
+    try {
+        const smEl = document.getElementById('smartMoneyTrades');
+        if (smEl && vaultPrivacyEnabled()) vaultPrivacyScanDom(smEl);
+    } catch (e) {}
 }
 
 function vaultSetPrivacyMode(on, { persist = true } = {}) {
@@ -283,10 +288,14 @@ function vaultPrivacyHeroActivate(ev) {
 }
 
 function vaultPrivacyBindHero() {
+    // Try the legacy topbar hero first, fall back to the Total Portfolio Value card
     const hero = document.getElementById('topbarHeroPrivacyToggle')
-        || document.querySelector('.topbar-hero');
+        || document.querySelector('.topbar-hero')
+        || document.querySelector('.v5-kpi-total .v5-kpi-head')
+        || document.querySelector('.v5-kpi-total');
     if (!hero || hero.dataset.privacyBound === '1') return;
     hero.dataset.privacyBound = '1';
+    hero.style.cursor = 'pointer';
     hero.addEventListener('pointerup', vaultPrivacyHeroActivate, { passive: false });
     hero.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter' || ev.key === ' ') {
