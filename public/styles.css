@@ -5398,7 +5398,7 @@ button.news-feed-lens-chip { cursor:pointer; }
 
 /* Desktop dashboard cockpit â€” wide screens only (12-col grid) */
 @media (min-width: 1181px) {
-  .page-content.tab-overview { overflow: hidden; }
+  .page-content.tab-overview { overflow: hidden; padding-bottom: 2px; }
   #overviewTab { min-height: 100%; overflow: visible; }
     .page-content.tab-overview #overviewTab { height: 100%; min-height: 0; display: flex; flex-direction: column; }
     .page-content.tab-overview #overviewTab .v5-grid { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
