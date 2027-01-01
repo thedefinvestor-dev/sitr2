@@ -72,6 +72,22 @@ function fill(offsetMs, side, sz, startPosition) {
   assert.equal(opened, T0 + 1000, 'opening survives float accumulation noise');
 }
 
+// 5b. Same-millisecond split fills (TWAP legs) arrive unordered by tid:
+//     successive sell legs carry descending startPosition, so the group must
+//     be re-ordered or a mid-epoch close is mistaken for the opening trade
+{
+  const millis = T0 + 3000;
+  const fills = [
+    { coin: 'BTC', side: 'B', sz: '3.0', startPosition: '0', time: T0 + 1000, tid: 1 },
+    { coin: 'BTC', side: 'B', sz: '2.0', startPosition: '3.0', time: T0 + 2000, tid: 2 },
+    // TWAP close 5.0 -> 2.4 in one second; the LATER leg has the higher tid
+    { coin: 'BTC', side: 'A', sz: '1.3', startPosition: '3.7', time: millis, tid: 12 },
+    { coin: 'BTC', side: 'A', sz: '1.3', startPosition: '5.0', time: millis, tid: 11 },
+  ];
+  const opened = reconstructOpeningTime(fills, 'BTC', 2.4);
+  assert.equal(opened, T0 + 1000, 'unordered same-ms legs do not corrupt the opening fill');
+}
+
 // 6. Position opened before the fill window: oldest known in-epoch fill is reported
 {
   const fills = [
