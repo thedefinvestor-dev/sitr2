@@ -4843,7 +4843,7 @@ body {
 .dash-panel-link { color: #9ab0c8; font-size: 0.76rem; text-decoration: none; cursor: pointer; }
 
 /* ── Charts ─────────────────────────────────────────────────────────── */
-.dash-chart-panel { min-height: 247px; }
+.dash-chart-panel { min-height: 307px; }
 .dash-chart-wrap { height: 252px; padding: 0.7rem 1rem 1rem; position: relative; }
 .dash-chart-wrap canvas { width: 100% !important; height: 100% !important; }
 .dash-chart-controls { display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap; justify-content:flex-end; }
@@ -5410,7 +5410,7 @@ button.news-feed-lens-chip { cursor:pointer; }
   .dash-panel-title { font-size: 0.66rem; }
   .dash-title-loading { margin-left:0.4rem; color:var(--amber); font-size:0.62rem; font-family:var(--ff-mono); letter-spacing:0.03em; text-transform:none; opacity:0.9; }
   .dash-panel-link { font-size: 0.72rem; }
-  .dash-chart-wrap { height: 227px; padding: 0.7rem 1rem 1rem; background: radial-gradient(circle at 70% 78%, rgba(143,149,208,0.09), transparent 42%); }
+  .dash-chart-wrap { height: 287px; padding: 0.7rem 1rem 1rem; background: radial-gradient(circle at 70% 78%, rgba(143,149,208,0.09), transparent 42%); }
   .dash-info-pane { display:none; overflow:auto; }
   .dash-info-pane.active { display:block; }
 }
@@ -8330,7 +8330,7 @@ body[data-active-tab="loops"] .page-content,
   #overviewTab .v5-pnl-val.neu, #overviewTab .v5-pnl-pct.neu { color:var(--t3); }
 
   /* Holdings */
-  #overviewTab .holdings-head { display:flex; align-items:center; gap:0.7rem; padding:0.8rem 1.1rem 0.55rem; flex-wrap:wrap; }
+  #overviewTab .holdings-head { display:flex; align-items:center; gap:0.7rem; padding:0.55rem 1.1rem 0.4rem; flex-wrap:wrap; }
   #overviewTab .holdings-pills { display:flex; gap:4px; flex-wrap:wrap; }
   #overviewTab .holdings-pill { border:1px solid var(--border-mid); background:transparent; color:var(--t3); border-radius:7px; padding:3px 9px; font-size:0.7rem; font-weight:600; cursor:pointer; transition:.15s; }
   #overviewTab .holdings-pill:hover { color:var(--t1); border-color:var(--border-hi); }
@@ -8339,7 +8339,7 @@ body[data-active-tab="loops"] .page-content,
   #overviewTab .holdings-search input { background:transparent; border:0; outline:0; color:var(--t1); font-size:0.74rem; width:100%; font-family:var(--ff-body); }
   #overviewTab .holdings-sort-btn { background:var(--surf-2); border:1px solid var(--border-mid); border-radius:8px; color:var(--t3); width:26px; height:26px; cursor:pointer; display:grid; place-items:center; }
   #overviewTab .holdings-sort-btn:hover { color:var(--teal); border-color:rgba(143,149,208,0.4); }
-  #overviewTab .holdings-tablewrap { padding:0 1.1rem 0.9rem; min-width:0; }
+  #overviewTab .holdings-tablewrap { padding:0 1.1rem 0.3rem; min-width:0; }
   #overviewTab .holdings-thead, #overviewTab .holdings-row { display:grid; grid-template-columns:minmax(150px,1.5fr) minmax(82px,0.7fr) 90px minmax(150px,1.1fr) 76px 76px minmax(120px,0.9fr) 28px; gap:0.6rem; align-items:center; }
   #overviewTab .holdings-thead { font:700 0.58rem var(--ff-mono); letter-spacing:0.09em; text-transform:uppercase; color:var(--t3); padding:0.45rem 0.5rem; border-bottom:1px solid var(--border-mid); }
     #overviewTab .holdings-thead span:nth-child(2), #overviewTab .holdings-thead span:nth-child(3), #overviewTab .holdings-thead span:nth-child(4), #overviewTab .holdings-thead span:nth-child(5), #overviewTab .holdings-thead span:nth-child(6) { text-align:right; }
@@ -8485,7 +8485,7 @@ body[data-active-tab="loops"] .page-content,
 /* ── v5: chart panel hugs content; holdings fills the reclaimed space ── */
 #overviewTab .v5-left .dash-chart-panel { flex:0 0 auto; min-height:0; }
 #overviewTab .v5-left .holdings-panel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
-#overviewTab .v5-left .holdings-tablewrap { flex:1 1 auto; min-height:0; overflow-y:auto; max-height:200px; }
+#overviewTab .v5-left .holdings-tablewrap { flex:1 1 auto; min-height:0; overflow-y:auto; max-height:none; }
 
 /* ── Compacted top chrome: status lives in sidebar, sections start higher ── */
 /* The legacy topbar only contains hidden metric spans — collapse it everywhere,
