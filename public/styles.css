@@ -8480,8 +8480,8 @@ body[data-active-tab="loops"] .page-content,
 
 /* ── v5: chart panel hugs content; holdings fills the reclaimed space ── */
 #overviewTab .v5-left .dash-chart-panel { flex:0 0 auto; min-height:0; }
-#overviewTab .v5-left .holdings-panel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
-#overviewTab .v5-left .holdings-tablewrap { flex:1 1 auto; min-height:0; overflow-y:auto; max-height:185px; }
+#overviewTab .v5-left .holdings-panel { flex:0 0 auto; min-height:0; display:flex; flex-direction:column; }
+#overviewTab .v5-left .holdings-tablewrap { flex:0 0 auto; min-height:0; overflow-y:auto; max-height:200px; }
 
 /* ── Compacted top chrome: status lives in sidebar, sections start higher ── */
 /* The legacy topbar only contains hidden metric spans — collapse it everywhere,
