@@ -1098,6 +1098,7 @@ function invokeUpdateUI() {
     if (typeof fn === 'function') fn();
 }
 let _dashboardFinanceLastRefresh = 0;
+let _chartFirstPaintReady = false;
 let _dashboardPnlLastRefresh = 0;
 let _dashboardSystemStatusLastFetch = 0;
 let _dashboardPredictionPnlCache = { key: '', range: '', ts: 0, value: null, loading: false, error: '' };
@@ -13955,9 +13956,22 @@ function setDashboardPnlRange(range) {
 }
 
 function updateCharts(force=false) {
+    // On the very first call during boot, skip rendering entirely and show
+    // the loading overlay.  Only the second call — after data is stable —
+    // actually paints the chart, preventing the multi-frame morphing.
+    if (!_chartFirstPaintReady && !force) {
+      updateDashboardDataLoading(); // keeps overlay visible
+      _chartFirstPaintReady = true;
+      return;
+    }
+
     const now = Date.now();
     if (!force && _dashboardFinanceLastRefresh && now - _dashboardFinanceLastRefresh < 5 * 60 * 1000) return;
     _dashboardFinanceLastRefresh = now;
+
+    // Ensure overlay is hidden once we actually render
+    const overlay = document.getElementById('chartLoadingOverlay');
+    if (overlay) overlay.style.display = 'none';
 
     updateDashboardChartButtons();
         updateTrendStats();
@@ -13965,13 +13979,7 @@ function updateCharts(force=false) {
     // ── Portfolio / Net Worth chart ──────────────────────────────────────────
     const chartEl = document.getElementById('portfolioChart');
     if (chartEl) {
-            // While the initial data load is in progress, keep showing the loading
-            // overlay instead of the chart morphing through intermediate states.
-            if (_dashboardDataLoading) {
-                updateDashboardDataLoading();
-            } else {
-                updateDashboardDataLoading();
-                const snaps = dashboardChartPoints();
+            const snaps = dashboardChartPoints();
         const labels = snaps.map(x=>x.label);
         const rawValues = snaps.map(x=>x.value);
         const base = rawValues.find(v => Number(v) > 0) || 1;
@@ -14009,7 +14017,6 @@ function updateCharts(force=false) {
                     }
                 }
             });
-        }
         }
     }
 
