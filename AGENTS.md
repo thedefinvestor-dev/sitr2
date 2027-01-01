@@ -46,7 +46,8 @@ Run the relevant test after touching its area.
 
 ## Deploy
 
-- Push to `origin/main` → Vercel auto-builds **https://testedefi.vercel.app**.
+- Push to `origin/main` → Vercel auto-builds **https://testedefi1.vercel.app**
+  (project `sitr232`; note `testedefi.vercel.app` is NOT this app).
 - The user wants **automatic production deploys** after any code change, and
   **verification on production** after deploying. See:
   - `.cursor/rules/auto-deploy-vercel.mdc`
@@ -59,7 +60,7 @@ Run the relevant test after touching its area.
 - Vanilla JS SPA: `index.html` (client) + `api/aave-proxy.js` + `api/sync.js` +
   `lib/perps.js`, `lib/closed-leg-reconstruct.js`, `lib/variational-hedge.js`.
 - `vercel.json` rewrites `/api/perps` → `/api/aave-proxy`; functions `maxDuration 60`.
-- Live API: `https://testedefi.vercel.app/api/perps?wallet=0x523c4fD04438aAB5e96CADCcDC92c855390Fb459&nado=0x523c4fD04438aAB5e96CADCcDC92c855390Fb459&grvt=4860249204328359&days=30&force=1`
+- Live API: `https://testedefi1.vercel.app/api/perps?wallet=0x523c4fD04438aAB5e96CADCcDC92c855390Fb459&nado=0x523c4fD04438aAB5e96CADCcDC92c855390Fb459&grvt=4860249204328359&days=30&force=1`
 - Closed-tab rows are seeded **client-side** each refresh
   (`perpsSeedHlExtendedClosedPairsFromExchange`, `perpsSeedGrvtClosedPairsFromExchange`).
   `_perpsLastData` is a top-level `let`, NOT on `window`.
