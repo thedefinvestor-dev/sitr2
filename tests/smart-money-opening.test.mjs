@@ -142,3 +142,78 @@ function fill(offsetMs, side, sz, startPosition) {
 }
 
 console.log('smart-money-opening tests passed');
+
+// ── _smBinarySearchOpening (widget-side epoch locator over paged fills) ─────
+const smTrades = await import('../lib/smart-money-trades.js');
+const { _smBinarySearchOpening } = smTrades;
+
+function mockHlApi(allFills) {
+  // Mirrors userFillsByTime: earliest 2000 fills within [startTime, endTime]
+  return {
+    fetchFills: async (_addr, startTime, endTime) => {
+      const s = startTime == null ? 0 : Number(startTime);
+      const e = endTime == null ? Infinity : Number(endTime);
+      return allFills
+        .filter(f => Number(f.time) >= s && Number(f.time) <= e)
+        .sort((a, b) => a.time - b.time || a.tid - b.tid)
+        .slice(0, 2000);
+    },
+    fetchRecentFills: async () => allFills.slice(-2000),
+  };
+}
+
+const DAY = 86400000;
+const T1 = 1700000000000;
+
+// binary search candidates sorted deterministically for tid uniqueness
+let tidSeq = 5000;
+function mk(ts, side, sz, start) {
+  tidSeq += 1;
+  return { coin: 'BTC', side: side, sz: String(sz), startPosition: String(start), time: ts, tid: tidSeq };
+}
+
+// case A: epoch fully older than the anchor window (no coin fills anchored)
+{
+  const openerT = T1;
+  const fills = [
+    mk(openerT, 'B', 2.0, 0),
+    mk(openerT + 60000, 'B', 1.0, 2.0),
+    mk(openerT + 120000, 'A', 0.5, 3.0),
+  ];
+  const api = mockHlApi(fills);
+  const res = await _smBinarySearchOpening(api, '0xabc', 'BTC', 3.0, openerT + DAY, 1e-6 * 3);
+  assert.ok(res && res.found, 'located the opener of an old epoch');
+  assert.equal(res.ts, openerT);
+}
+
+// case B: stale earlier epoch must not be reported — the current epoch's
+// opener (after a flat close) is the correct answer
+{
+  const t1 = T1;                 // epoch 1 opens
+  const t2 = T1 + 3 * 1234567;   // epoch 1 closes flat
+  const t3 = T1 + 6 * 1234567;   // epoch 2 (current) opens
+  const fills = [
+    mk(t1, 'B', 4.0, 0),
+    mk(t2, 'A', 4.0, 4.0),
+    mk(t3, 'B', 5.0, 0),
+    mk(t3 + 1000, 'B', 1.0, 5.0),
+  ];
+  const api = mockHlApi(fills);
+  const res = await _smBinarySearchOpening(api, '0xabc', 'BTC', 6.0, t3 + DAY, 1e-6 * 6);
+  assert.ok(res && res.found, 'found the current epoch opener');
+  assert.equal(res.ts, t3, 'stale epoch-1 opener is rejected');
+}
+
+// case C: sparse coin among many other-coin fills still resolves
+{
+  const openerT = T1 + 500000;
+  const fills = [];
+  for (let i = 0; i < 400; i++) fills.push({ coin: 'ETH', side: 'B', sz: '1', startPosition: '0', time: T1 + i * 1000, tid: i + 1 });
+  fills.push(mk(openerT, 'B', 7.5, 0));
+  const api = mockHlApi(fills);
+  const res = await _smBinarySearchOpening(api, '0xabc', 'BTC', 7.5, openerT + DAY, 1e-6 * 7.5);
+  assert.ok(res && res.found, 'sparse coin opener found');
+  assert.equal(res.ts, openerT);
+}
+
+console.log('binary search tests passed');
