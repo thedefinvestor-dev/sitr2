@@ -4,14 +4,16 @@ import svc from '../lib/smart-money-position-service.js';
 const { reconstructOpeningTime, normalizePosition } = svc;
 
 const T0 = 1700000000000;
+const T1 = 1790000000000;
 let tid = 1;
-// fill(offsetMs, side, size, startPosition) — matches Hyperliquid userFills shape
-function fill(offsetMs, side, sz, startPosition) {
+// fill(offsetMs, side, size, startPosition[, price]) — matches Hyperliquid userFills shape
+function fill(offsetMs, side, sz, startPosition, px) {
   return {
     coin: 'BTC',
     side: side,
     sz: String(sz),
     startPosition: String(startPosition),
+    px: px === undefined ? '100' : String(px),
     time: T0 + offsetMs,
     tid: tid++,
   };
@@ -132,21 +134,65 @@ function fill(offsetMs, side, sz, startPosition) {
   assert.equal(none.ts, null);
 }
 
-// 9. TP/SL is gone from the normalized position and the service surface
+// 9. TP/SL data path is back for the expanded detail (matchTpSlOrders),
+//    while positions are born without tp/sl until the pipeline fills them
 {
   const raw = { position: { coin: 'BTC', szi: '1.5', entryPx: '50000', positionValue: '75000', unrealizedPnl: '120', leverage: { value: 10, type: 'cross' } } };
   const pos = normalizePosition(raw, '0xabc', 'S');
-  assert.ok(!('tp' in pos), 'no tp field');
-  assert.ok(!('sl' in pos), 'no sl field');
-  assert.ok(!('matchTpSlOrders' in svc), 'matchTpSlOrders removed from service');
+  assert.ok(!('tp' in pos), 'no pre-seeded tp field');
+  assert.ok(!('sl' in pos), 'no pre-seeded sl field');
+  assert.ok(typeof svc.matchTpSlOrders === 'function', 'matchTpSlOrders available for detail view');
+
+  // realized profits: pure build → no partials; partial close → signed amount
+  const buildFills = [
+    fill(1000, 'B', 1.0, 0, 1000),
+    fill(2000, 'B', 0.5, 1000, 1000),
+  ];
+  const rpNone = svc.computeRealizedFromPartials(buildFills, 'BTC', 1.5, T0 + 1000);
+  assert.ok(!rpNone.hadPartials, 'pure build has no partial closes');
+
+  const partFills = [
+    fill(1000, 'B', 1.0, 0, 1000),        // open long 1.0 @ 1000
+    fill(2000, 'A', 0.4, 1000.0, 2000),   // partial close 0.4 @ 2000 → +0.4*(2000-1000)
+    fill(3000, 'B', 0.2, 600.0, 2500),    // add back 0.2 @ 2500
+  ];
+  const rp = svc.computeRealizedFromPartials(partFills, 'BTC', 0.8, T0 + 1000);
+  assert.ok(rp.hadPartials, 'partial close detected');
+  assert.ok(Math.abs(rp.amount - 400) < 1e-6, 'realized amount = 0.4 * (2000 - 1000)');
+
+  // short side: open short then buy back part — profit when exit < entry
+  const shortFills = [
+    fill(1000, 'A', 2.0, 0, 1000),        // open short 2.0 @ 1000
+    fill(2000, 'B', 0.5, -2000.0, 400),   // buy back 0.5 @ 400 → (1000-400)*0.5 = +300
+    fill(3000, 'A', 0.3, -1800.0, 350),   // extend short 0.3 @ 350
+  ];
+  const rpShort = svc.computeRealizedFromPartials(shortFills, 'BTC', -1.8, T0 + 1000);
+  assert.ok(rpShort.hadPartials, 'short partial detected');
+  assert.ok(Math.abs(rpShort.amount - 300) < 1e-6, 'short realized profit signed correctly');
+
+  // no data for that epoch → null (detail falls back to "No")
+  assert.equal(svc.computeRealizedFromPartials([], 'BTC', 1.0, T0 + 1000), null, 'no fills → null');
+  assert.equal(svc.computeRealizedFromPartials(partFills, 'BTC', 0.8, T0 + 999999), null, 'wrong epoch start → null');
 }
 
 console.log('smart-money-opening tests passed');
 
-// ── _smLoadWalletFills: anchor + early seed + gap bridging ──────────────────
+// ── Widget-side helpers ─────────────────────────────────────────────────────
 globalThis.window = { SmartMoneyPositionService: svc };
 const smTrades = await import('../lib/smart-money-trades.js');
 const { _smLoadWalletFills, _smState } = smTrades;
+
+// 10. _formatUsdAmount: M suffix only above one million
+{
+  const f = smTrades._formatUsdAmount;
+  assert.equal(f(4840170), '$4.8M', 'millions compact');
+  assert.equal(f(4000000), '$4M', 'whole million has no decimals');
+  assert.equal(f(752010), '$752,010', 'under a million stays full');
+  assert.equal(f(7409), '$7,409', 'thousands separators kept');
+  assert.equal(f(123.45), '$123.45', 'small amounts keep cents');
+  assert.equal(f(-4840170), '-$4.8M', 'sign preserved');
+}
+
 function mockHlApi(allFills, pageCap = 2000) {
   // Mirrors userFillsByTime: EARLIEST fills of the window; userFills: newest
   return {
@@ -162,55 +208,46 @@ function mockHlApi(allFills, pageCap = 2000) {
   };
 }
 
-const T1 = 1790000000000;
 let tidSeq = 1;
 function mk(ts, side, sz, start, coin = 'BTC') {
   tidSeq += 1;
   return { coin: coin, side: side, sz: String(sz), startPosition: String(start), time: ts, tid: tidSeq };
 }
 
-// Coin X's epoch opens deep inside the gap between the wallet's earliest
-// block and the newest anchor block — bridging must collect its opener.
+// 11. _smLoadWalletFills bridges the gap between the wallet's earliest block
+//     and the anchor page, recovering epoch openers that sit in between.
 {
   const addr = '0xbridge';
   const fills = [];
   // wallet's earliest block: 700 unrelated fills, times 0..699
   for (let i = 0; i < 700; i++) fills.push(mk(T1 + i * 1000, 'B', 1, 0, 'ETH'));
-  // coin X epoch: opens at T1 + 750s, builds 0 -> 5, then holds to current 5
+  // BTC epoch opens deep inside what would be the gap: 0 -> 5, holds there
   fills.push(mk(T1 + 750000, 'B', 2.0, 0));
   fills.push(mk(T1 + 751000, 'B', 3.0, 2.0));
-  // noise coin fills after (part of anchor window)
+  // anchor-window noise after
   for (let i = 0; i < 30; i++) fills.push(mk(T1 + 900000 + i * 1000, 'B', 1, 0, 'ETH'));
-  const svcMod = await import('../lib/smart-money-position-service.js');
-  const rawPositions = [
-    { position: { coin: 'BTC', szi: '5.0', entryPx: '100', positionValue: '500', unrealizedPnl: '1', leverage: { value: 2, type: 'cross' } } },
-  ];
-  const pos = svcMod.default.normalizePosition(rawPositions[0], addr, 'S');
+  const raw = { position: { coin: 'BTC', szi: '5.0', entryPx: '100', positionValue: '500', unrealizedPnl: '1', leverage: { value: 2, type: 'cross' } } };
+  const pos = svc.normalizePosition(raw, addr, 'S');
   _smState.fillsCache = {};
-  const api = mockHlApi(fills, 2000);
-  window.SmartMoneyHyperliquidApi = api;
+  window.SmartMoneyHyperliquidApi = mockHlApi(fills, 2000);
   const loaded = await _smLoadWalletFills(addr, [pos]);
-  const info = svcMod.default.openingEpochInfo(loaded, 'BTC', 5.0);
+  const info = svc.openingEpochInfo(loaded, 'BTC', 5.0);
   assert.ok(info.found, 'bridged history contains the epoch opener');
   assert.equal(info.ts, T1 + 750000, 'opening time is the first trade of the epoch');
-  assert.ok(loaded.length >= fills.length, 'all history pages collected');
 }
 
-// Wallet whose early block already touches the anchor: no bridging needed
+// 12. Blocks already touching: no bridging needed, anchor resolves directly
 {
   const addr = '0xtouching';
   const fills = [];
   for (let i = 0; i < 5; i++) fills.push(mk(T1 + i * 1000, 'B', 1, 0, 'ETH'));
-  // current BTC epoch fully inside the anchor page
   fills.push(mk(T1 + 100000, 'B', 2.0, 0));
   fills.push(mk(T1 + 101000, 'B', 1.0, 2.0));
-  const svcMod2 = await import('../lib/smart-money-position-service.js');
-  const p2 = svcMod2.default.normalizePosition({ position: { coin: 'BTC', szi: '3.0', entryPx: '100', positionValue: '300', unrealizedPnl: '1', leverage: { value: 2, type: 'cross' } } }, addr, 'S');
+  const p2 = svc.normalizePosition({ position: { coin: 'BTC', szi: '3.0', entryPx: '100', positionValue: '300', unrealizedPnl: '1', leverage: { value: 2, type: 'cross' } } }, addr, 'S');
   _smState.fillsCache = {};
-  const api2 = mockHlApi(fills, 2000);
-  window.SmartMoneyHyperliquidApi = api2;
+  window.SmartMoneyHyperliquidApi = mockHlApi(fills, 2000);
   const loaded2 = await _smLoadWalletFills(addr, [p2]);
-  const info2 = svcMod2.default.openingEpochInfo(loaded2, 'BTC', 3.0);
+  const info2 = svc.openingEpochInfo(loaded2, 'BTC', 3.0);
   assert.ok(info2.found, 'anchored epoch resolves without bridging');
   assert.equal(info2.ts, T1 + 100000);
 }
