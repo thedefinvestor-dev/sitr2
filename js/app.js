@@ -13799,11 +13799,10 @@ function dashboardAllocationData() {
     const tokens = (data.tokens || []).reduce((s,t)=>s+Number(t.value||0),0);
     const etfs = (data.etfs || []).reduce((s,e)=>s+(Number(e.shares||0)*Number(e.currentPrice||0)),0);
     const rows = [
-        { label:'DeFi Positions', value:defi, color:'#8F95D0', chartCategory:'defi' },
-                { label:'Prediction Markets', value:pm, color:'#9B8AEA', chartCategory:'prediction' },
-                ...(perps > 0 ? [{ label:'Perpetual DEXs', value:perps, color:'#9B8AEA', chartCategory:'perps', child:true }] : []),
-                { label:'Liquid Tokens', value:tokens, color:'#7EA8D0', chartCategory:'tokens' },
-                { label:'ETF / Stocks', value:etfs, color:'#EABB50', chartCategory:'etf' },
+        { label:'Perps', value:perps, color:'#9B8AEA', chartCategory:'perps' },
+        { label:'Tokens', value:tokens, color:'#7EA8D0', chartCategory:'tokens' },
+        { label:'DeFi', value:defi, color:'#8F95D0', chartCategory:'defi' },
+        { label:'Equities', value:etfs, color:'#EABB50', chartCategory:'etf' },
     ];
     return rows.filter(x => x.value > 0);
 }
