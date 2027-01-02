@@ -8188,9 +8188,9 @@ body[data-active-tab="loops"] .page-content,
     border-radius:50%; animation:sm-spin 0.7s linear infinite;
   }
   @keyframes sm-spin { to { transform:rotate(360deg); } }
-  #overviewTab .v5-kpi-smart-money .sm-positions { display:flex; flex-direction:column; gap:0.12rem; flex:1; justify-content:space-evenly; }
+  #overviewTab .v5-kpi-smart-money .sm-positions { display:flex; flex-direction:column; gap:0.12rem; flex:1; }
       #overviewTab .v5-kpi-smart-money .sm-position-row {
-        display:flex; align-items:center; gap:0.35rem; padding:0.25rem 0.15rem;
+              display:flex; align-items:center; gap:0.35rem; padding:0.2rem 0.15rem;
         cursor:pointer; border-radius:6px; transition:background 0.12s;
       }
       #overviewTab .v5-kpi-smart-money .sm-position-row:hover { background:var(--surf-2); }
