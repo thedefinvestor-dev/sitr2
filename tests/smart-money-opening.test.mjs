@@ -182,13 +182,14 @@ globalThis.window = { SmartMoneyPositionService: svc };
 const smTrades = await import('../lib/smart-money-trades.js');
 const { _smLoadWalletFills, _smState } = smTrades;
 
-// 10. _formatUsdAmount: M suffix only above one million
+// 10. _formatCompactAmount: M suffix only above one million, K for thousands
 {
-  const f = smTrades._formatUsdAmount;
+  const f = smTrades._formatCompactAmount;
   assert.equal(f(4840170), '$4.8M', 'millions compact');
   assert.equal(f(4000000), '$4M', 'whole million has no decimals');
-  assert.equal(f(752010), '$752,010', 'under a million stays full');
-  assert.equal(f(7409), '$7,409', 'thousands separators kept');
+  assert.equal(f(752000), '$752K', 'thousands get K');
+  assert.equal(f(7409), '$7K', 'thousands without M get K');
+  assert.equal(f(746250), '$746K', 'K for large values under 1M');
   assert.equal(f(123.45), '$123.45', 'small amounts keep cents');
   assert.equal(f(-4840170), '-$4.8M', 'sign preserved');
 }

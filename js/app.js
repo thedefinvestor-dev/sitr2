@@ -17644,7 +17644,7 @@ async function tkTryBinance(sym) {
 async function tkGeckoResolve(sym) {
     if (_tkGeckoIdCache[sym] !== undefined) return _tkGeckoIdCache[sym];
     // Check known map first
-    const id = (CRYPTO_GECKO_IDS || {})[sym] || null;
+    const id = (typeof GECKO_SYMBOL_IDS !== 'undefined' ? GECKO_SYMBOL_IDS : {})[sym] || null;
     if (id) { _tkGeckoIdCache[sym] = id; return id; }
     // Check LogoEngine's geckoMap (populated from CoinGecko top-250 during init)
     try {
@@ -17837,9 +17837,21 @@ async function fetchCustomTickerByIndex(idx) {
             setTickerItem(priceId, chgId, geckoResult.price, geckoResult.chgPct, entry);
             return;
         }
-        const paprikaResult = await tkTryCoinpaprika(sym);
-        if (paprikaResult) {
-            setTickerItem(priceId, chgId, paprikaResult.price, paprikaResult.chgPct, entry);
+            const paprikaFallback = await tkTryCoinpaprika(sym);
+            if (paprikaFallback) {
+                setTickerItem(priceId, chgId, paprikaFallback.price, paprikaFallback.chgPct, entry);
+                return;
+            }
+            const binanceFallback = await tkTryBinance(sym);
+            if (binanceFallback) {
+                setTickerItem(priceId, chgId, binanceFallback.price, binanceFallback.chgPct, entry);
+                return;
+            }
+            // CoinGecko search failed — try Coinpaprika (often finds tokens that
+            // CoinGecko's /search didn't match due to case or symbol ambiguity)
+            const paprikaGeckoResult = await tkTryCoinpaprika(sym);
+            if (paprikaGeckoResult) {
+                setTickerItem(priceId, chgId, paprikaGeckoResult.price, paprikaGeckoResult.chgPct, entry);
             return;
         }
     } else {
