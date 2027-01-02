@@ -143,12 +143,12 @@ function fill(offsetMs, side, sz, startPosition) {
 
 console.log('smart-money-opening tests passed');
 
-// ── _smBinarySearchOpening (widget-side epoch locator over paged fills) ─────
+// ── _smLoadWalletFills: anchor + early seed + gap bridging ──────────────────
+globalThis.window = { SmartMoneyPositionService: svc };
 const smTrades = await import('../lib/smart-money-trades.js');
-const { _smBinarySearchOpening } = smTrades;
-
-function mockHlApi(allFills) {
-  // Mirrors userFillsByTime: earliest 2000 fills within [startTime, endTime]
+const { _smLoadWalletFills, _smState } = smTrades;
+function mockHlApi(allFills, pageCap = 2000) {
+  // Mirrors userFillsByTime: EARLIEST fills of the window; userFills: newest
   return {
     fetchFills: async (_addr, startTime, endTime) => {
       const s = startTime == null ? 0 : Number(startTime);
@@ -156,64 +156,63 @@ function mockHlApi(allFills) {
       return allFills
         .filter(f => Number(f.time) >= s && Number(f.time) <= e)
         .sort((a, b) => a.time - b.time || a.tid - b.tid)
-        .slice(0, 2000);
+        .slice(0, pageCap);
     },
-    fetchRecentFills: async () => allFills.slice(-2000),
+    fetchRecentFills: async () => allFills.slice(-pageCap),
   };
 }
 
-const DAY = 86400000;
-const T1 = 1700000000000;
-
-// binary search candidates sorted deterministically for tid uniqueness
-let tidSeq = 5000;
-function mk(ts, side, sz, start) {
+const T1 = 1790000000000;
+let tidSeq = 1;
+function mk(ts, side, sz, start, coin = 'BTC') {
   tidSeq += 1;
-  return { coin: 'BTC', side: side, sz: String(sz), startPosition: String(start), time: ts, tid: tidSeq };
+  return { coin: coin, side: side, sz: String(sz), startPosition: String(start), time: ts, tid: tidSeq };
 }
 
-// case A: epoch fully older than the anchor window (no coin fills anchored)
+// Coin X's epoch opens deep inside the gap between the wallet's earliest
+// block and the newest anchor block — bridging must collect its opener.
 {
-  const openerT = T1;
-  const fills = [
-    mk(openerT, 'B', 2.0, 0),
-    mk(openerT + 60000, 'B', 1.0, 2.0),
-    mk(openerT + 120000, 'A', 0.5, 3.0),
-  ];
-  const api = mockHlApi(fills);
-  const res = await _smBinarySearchOpening(api, '0xabc', 'BTC', 3.0, openerT + DAY, 1e-6 * 3);
-  assert.ok(res && res.found, 'located the opener of an old epoch');
-  assert.equal(res.ts, openerT);
-}
-
-// case B: stale earlier epoch must not be reported — the current epoch's
-// opener (after a flat close) is the correct answer
-{
-  const t1 = T1;                 // epoch 1 opens
-  const t2 = T1 + 3 * 1234567;   // epoch 1 closes flat
-  const t3 = T1 + 6 * 1234567;   // epoch 2 (current) opens
-  const fills = [
-    mk(t1, 'B', 4.0, 0),
-    mk(t2, 'A', 4.0, 4.0),
-    mk(t3, 'B', 5.0, 0),
-    mk(t3 + 1000, 'B', 1.0, 5.0),
-  ];
-  const api = mockHlApi(fills);
-  const res = await _smBinarySearchOpening(api, '0xabc', 'BTC', 6.0, t3 + DAY, 1e-6 * 6);
-  assert.ok(res && res.found, 'found the current epoch opener');
-  assert.equal(res.ts, t3, 'stale epoch-1 opener is rejected');
-}
-
-// case C: sparse coin among many other-coin fills still resolves
-{
-  const openerT = T1 + 500000;
+  const addr = '0xbridge';
   const fills = [];
-  for (let i = 0; i < 400; i++) fills.push({ coin: 'ETH', side: 'B', sz: '1', startPosition: '0', time: T1 + i * 1000, tid: i + 1 });
-  fills.push(mk(openerT, 'B', 7.5, 0));
-  const api = mockHlApi(fills);
-  const res = await _smBinarySearchOpening(api, '0xabc', 'BTC', 7.5, openerT + DAY, 1e-6 * 7.5);
-  assert.ok(res && res.found, 'sparse coin opener found');
-  assert.equal(res.ts, openerT);
+  // wallet's earliest block: 700 unrelated fills, times 0..699
+  for (let i = 0; i < 700; i++) fills.push(mk(T1 + i * 1000, 'B', 1, 0, 'ETH'));
+  // coin X epoch: opens at T1 + 750s, builds 0 -> 5, then holds to current 5
+  fills.push(mk(T1 + 750000, 'B', 2.0, 0));
+  fills.push(mk(T1 + 751000, 'B', 3.0, 2.0));
+  // noise coin fills after (part of anchor window)
+  for (let i = 0; i < 30; i++) fills.push(mk(T1 + 900000 + i * 1000, 'B', 1, 0, 'ETH'));
+  const svcMod = await import('../lib/smart-money-position-service.js');
+  const rawPositions = [
+    { position: { coin: 'BTC', szi: '5.0', entryPx: '100', positionValue: '500', unrealizedPnl: '1', leverage: { value: 2, type: 'cross' } } },
+  ];
+  const pos = svcMod.default.normalizePosition(rawPositions[0], addr, 'S');
+  _smState.fillsCache = {};
+  const api = mockHlApi(fills, 2000);
+  window.SmartMoneyHyperliquidApi = api;
+  const loaded = await _smLoadWalletFills(addr, [pos]);
+  const info = svcMod.default.openingEpochInfo(loaded, 'BTC', 5.0);
+  assert.ok(info.found, 'bridged history contains the epoch opener');
+  assert.equal(info.ts, T1 + 750000, 'opening time is the first trade of the epoch');
+  assert.ok(loaded.length >= fills.length, 'all history pages collected');
 }
 
-console.log('binary search tests passed');
+// Wallet whose early block already touches the anchor: no bridging needed
+{
+  const addr = '0xtouching';
+  const fills = [];
+  for (let i = 0; i < 5; i++) fills.push(mk(T1 + i * 1000, 'B', 1, 0, 'ETH'));
+  // current BTC epoch fully inside the anchor page
+  fills.push(mk(T1 + 100000, 'B', 2.0, 0));
+  fills.push(mk(T1 + 101000, 'B', 1.0, 2.0));
+  const svcMod2 = await import('../lib/smart-money-position-service.js');
+  const p2 = svcMod2.default.normalizePosition({ position: { coin: 'BTC', szi: '3.0', entryPx: '100', positionValue: '300', unrealizedPnl: '1', leverage: { value: 2, type: 'cross' } } }, addr, 'S');
+  _smState.fillsCache = {};
+  const api2 = mockHlApi(fills, 2000);
+  window.SmartMoneyHyperliquidApi = api2;
+  const loaded2 = await _smLoadWalletFills(addr, [p2]);
+  const info2 = svcMod2.default.openingEpochInfo(loaded2, 'BTC', 3.0);
+  assert.ok(info2.found, 'anchored epoch resolves without bridging');
+  assert.equal(info2.ts, T1 + 100000);
+}
+
+console.log('bridge loader tests passed');
