@@ -8153,7 +8153,7 @@ body[data-active-tab="loops"] .page-content,
       /* ══ Smart Money Trades widget ════════════════════════════════════ */
       #overviewTab .v5-kpi-smart-money {
         overflow: hidden; display:flex; flex-direction:column; gap:0; padding:0.45rem 0.55rem 0.35rem;
-                          min-height:182px; max-height:310px; box-sizing:border-box;
+                          min-height:182px; max-height:330px; box-sizing:border-box;
       }
       #overviewTab .v5-kpi-smart-money .sm-header {
         display:flex; align-items:flex-start; justify-content:space-between; gap:0.4rem;
