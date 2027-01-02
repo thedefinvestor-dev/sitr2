@@ -8147,7 +8147,7 @@ body[data-active-tab="loops"] .page-content,
       #overviewTab .dash-event-panel .dash-event-list { max-height:520px; overflow:auto; }
           #overviewTab .dash-event-panel .daily-brief { padding:0.3rem 0.85rem 0.45rem; max-height:520px; overflow:auto; }
 
-  #overviewTab .v5-kpi-row { display:grid; grid-template-columns:0.78fr 1.25fr 0.97fr; gap:14px; }
+  #overviewTab .v5-kpi-row { display:grid; grid-template-columns:0.78fr 1.25fr 0.97fr; gap:14px; flex:1 1 auto; min-height:0; }
     #overviewTab .v5-kpi-empty { min-height:40px; }
 
       /* ══ Smart Money Trades widget ════════════════════════════════════ */
@@ -8188,7 +8188,7 @@ body[data-active-tab="loops"] .page-content,
     border-radius:50%; animation:sm-spin 0.7s linear infinite;
   }
   @keyframes sm-spin { to { transform:rotate(360deg); } }
-  #overviewTab .v5-kpi-smart-money .sm-positions { display:flex; flex-direction:column; gap:1px; flex:1; }
+  #overviewTab .v5-kpi-smart-money .sm-positions { display:flex; flex-direction:column; gap:1px; flex:1; justify-content:space-evenly; }
       #overviewTab .v5-kpi-smart-money .sm-position-row {
         display:flex; align-items:center; gap:0.35rem; padding:0.25rem 0.15rem;
         cursor:pointer; border-radius:6px; transition:background 0.12s;
@@ -8295,7 +8295,7 @@ body[data-active-tab="loops"] .page-content,
   #overviewTab .v5-kpi-total { flex-direction:column; align-items:stretch; gap:0.6rem; }
   #overviewTab .v5-kpi-total .v5-kpi-main { flex:1; display:flex; flex-direction:column; min-width:0; }
     #overviewTab .v5-kpi-total .v5-kpi-value { margin-bottom:0; }
-    #overviewTab .v5-kpi-total .v5-alloc-body { display:flex; gap:0.55rem; align-items:center; min-height:52px; }
+    #overviewTab .v5-kpi-total .v5-alloc-body { display:flex; gap:0.55rem; align-items:center; min-height:52px; flex:1; }
         #overviewTab .v5-kpi-total .v5-donut { position:relative; width:54px; height:54px; flex-shrink:0; }
     #overviewTab .v5-kpi-total .v5-donut canvas { width:100%; height:100%; }
     #overviewTab .v5-kpi-total .v5-legend { display:flex; flex-direction:column; justify-content:center; gap:1px; font-size:0.7rem; flex:1; min-width:0; }
@@ -8322,7 +8322,7 @@ body[data-active-tab="loops"] .page-content,
   /* PNL card */
   #overviewTab .v5-pnl-ranges { margin-left:auto; display:flex; gap:1px; flex-wrap:wrap; justify-content:flex-end; }
     #overviewTab .v5-pnl-ranges .dash-chart-btn { font-size:0.52rem; padding:1px 3px; border-radius:4px; }
-    #overviewTab .v5-pnl-rows { display:flex; flex-direction:column; gap:2px; margin-top:0.15rem; }
+    #overviewTab .v5-pnl-rows { display:flex; flex-direction:column; gap:2px; margin-top:0.15rem; flex:1; justify-content:space-evenly; }
     #overviewTab .v5-pnl-row { font-size:0.62rem; }
     #overviewTab .v5-pnl-row { display:grid; grid-template-columns:1fr auto auto; gap:2px 0.5rem; align-items:baseline; padding:2px 2px; border-radius:6px; }
   #overviewTab .v5-pnl-row .v5-pnl-lab { grid-column:1; grid-row:1; }
@@ -8491,10 +8491,12 @@ body[data-active-tab="loops"] .page-content,
 }
 #holdingsBlockscoutKey { margin-top:0.35rem; }
 
-/* ── v5: chart panel hugs content; holdings fills the reclaimed space ── */
+/* ── v5: chart panel hugs content; holdings caps at 3 visible rows and the
+   leftover vertical space goes to the KPI row (TPV / Smart Money / PnL) ── */
+#overviewTab .v5-kpi-row { flex:1 1 auto; min-height:0; }
 #overviewTab .v5-left .dash-chart-panel { flex:0 0 auto; min-height:0; }
-#overviewTab .v5-left .holdings-panel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
-#overviewTab .v5-left .holdings-tablewrap { flex:1 1 auto; min-height:0; overflow-y:auto; max-height:none; }
+#overviewTab .v5-left .holdings-panel { flex:0 0 auto; min-height:0; display:flex; flex-direction:column; }
+#overviewTab .v5-left .holdings-tablewrap { flex:0 0 auto; min-height:0; overflow-y:auto; }
 
 /* ── Compacted top chrome: status lives in sidebar, sections start higher ── */
 /* The legacy topbar only contains hidden metric spans — collapse it everywhere,

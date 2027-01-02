@@ -10195,6 +10195,19 @@ function renderHoldingsTable() {
               </div>
             </div>` + (expandable ? `<div class="h-source-row">${sources.filter(function(s){ return s.type === 'wallet'; }).map(s => `<div class="hss-item"><span class="hss-label">${dashEsc(s.address.slice(0,6)+'…'+s.address.slice(-4))}</span><span class="hss-val">${(s.amount !== undefined && s.amount !== null) ? Number(s.amount).toLocaleString('en-US',{maximumFractionDigits:4}) + ' tokens' : (s.value >= 10 ? '$' + Math.round(s.value).toLocaleString('en-US') : '')}</span></div>`).join('')}${sources.some(function(s){ return s.type === 'manual'; }) ? `<div class="hss-item"><span class="hss-label">Manual</span><span class="hss-val">—</span></div>` : ''}</div>` : '');
         }).join('');
+    applyHoldingsVisibleCap();
+}
+
+// Overview dashboard opens with three holdings visible; the rest scroll.
+function applyHoldingsVisibleCap() {
+    const wrap = document.querySelector('#overviewTab .v5-left .holdings-tablewrap');
+    if (!wrap) return;
+    const thead = wrap.querySelector('.holdings-thead');
+    const firstRow = wrap.querySelector('.holdings-row');
+    if (!thead || !firstRow || getComputedStyle(thead).display === 'none') { wrap.style.maxHeight = ''; return; }
+    const rowH = firstRow.getBoundingClientRect().height;
+    if (!rowH) { wrap.style.maxHeight = ''; return; }
+    wrap.style.maxHeight = Math.ceil(thead.getBoundingClientRect().height + rowH * 3 + 1) + 'px';
 }
 
 function renderTokensOverview() {
